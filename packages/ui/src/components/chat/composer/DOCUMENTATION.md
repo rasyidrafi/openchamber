@@ -2058,13 +2058,6 @@ goes as its own context part (`sessionReferences.ts`, kinds `session` and
   user sees the id and can edit it; the next Backspace deletes a character.
   Delete, a selection and a message chip still remove the chip whole, and
   Undo brings the chip back.
-- A session row dragged out of the sidebar onto the composer inserts the same
-  link at the caret (`useComposerFileDrop` in `../input/`, on
-  `lib/sessionDrop.ts`): the release dispatches it to the form, which focuses
-  the editor and inserts with inline boundaries, like the internal file drop.
-  While the drag crosses the composer it shows the same drop overlay as an
-  internal mention drag, and takes no drop while it shows no session or
-  draft, or in VS Code, where session links stay inert.
 - The text decides what is sent: each linked session or message once, in the
   order it appears; one deleted from the text is not sent. A link not read yet
   (typed by hand, or still loading) is read at send, so it never goes bare.
