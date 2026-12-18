@@ -737,63 +737,12 @@ describe('external-plugin-bridge', () => {
       expect(ordinaryDraft.tools).toHaveProperty('openchamber_workflow');
 
       mock.setSessionPermissions([{ action: 'openchamber_workflow_answer', resource: '*', effect: 'allow' }]);
-      const workflowDraft = { sessionID: 'ses_workflow', messages: [], tools: { openchamber_workflow_answer: { description: 'x' }, openchamber_report: { description: 'z' } } };
+      const workflowDraft = { sessionID: 'ses_workflow', messages: [], tools: { openchamber_workflow_answer: { description: 'x' } } };
       await contextHook(workflowDraft);
       expect(workflowDraft.tools).toHaveProperty('openchamber_workflow_answer');
-      expect(workflowDraft.tools).not.toHaveProperty('openchamber_report');
 
-      // The report tool shows only in a session another agent runs.
-      mock.setSessionPermissions([{ action: 'openchamber_report', resource: '*', effect: 'allow' }]);
-      const childDraft = { sessionID: 'ses_child', messages: [], tools: { openchamber_report: { description: 'z' }, openchamber_workflow_answer: { description: 'x' } } };
-      await contextHook(childDraft);
-      expect(Object.keys(childDraft.tools)).toEqual(['openchamber_report']);
-
-      // A subagent of that session inherits its allow rule but reports to it, not here.
-      mock.setSessionParentID('ses_child');
-      const subagentDraft = { sessionID: 'ses_sub', messages: [], tools: { openchamber_report: { description: 'z' } } };
-      await contextHook(subagentDraft);
-      expect(subagentDraft.tools).not.toHaveProperty('openchamber_report');
     } finally {
       await cleanup?.();
-    }
-  });
-
-  it('sends openchamber_report to the OpenChamber server from a shared OpenCode service', async () => {
-    const dataDir = await createTempDir('oc-ext-report-');
-    const runtime = createExternalPluginBridgeRuntime({
-      fsPromises: fs,
-      path,
-      dataDir,
-      readSettings: () => ({ agentControlToolEnabled: true }),
-      ensureCredentials: () => ({ url: 'http://127.0.0.1:41234/api/openchamber/agent-tool', token: 'tok' }),
-      isExternalLocal: () => true,
-    });
-    const requests = [];
-    vi.stubGlobal('fetch', async (url, init) => {
-      requests.push({ url, authorization: init.headers.authorization, body: JSON.parse(init.body) });
-      return new Response(JSON.stringify({ schemaVersion: 1, ok: true, action: 'report.send' }), { status: 200 });
-    });
-    let cleanup;
-    try {
-      const pluginDir = await runtime.materializePlugin();
-      await runtime.syncBridge();
-      const mod = await import(`${path.join(pluginDir, 'index.js')}?t=${Date.now()}`);
-      const mock = createMockPluginContext();
-      cleanup = await mod.default.setup(mock.ctx);
-      const { added } = mock.runToolTransform();
-      const result = await added.openchamber_report.execute(
-        { action: 'report.send', parameters: { state: 'done', summary: 'finished' } },
-        { sessionID: 'ses_child', id: 'call_1', progress: () => {}, signal: new AbortController().signal },
-      );
-      expect(requests).toHaveLength(1);
-      expect(requests[0].url).toBe('http://127.0.0.1:41234/api/openchamber/agent-tool');
-      expect(requests[0].authorization).toBe('Bearer tok');
-      expect(requests[0].body).toMatchObject({ tool: 'openchamber_report', sessionID: 'ses_child', input: { action: 'report.send', state: 'done', summary: 'finished' } });
-      expect(JSON.parse(result.content)).toMatchObject({ ok: true, action: 'report.send' });
-    } finally {
-      vi.unstubAllGlobals();
-      await cleanup?.();
-      await runtime.cleanupBridge();
     }
   });
 

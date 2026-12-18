@@ -12,7 +12,7 @@ import { createAgentToolRuntime, managedPermissionRules } from './runtime.js';
 import { createOpenChamberControlService } from '../openchamber-control/service.js';
 import { createProjectContextRuntime } from '../project-context/runtime.js';
 import { createProjectIdFromPath } from '../projects/project-id.js';
-import { AGENT_TOOL_ACTION_TITLES, OPENCHAMBER_AGENT_TOOL_ACTION_DEFINITIONS, OPENCHAMBER_CONTROL_ACTION_DEFINITIONS } from '../openchamber-control/actions.js';
+import { AGENT_TOOL_ACTION_TITLES, OPENCHAMBER_CONTROL_ACTION_DEFINITIONS } from '../openchamber-control/actions.js';
 
 const temporaryDirectories = [];
 
@@ -473,9 +473,14 @@ describe('managed agent tool runtime', () => {
     expect(preparedEnv.OPENCHAMBER_AGENT_TOOL_TOKEN).toMatch(/^[A-Za-z0-9_-]+$/);
     const tool = await loadTools(dataDir, 'schema');
     expect(tool.openchamber).not.toHaveProperty('title');
-    expect(tool.openchamber.input.properties.action.enum).toEqual(
-      OPENCHAMBER_AGENT_TOOL_ACTION_DEFINITIONS.map(({ action }) => action),
-    );
+    expect(tool.openchamber_lead.options).toEqual({ codemode: true, permission: 'openchamber' });
+    expect(tool.openchamber_pool.options).toEqual({ codemode: true, permission: 'openchamber' });
+    expect(tool.openchamber.input.properties.action.enum).toEqual([
+      'projects.list', 'models.search', 'machines.list', 'session.create', 'session.send',
+      'session.list', 'session.messages', 'session.archive', 'session.fork', 'session.moveToWorktree',
+      'session.link', 'session.workState', 'folder.create', 'folder.move', 'work.name',
+      'wait.start', 'wait.stop', 'watch.start', 'watch.read', 'watch.stop', 'file.open',
+    ]);
     expect(tool.openchamber.input.properties.action.enum).not.toContain('schedule.status');
     expect(tool.openchamber.description).toContain('A dispatch returns at once');
     expect(tool.openchamber.description).toContain('returnResult brings its final answer back here');
@@ -487,7 +492,10 @@ describe('managed agent tool runtime', () => {
     const controlParameters = tool.openchamber.input.properties.parameters.properties;
     expect(controlParameters).not.toHaveProperty('wait');
     expect(controlParameters).not.toHaveProperty('timeout');
-    expect(controlParameters.returnResult.type).toBe('boolean');
+    expect(controlParameters.options.properties.returnResult.type).toBe('boolean');
+    expect(controlParameters).not.toHaveProperty('returnResult');
+    expect(controlParameters.placement.properties).toHaveProperty('pullRequest');
+    expect(controlParameters.filters.properties).toHaveProperty('withStatus');
     expect(tool.openchamber.input.properties.parameters.properties.sessionId).toEqual({ type: 'string' });
   });
 
@@ -509,8 +517,9 @@ describe('managed agent tool runtime', () => {
     expect(Object.keys(tool.openchamber_web.input.properties.parameters.properties)).toContain('label');
     expect(Object.keys(tool.openchamber_web.input.properties.parameters.properties)).toContain('value');
     expect(Object.keys(tool.openchamber.input.properties.parameters.properties)).not.toContain('selector');
-    // The control tool's own `url` names the link session.unlink removes, not a page.
-    expect(tool.openchamber.input.properties.parameters.properties.url.description).toContain('session.unlink');
+    // Links travel in the control tool's own `link` object, not browser inputs.
+    expect(tool.openchamber.input.properties.parameters.properties.link.description).toContain('session.link');
+    expect(tool.openchamber.input.properties.parameters.properties).not.toHaveProperty('url');
     // A pull request is waited on through wait.start; pr.watch stays off the agent's list.
     expect(controlActions).toContain('wait.start');
     expect(controlActions).not.toContain('pr.watch');
@@ -615,70 +624,16 @@ describe('managed agent tool runtime', () => {
     expect(off.openchamber_workflow_answer).toBeUndefined();
   });
 
-  it('declares the report tool with the control tool, direct, and the managed config denies it outside sessions another agent runs', async () => {
+  it('does not declare the report tool and only gates the workflow answer tool', async () => {
     const { runtime, dataDir } = await createRuntime();
     await prepareManagedEnv(runtime, { includeControl: true });
-    const { openchamber_report: report } = await loadTools(dataDir, 'report-tool');
-    expect(report.options).toEqual({ codemode: false });
-    const parameters = report.input.properties.parameters.properties;
-    expect(Object.keys(parameters)).toEqual(['state', 'summary', 'waitingFor', 'waitingOn', 'minutes', 'question']);
-    expect(parameters.state.enum).toEqual(['done', 'waiting', 'needs-decision', 'failed']);
+    const tools = await loadTools(dataDir, 'report-tool');
+    expect(tools.openchamber_report).toBeUndefined();
     expect(managedPermissionRules({ includeControl: true, includeWorkflow: true })).toEqual([
       { action: 'openchamber_workflow_answer', resource: '*', effect: 'deny' },
-      { action: 'openchamber_report', resource: '*', effect: 'deny' },
     ]);
     expect(managedPermissionRules({ includeWorkflow: true })).toEqual([{ action: 'openchamber_workflow_answer', resource: '*', effect: 'deny' }]);
-
-    // A subagent inherits the allow rule from its parent but reports to that
-    // parent, so the plugin takes the tool out of its requests.
-    const allow = [{ action: 'openchamber_report', resource: '*', effect: 'allow' }];
-    const sessions = { ses_child: { permissions: allow }, ses_sub: { data: { parentID: 'ses_child', permissions: allow } } };
-    const hooks = {};
-    await loadTools(dataDir, 'report-tool-gate', hooks, [], [], { session: { get: async ({ sessionID }) => sessions[sessionID] } });
-    const sees = async (sessionID) => {
-      const draft = { sessionID, agent: 'build', messages: [], tools: { openchamber: {}, openchamber_report: {} } };
-      await hooks.context(draft);
-      return Object.hasOwn(draft.tools, 'openchamber_report');
-    };
-    expect([await sees('ses_child'), await sees('ses_sub')]).toEqual([true, false]);
-
-    await prepareManagedEnv(runtime, { includeControl: false, includeWeb: true });
-    expect((await loadTools(dataDir, 'report-tool-off')).openchamber_report).toBeUndefined();
-  });
-
-  it('keeps sending a report until the server takes it, as when OpenCode wakes a session before the server listens', async () => {
-    const { runtime, dataDir } = await createRuntime();
-    const prepared = await prepareManagedEnv(runtime, { includeControl: true });
-    const tools = await loadTools(dataDir, 'report-retry');
-    const originalFetch = globalThis.fetch;
-    const originalUrl = process.env.OPENCHAMBER_AGENT_TOOL_URL;
-    const originalToken = process.env.OPENCHAMBER_AGENT_TOOL_TOKEN;
-    process.env.OPENCHAMBER_AGENT_TOOL_URL = prepared.OPENCHAMBER_AGENT_TOOL_URL;
-    process.env.OPENCHAMBER_AGENT_TOOL_TOKEN = prepared.OPENCHAMBER_AGENT_TOOL_TOKEN;
-    let refused = 2;
-    const attempts = [];
-    globalThis.fetch = async (_endpoint, init) => {
-      attempts.push(JSON.parse(init.body).tool);
-      if (refused > 0) {
-        refused -= 1;
-        throw new TypeError('fetch failed', { cause: { code: 'ECONNREFUSED' } });
-      }
-      return new Response(JSON.stringify({ schemaVersion: 1, ok: true, action: 'report.send', data: { accepted: true } }));
-    };
-    const context = { sessionID: 'ses_1', agent: 'build', messageID: 'msg_1', id: 'call_1', signal: new AbortController().signal, progress: async () => {} };
-    try {
-      const reported = await tools.openchamber_report.execute({ action: 'report.send', parameters: { state: 'done', summary: 'Built' } }, context);
-      expect(reported.metadata.openchamber.ok).toBe(true);
-      expect(attempts).toEqual(['openchamber_report', 'openchamber_report', 'openchamber_report']);
-      // Other tools are not repeated: an action that may have run must not run twice.
-      refused = 1;
-      const listed = await tools.openchamber.execute({ action: 'session.list', parameters: {} }, context);
-      expect(JSON.parse(listed.content)).toMatchObject({ ok: false, error: { message: 'fetch failed' } });
-    } finally {
-      globalThis.fetch = originalFetch;
-      process.env.OPENCHAMBER_AGENT_TOOL_URL = originalUrl;
-      process.env.OPENCHAMBER_AGENT_TOOL_TOKEN = originalToken;
-    }
+    expect(managedPermissionRules({ includeControl: true })).toEqual([]);
   });
 
   it('runs the one action of a single-action tool, reviving a call stuffed into the action as JSON', async () => {
@@ -794,7 +749,7 @@ describe('managed agent tool runtime', () => {
     await prepareManagedEnv(runtime, { includeControl: true, includeWeb: false, includeMemory: true });
     const tool = await loadTools(dataDir, 'memory');
 
-    expect(Object.keys(tool)).toEqual(['openchamber', 'openchamber_report', 'openchamber_memory']);
+    expect(Object.keys(tool)).toEqual(['openchamber', 'openchamber_lead', 'openchamber_pool', 'openchamber_memory']);
     expect(Object.keys(tool.openchamber_memory.input.properties.parameters.properties).sort())
       .toEqual(['body', 'memoryId', 'scope', 'title', 'type']);
     // Memory inputs must not leak into the control tool's schema, which the
@@ -807,7 +762,7 @@ describe('managed agent tool runtime', () => {
     await prepareManagedEnv(runtime, { includeControl: true, includeWeb: false, includeMemory: false });
     const tool = await loadTools(dataDir, 'nomemory');
 
-    expect(Object.keys(tool)).toEqual(['openchamber', 'openchamber_report']);
+    expect(Object.keys(tool)).toEqual(['openchamber', 'openchamber_lead', 'openchamber_pool']);
   });
 
   it('injects the plugin when memory is the only tool left on', async () => {
@@ -823,14 +778,14 @@ describe('managed agent tool runtime', () => {
     await prepareManagedEnv(runtime, { includeControl: true, includeWeb: false, includeMemory: false, includeNotify: true });
     const tool = await loadTools(dataDir, 'notify');
 
-    expect(Object.keys(tool)).toEqual(['openchamber', 'openchamber_report', 'openchamber_notify']);
+    expect(Object.keys(tool)).toEqual(['openchamber', 'openchamber_lead', 'openchamber_pool', 'openchamber_notify']);
     expect(Object.keys(tool.openchamber_notify.input.properties.parameters.properties).sort())
       .toEqual(['body', 'showWhenFocused', 'title']);
     expect(Object.keys(tool.openchamber.input.properties.parameters.properties)).not.toContain('showWhenFocused');
 
     const { runtime: plain, dataDir: plainDir } = await createRuntime();
     await prepareManagedEnv(plain, { includeControl: true, includeWeb: false, includeMemory: false });
-    expect(Object.keys(await loadTools(plainDir, 'nonotify'))).toEqual(['openchamber', 'openchamber_report']);
+    expect(Object.keys(await loadTools(plainDir, 'nonotify'))).toEqual(['openchamber', 'openchamber_lead', 'openchamber_pool']);
   });
 
   it('exposes image generation directly on a host without nested cards', async () => {
@@ -838,7 +793,7 @@ describe('managed agent tool runtime', () => {
     await prepareManagedEnv(runtime, { includeControl: true, includeWeb: false, includeMemory: false, includeImage: true });
     const tool = await loadTools(dataDir, 'image');
 
-    expect(Object.keys(tool)).toEqual(['openchamber', 'openchamber_report', 'openchamber_image']);
+    expect(Object.keys(tool)).toEqual(['openchamber', 'openchamber_lead', 'openchamber_pool', 'openchamber_image']);
     expect(Object.keys(tool.openchamber_image.input.properties.parameters.properties).sort())
       .toEqual(['aspect', 'count', 'images', 'path', 'prompt', 'resolution']);
     expect(tool.openchamber_image.options).toEqual({ codemode: false });
@@ -852,7 +807,7 @@ describe('managed agent tool runtime', () => {
     const tool = await loadTools(dataDir, 'usage', {}, [], namespaces);
 
     expect(Object.keys(tool)).toEqual(['openchamber_usage']);
-    expect(Object.keys(tool.openchamber_usage.input.properties.parameters.properties).sort()).toEqual(['providerId', 'target']);
+    expect(Object.keys(tool.openchamber_usage.input.properties.parameters.properties).sort()).toEqual(['minutes', 'providerId', 'remainingPercent', 'reset', 'target', 'window']);
     expect(tool.openchamber_usage.options).toEqual({ codemode: true });
     // Its catalog line names when to read it, so agents do not check limits before every task.
     expect(namespaces).toEqual([expect.objectContaining({ name: 'openchamber_usage', description: expect.stringContaining('when the user asks about limits') })]);
@@ -994,7 +949,7 @@ describe('managed agent tool runtime', () => {
     await prepareManagedEnv(runtime, { includeControl: true, includeWeb: false, includeMemory: false, includeRender: true });
     const tool = await loadTools(dataDir, 'render');
 
-    expect(Object.keys(tool)).toEqual(['openchamber', 'openchamber_report', 'openchamber_render']);
+    expect(Object.keys(tool)).toEqual(['openchamber', 'openchamber_lead', 'openchamber_pool', 'openchamber_render']);
     expect(Object.keys(tool.openchamber_render.input.properties.parameters.properties).sort()).toEqual(['answerLater', 'awaitAnswer', 'html', 'title', 'ui']);
     expect(tool.openchamber_render.input.properties.parameters.properties.answerLater.type).toBe('boolean');
     // It names the clients that cannot answer such a page, and where the question must be.
@@ -1008,8 +963,8 @@ describe('managed agent tool runtime', () => {
     expect(later).toContain('not with a script');
     const awaitDescription = tool.openchamber_render.input.properties.parameters.properties.awaitAnswer.description;
     expect(awaitDescription).toContain('In an ownWork session, awaitAnswer and answerLater are refused.');
-    expect(awaitDescription).toContain('Ask your parent agent in plain text in a needs-decision report');
-    expect(awaitDescription).toContain('With result delivery active, the report can wake the parent');
+    expect(awaitDescription).toContain('Ask your parent agent in plain text in your answer and end your turn');
+    expect(awaitDescription).toContain('with result delivery active, your answer can wake the parent');
     expect(awaitDescription).not.toMatch(/nobody answers/i);
     expect(Object.keys(tool.openchamber.input.properties.parameters.properties)).not.toContain('html');
     // How to write the page rides on its input, which no client cuts short.
@@ -1102,7 +1057,7 @@ describe('managed agent tool runtime', () => {
       if (answer instanceof Error) throw answer;
       return new Response(JSON.stringify(answer));
     };
-    const call = (action, codemode) => tools.openchamber.execute({ action }, { sessionID: 'ses_1', agent: 'build', messageID: 'msg_1', id: 'call_1', codemode, progress: async () => {} });
+    const call = (action, codemode) => tools.openchamber_lead.execute({ action }, { sessionID: 'ses_1', agent: 'build', messageID: 'msg_1', id: 'call_1', codemode, progress: async () => {} });
     const refused = (action) => ({ schemaVersion: 1, ok: false, action, error: { message: 'Nothing was saved.', kind: 'usage' } });
     try {
       for (const action of ['lead.brief', 'lead.digest']) {
@@ -1115,7 +1070,7 @@ describe('managed agent tool runtime', () => {
         await expect(call(action, true)).rejects.toThrow('connection refused');
       }
       answer = refused('session.link');
-      expect(JSON.parse((await call('session.link', true)).content)).toEqual(answer);
+      expect(JSON.parse((await tools.openchamber.execute({ action: 'session.link' }, { sessionID: 'ses_1', agent: 'build', messageID: 'msg_1', id: 'call_1', codemode: true, progress: async () => {} })).content)).toEqual(answer);
     } finally {
       globalThis.fetch = saved.fetch;
       if (saved.url === undefined) delete process.env.OPENCHAMBER_AGENT_TOOL_URL;
@@ -1279,7 +1234,7 @@ describe('managed agent tool runtime', () => {
     await prepareManagedEnv(runtime, { includeControl: true, includeSchedule: true, includeWeb: false, includeMemory: false });
     const tools = await loadTools(dataDir, 'schedule');
 
-    expect(Object.keys(tools)).toEqual(['openchamber', 'openchamber_report', 'openchamber_schedule']);
+    expect(Object.keys(tools)).toEqual(['openchamber', 'openchamber_lead', 'openchamber_pool', 'openchamber_schedule']);
     const scheduleActions = tools.openchamber_schedule.input.properties.action.enum;
     expect(scheduleActions).toEqual(['schedule.list', 'schedule.create', 'schedule.update', 'schedule.run', 'schedule.delete', 'schedule.toggle']);
     expect(tools.openchamber.input.properties.action.enum.filter((action) => action.startsWith('schedule.'))).toEqual([]);
@@ -1334,10 +1289,11 @@ describe('managed agent tool runtime', () => {
       'openchamber',
       'openchamber_image',
       'openchamber_knowledge',
+      'openchamber_lead',
       'openchamber_memory',
       'openchamber_notify',
+      'openchamber_pool',
       'openchamber_render',
-      'openchamber_report',
       'openchamber_schedule',
       'openchamber_usage',
       'openchamber_web',
@@ -1545,7 +1501,6 @@ describe('managed agent tool runtime', () => {
         await expect(tools[name].execute({ openchamberChatCard: true }, { codemode: true })).rejects.toThrow('visible chat card');
       }
       expect(tools.openchamber_workflow_answer.options.codemode).toBe(false);
-      expect(tools.openchamber_report.options.codemode).toBe(false);
     } finally {
       if (previous === undefined) delete globalThis[key];
       else globalThis[key] = previous;
@@ -1556,14 +1511,15 @@ describe('managed agent tool runtime', () => {
     const { runtime, dataDir } = await createRuntime();
     await prepareManagedEnv(runtime, { includeControl: true, includeSchedule: true, includeWeb: true, includeMemory: true, includeKnowledge: true, includeNotify: true, includeRender: true });
     const namespaces = [];
-    const { openchamber_render: render, openchamber_report: report, ...behindExecute } = await loadTools(dataDir, 'codemode', {}, [], namespaces);
-    const names = ['openchamber', 'openchamber_knowledge', 'openchamber_memory', 'openchamber_notify', 'openchamber_schedule', 'openchamber_web'];
+    const { openchamber_render: render, ...behindExecute } = await loadTools(dataDir, 'codemode', {}, [], namespaces);
+    const names = ['openchamber', 'openchamber_knowledge', 'openchamber_lead', 'openchamber_memory', 'openchamber_notify', 'openchamber_pool', 'openchamber_schedule', 'openchamber_web'];
     expect(Object.keys(behindExecute).sort()).toEqual(names);
-    for (const tool of Object.values(behindExecute)) {
-      expect(tool.options).toEqual({ codemode: true });
+    for (const [name, tool] of Object.entries(behindExecute)) {
+      expect(tool.options).toEqual(name === 'openchamber_lead' || name === 'openchamber_pool'
+        ? { codemode: true, permission: 'openchamber' }
+        : { codemode: true });
     }
     expect(render.options).toEqual({ codemode: false });
-    expect(report.options).toEqual({ codemode: false });
     // Names stay as they are; each tool gets a namespace of its own name, so
     // its catalog row says what it is even when the catalog lists none of it.
     expect(namespaces.map((namespace) => namespace.name).sort()).toEqual(names);
@@ -1573,7 +1529,7 @@ describe('managed agent tool runtime', () => {
     await prepareManagedEnv(runtime, { includeControl: true, includeWeb: false, includeMemory: false, includeRender: true });
     const fewer = [];
     await loadTools(dataDir, 'fewer', {}, [], fewer);
-    expect(fewer.map((namespace) => namespace.name)).toEqual(['openchamber']);
+    expect(fewer.map((namespace) => namespace.name)).toEqual(['openchamber', 'openchamber_lead', 'openchamber_pool']);
   });
 
   it('refuses to inject a plugin with no tools in it', async () => {

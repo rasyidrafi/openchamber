@@ -158,6 +158,10 @@ export const OPENCHAMBER_USAGE_ACTIONS = Object.freeze(
   OPENCHAMBER_USAGE_ACTION_DEFINITIONS.map(({ action }) => action),
 );
 
+const OPENCHAMBER_COMPACT_LEAD_ACTIONS = Object.freeze(['lead.publish', 'lead.decisions', 'lead.brief', 'lead.digest']);
+const OPENCHAMBER_ALL_POOL_ACTIONS = Object.freeze(poolActions.map(({ action }) => action));
+export const OPENCHAMBER_COMPACT_POOL_ACTIONS = Object.freeze(OPENCHAMBER_ALL_POOL_ACTIONS.filter((action) => action !== 'pool.result'));
+
 export const OPENCHAMBER_TERMINAL_ACTION_DEFINITIONS = Object.freeze([
   { action: 'terminal.list', title: 'List terminals', description: "This folder's terminal panels: sessionId, cwd, status, createdAt, mode and purpose, without their output; directory lists another folder's" },
   { action: 'terminal.read', title: 'Read a terminal', description: 'The output a terminal from terminal.list printed, as plain text end-aligned to a line; maxBytes caps it, truncated says older output was dropped and retainedBytes how much this server still holds' },
@@ -292,7 +296,12 @@ export const OPENCHAMBER_REPORT_ACTIONS = Object.freeze(
 );
 
 const ACTIONS_BY_TOOL: Readonly<Record<string, readonly string[]>> = Object.freeze({
-  openchamber: OPENCHAMBER_AGENT_TOOL_ACTIONS,
+  openchamber: Object.freeze([
+    ...OPENCHAMBER_AGENT_TOOL_ACTIONS.filter((action) => !OPENCHAMBER_COMPACT_LEAD_ACTIONS.includes(action) && !OPENCHAMBER_ALL_POOL_ACTIONS.includes(action)),
+    ...['session.workState', 'session.track', 'session.markDone', 'session.unlink', 'folder.list', 'wait.list'].filter((action) => !OPENCHAMBER_AGENT_TOOL_ACTIONS.includes(action)),
+  ]),
+  openchamber_lead: OPENCHAMBER_COMPACT_LEAD_ACTIONS,
+  openchamber_pool: OPENCHAMBER_COMPACT_POOL_ACTIONS,
   openchamber_schedule: OPENCHAMBER_SCHEDULE_ACTIONS,
   openchamber_web: OPENCHAMBER_WEB_ACTIONS,
   openchamber_memory: OPENCHAMBER_MEMORY_ACTIONS,
@@ -301,7 +310,7 @@ const ACTIONS_BY_TOOL: Readonly<Record<string, readonly string[]>> = Object.free
   openchamber_render: OPENCHAMBER_RENDER_ACTIONS,
   openchamber_image: OPENCHAMBER_IMAGE_ACTIONS,
   openchamber_secret: OPENCHAMBER_SECRET_ACTIONS,
-  openchamber_usage: OPENCHAMBER_USAGE_ACTIONS,
+  openchamber_usage: Object.freeze([...OPENCHAMBER_USAGE_ACTIONS, 'usage.watch', 'watch.start']),
   openchamber_terminal: OPENCHAMBER_TERMINAL_ACTIONS,
   openchamber_actions: OPENCHAMBER_PROJECT_ACTIONS_ACTIONS,
   openchamber_workflow: OPENCHAMBER_WORKFLOW_ACTIONS,

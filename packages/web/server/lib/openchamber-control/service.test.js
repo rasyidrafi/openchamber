@@ -1776,7 +1776,7 @@ describe('render.page with answerLater', () => {
     await expect(service.execute('render.page', { html: page, title: 'Pick a layout', ...wait }, '/repo', call))
       .rejects.toMatchObject({
         statusCode: 403,
-        message: expect.stringMatching(/Ask your parent agent in plain text in a needs-decision report.*With result delivery active, the report can wake the parent/),
+        message: expect.stringMatching(/Ask your parent agent in plain text in your answer and end your turn; with result delivery active, your answer can wake the parent/),
       });
     expect((await laterPages.snapshot()).pages).toEqual([]);
     await expect(service.execute('render.page', { html: page, title: 'Pick a layout' }, '/repo', call)).resolves.toMatchObject({ shown: true });
