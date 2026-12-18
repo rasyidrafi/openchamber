@@ -24,16 +24,15 @@ describe('createSession', () => {
       location: { directory: '/repo/wt' },
       title: 'Parser',
       metadata: { openchamber: { kind: 'operator-child', parentID: 'ses_operator' } },
-      permissions: [{ action: 'question', resource: '*', effect: 'deny' }, { action: 'openchamber_secret', resource: '*', effect: 'deny' }, { action: 'openchamber_report', resource: '*', effect: 'allow' }],
+      permissions: [{ action: 'question', resource: '*', effect: 'deny' }, { action: 'openchamber_secret', resource: '*', effect: 'deny' }],
     });
     const note = client.session.synthetic.mock.calls[0][0];
     expect(note).toMatchObject({ sessionID: 'ses_new', resume: false, metadata: { source: OPERATOR_CHILD_NOTE_SOURCE, parentSessionID: 'ses_operator' } });
     expect(note.text).toContain('The user does not interact with this session');
     expect(note.text).toContain('openui-lang');
-    expect(note.text).toContain('End every turn by calling openchamber_report');
+    expect(note.text).not.toContain('openchamber_report');
     expect(note.text).toContain('ask your parent agent');
-    expect(note.text).toContain('call openchamber_report with state "needs-decision" and the question, then end your turn');
-    expect(note.text).toMatch(/^- needs-decision: .+ With result delivery active, the report can wake the parent agent when your turn ends/m);
+    expect(note.text).toContain('Put the question in plain text in your answer and end your turn');
     expect(note.text).not.toMatch(/nobody answers|only way to ask/i);
   });
 
@@ -44,7 +43,7 @@ describe('createSession', () => {
 
     const input = client.session.create.mock.calls[0][0];
     expect(input.metadata).toEqual({ openchamber: { kind: 'operator-child', remoteOwner } });
-    expect(input.permissions.map((rule) => rule.action)).toEqual(['question', 'openchamber_secret', 'openchamber_report']);
+    expect(input.permissions.map((rule) => rule.action)).toEqual(['question', 'openchamber_secret']);
     expect(client.session.synthetic.mock.calls[0][0]).toMatchObject({ resume: false, metadata: { source: OPERATOR_CHILD_NOTE_SOURCE, parentSessionID: 'ses_hubparent' } });
     const { text } = client.session.synthetic.mock.calls[0][0];
     expect(text).toContain('Your working directory on this computer is "/srv/app"');

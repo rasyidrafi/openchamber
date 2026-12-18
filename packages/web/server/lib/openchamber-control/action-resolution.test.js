@@ -43,6 +43,28 @@ describe('a namespace the tool name already implies', () => {
     // The memory tool asking for `open` must fail, not drive the browser.
     expect(resolveAgentToolAction('open', 'openchamber_memory').action).toBeUndefined();
   });
+
+  test('scopes the compact lead and pool tools to their own actions', () => {
+    expect(resolveAgentToolAction('lead.brief', 'openchamber_lead')).toEqual({ action: 'lead.brief' });
+    expect(resolveAgentToolAction('brief', 'openchamber_lead')).toEqual({ action: 'lead.brief' });
+    expect(resolveAgentToolAction('pool.status', 'openchamber_pool')).toEqual({ action: 'pool.status' });
+    expect(resolveAgentToolAction('schedule.create', 'openchamber_lead').error).toContain('lead.publish');
+    expect(resolveAgentToolAction('pool.result', 'openchamber_pool').error).toContain('pool.create');
+    expect(resolveAgentToolAction('secret.run', 'openchamber_pool').error).toContain('pool.create');
+    expect(resolveAgentToolAction('session.list', 'openchamber_lead').error).toContain('lead.publish');
+    expect(resolveAgentToolAction('lead.publish', 'openchamber').error).toBeDefined();
+    expect(resolveAgentToolAction('pool.create', 'openchamber').error).toBeDefined();
+  });
+
+  test('resolves the compact aliases and wire targets inside their tools', () => {
+    expect(resolveAgentToolAction('usage.watch', 'openchamber_usage')).toEqual({ action: 'usage.watch' });
+    expect(resolveAgentToolAction('watch.start', 'openchamber_usage')).toEqual({ action: 'watch.start' });
+    expect(resolveAgentToolAction('session.workState', 'openchamber')).toEqual({ action: 'session.workState' });
+    expect(resolveAgentToolAction('session.track', 'openchamber')).toEqual({ action: 'session.track' });
+    expect(resolveAgentToolAction('session.unlink', 'openchamber')).toEqual({ action: 'session.unlink' });
+    expect(resolveAgentToolAction('folder.list', 'openchamber')).toEqual({ action: 'folder.list' });
+    expect(resolveAgentToolAction('wait.list', 'openchamber')).toEqual({ action: 'wait.list' });
+  });
 });
 
 describe('an unidentified caller', () => {

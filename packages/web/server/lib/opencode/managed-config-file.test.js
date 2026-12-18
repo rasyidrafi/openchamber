@@ -71,8 +71,6 @@ describe('managed OpenCode config file', () => {
       plugins: ['-opencode.browser', '-opencode.tool.codemode-agents', '-opencode.tool.automation', path.join(dataDir, 'agent-tool', 'openchamber-agent-tool'), hookDirectory, titleDirectory, shellDirectory],
       skills: [path.join(dataDir, 'skills')],
       commands: { 'new-extension': { description: expect.any(String), template: expect.stringContaining(path.join(dataDir, 'skills', 'openchamber-extensions', 'SKILL.md')) } },
-      // The report tool is denied everywhere; a session another agent runs allows it.
-      permissions: [{ action: 'openchamber_report', resource: '*', effect: 'deny' }],
     });
   });
 
@@ -673,10 +671,9 @@ describe('managed OpenCode config file', () => {
       plugins: ['-opencode.browser', '-opencode.tool.codemode-agents', '-opencode.tool.automation', path.join(dataDir, 'agent-tool', 'openchamber-agent-tool'), hookDirectory, titleDirectory, shellDirectory],
       skills: [path.join(dataDir, 'skills')],
       commands: { 'new-extension': expect.any(Object) },
-      // The content cannot change later, so it denies the gated tools a switch may add.
+      // The content cannot change later, so it denies the gated tool a switch may add.
       permissions: [
         { action: 'openchamber_workflow_answer', resource: '*', effect: 'deny' },
-        { action: 'openchamber_report', resource: '*', effect: 'deny' },
       ],
     });
 

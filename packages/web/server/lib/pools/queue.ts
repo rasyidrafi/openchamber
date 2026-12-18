@@ -131,7 +131,7 @@ function finish(pool: Pool) {
   else return;
   const summaries = pool.tasks.map(t => `${t.key}: ${t.summary ?? t.state}`).join('\n');
   pool.outbox.push({ id: createMessageId(Date.now()), kind: 'result',
-    text: `Pool ${pool.poolId} ${pool.state}. Read pool.result for evidence.\n${summaries.slice(-12000)}` });
+    text: `Pool ${pool.poolId} ${pool.state}. Read pool.status for evidence.\n${summaries.slice(-12000)}` });
 }
 
 function prompt(pool: Pool, item: Item, profile: Profile, recent: ReturnType<typeof latest>) {
@@ -147,7 +147,7 @@ function prompt(pool: Pool, item: Item, profile: Profile, recent: ReturnType<typ
     `Task ${item.key}: ${item.brief}`, `Acceptance: ${item.acceptance ?? 'Report evidence of your result.'}`,
     `Owner answer: ${item.answer ?? ''}`, `Inputs: ${JSON.stringify(dependencies).slice(-32000)}`,
     `Shared facts: ${JSON.stringify(recent)}`,
-    `During this task use openchamber pool.knowledge with poolId "${pool.poolId}" and pool:{knowledge?:["fact"],query?,after?,limit?}. Read omitted facts from after:0 or updates from after:${recent.facts.at(-1)?.id ?? 0}. When hasMore use the returned after. No wake is sent.`,
+    `During this task use openchamber_pool pool.knowledge with poolId "${pool.poolId}" and pool:{knowledge?:["fact"],query?,after?,limit?}. Read omitted facts from after:0 or updates from after:${recent.facts.at(-1)?.id ?? 0}. When hasMore use the returned after. No wake is sent.`,
   ].join('\n');
 }
 
@@ -208,7 +208,7 @@ export function settle(pool: Pool, item: Item, text: string, failure?: string) {
     item.state = 'blocked';
     item.question = failure.slice(0, 8000);
     pool.outbox.push({ id: createMessageId(Date.now()), kind: 'question', key: item.key,
-      text: `Pool ${pool.poolId}, task ${item.key}: ${item.question}\nUse pool.answer with poolId and pool:{key,answer}.` });
+      text: `Pool ${pool.poolId}, task ${item.key}: ${item.question}\nUse openchamber_pool pool.answer with poolId and pool:{key,answer}.` });
   } else {
     item.state = 'done';
     finish(pool);

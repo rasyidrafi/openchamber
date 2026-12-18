@@ -155,7 +155,8 @@ describe('a session another machine runs', () => {
 
     await vi.waitFor(async () => expect(await outbox.list(HUB)).toHaveLength(1));
     const [entry] = await outbox.list(HUB);
-    expect(entry).toMatchObject({ hub: HUB, recipient: { kind: 'session', sessionId: 'ses_hubparent' }, sessionId: 'ses_child', wake: true, acked: false, metadata: { state: 'completed', status: 'done' } });
+    expect(entry).toMatchObject({ hub: HUB, recipient: { kind: 'session', sessionId: 'ses_hubparent' }, sessionId: 'ses_child', wake: true, acked: false, metadata: { state: 'completed' } });
+    expect(entry.metadata).not.toHaveProperty('status');
     expect(entry.text).toContain('Toolbar fixed');
     expect(openCode.state.synthetic.filter((body) => body.metadata?.source === 'openchamber-session')).toEqual([]);
     expect(await outbox.list('another-hub-server-id-00')).toEqual([]);

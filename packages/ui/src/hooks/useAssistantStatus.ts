@@ -177,6 +177,12 @@ const OPENCHAMBER_STATUS = new Map(Object.entries<ToolActionStatus>({
             'file.open': 'chat.agentStatus.sessions.openFile',
         },
     },
+    openchamber_lead: {
+        fallback: 'chat.agentStatus.sessions.manage',
+    },
+    openchamber_pool: {
+        fallback: 'chat.agentStatus.sessions.manage',
+    },
     openchamber_schedule: {
         fallback: 'chat.agentStatus.schedule.update',
         actions: {

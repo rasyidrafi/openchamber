@@ -350,7 +350,7 @@ export function createDispatchResultsRuntime({
       .map((entry) => entry.sessionId).concat(watchReports?.pendingChildren(sessionId) ?? []))],
   });
 
-  const { readShell, readWork, boundWait } = createBoundWaitReads({
+  const { readWork, boundWait } = createBoundWaitReads({
     fetchImpl, buildOpenCodeUrl, getOpenCodeAuthHeaders, timeoutMs: FETCH_TIMEOUT_MS, activityProbe,
     readOwnWork: (sessionId, active) => ownWork.read(sessionId, active), entries: () => entries.values(),
   });
@@ -398,31 +398,9 @@ export function createDispatchResultsRuntime({
   };
 
   const statusDelivery = createStatusDelivery({
-    now, waitCheckMs, waitGraceMs, settleRecheckMs, nothingRunsSince, persist, createMessageId, readShell,
-    readInbox: (sessionId) => openCodeRequest(`/api/session/${encodeURIComponent(sessionId)}/inbox`, z.array(z.unknown())).catch(() => null),
-    readOwnWork: (sessionId, active) => ownWork.read(sessionId, active),
-    buildMessage: buildDispatchResultMessage,
+    persist,
     postToChild: async (sessionId, body) => { await openCodeRequest(`/api/session/${encodeURIComponent(sessionId)}/synthetic`, z.unknown(), { method: 'POST', body }); },
-    readChild: async (sessionId) => {
-      const session = await readRecord(sessionId);
-      return session && { ownerId: ownerKeyOfSession(session), permissions: session.permissions ?? [] };
-    },
-    writePermissions: async (sessionId, permissions) => {
-      await openCodeRequest(`/api/session/${encodeURIComponent(sessionId)}`, z.unknown(), { method: 'PATCH', body: { permissions } });
-    },
   });
-
-  const upgrading = new Set<string>();
-  const upgradeChild = async (entry: DispatchEntry) => {
-    if (upgrading.has(entry.id)) return;
-    upgrading.add(entry.id);
-    await statusDelivery.upgradeChild(entry).catch((cause: unknown) => {
-      console.warn(`[dispatch-results] could not give ${entry.sessionId} the report tool; next start retries:`, (hasMessage(cause) ? cause.message : undefined) ?? cause);
-    }).finally(() => upgrading.delete(entry.id));
-  };
-  const upgradeChildren = () => {
-    for (const entry of entries.values()) if (entry.follow) void upgradeChild(entry);
-  };
 
   const pendingFor = (sessionId: string) => Array.from(entries.values()).filter((entry) => entry.sessionId === sessionId);
 
@@ -516,8 +494,7 @@ export function createDispatchResultsRuntime({
     if (!entry.messageId) {
       const turns = turnsAfter(watched.records, entry);
       const target = turns.at(-1);
-      const byStatus = await statusDelivery.decide(entry, watched, turns);
-      if (byStatus !== 'legacy' && byStatus !== 'minted') return byStatus;
+      const byStatus = await statusDelivery.decide(entry);
       if (byStatus === 'legacy') {
         if (!target && !entry.held && !entry.watching) return 'nothing';
         const verdict = turns.every(({ outcome }) => outcome.state === 'completed')
@@ -568,11 +545,9 @@ export function createDispatchResultsRuntime({
       if (watched === null) return retryLater(sessionId);
       if (watched.kind !== 'deleted') await releaseBeforeDropping(sessionId, watched);
       if (watched.kind !== 'deleted') {
-        const following = new Set(pendingFor(sessionId).filter((entry) => entry.follow).map((entry) => entry.id));
         await persist(reconcileFollowers(sessionId, watched.ownerId));
-        for (const entry of pendingFor(sessionId)) if (entry.follow && !following.has(entry.id)) void upgradeChild(entry);
       }
-      if (watched.kind === 'ended') for (const entry of pendingFor(sessionId)) await statusDelivery.sendSavedCheckIn(entry, watched);
+      if (watched.kind === 'ended') for (const entry of pendingFor(sessionId)) await statusDelivery.sendSavedCheckIn(entry, watched.report?.at ?? null, watched.newestIdleId);
       let holdMs: number | undefined;
       if (watched.kind === 'running') {
         for (const entry of pendingFor(sessionId)) {
@@ -666,8 +641,6 @@ export function createDispatchResultsRuntime({
 
   const reconcileAll = ({ resetRetries = false } = {}) => {
     if (stopped || !isOpenCodeConnected()) return;
-    statusDelivery.forgetShellChecks();
-    upgradeChildren();
     for (const sessionId of new Set(Array.from(entries.values(), (entry) => entry.sessionId))) {
       const hadFailure = resetRetries && failures.delete(sessionId);
       if (hadFailure || !timers.has(sessionId)) arm(sessionId);

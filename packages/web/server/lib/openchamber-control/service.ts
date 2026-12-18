@@ -1033,7 +1033,7 @@ export const createOpenChamberControlService = (dependencies: ControlDependencie
       }
       if (action === 'projects.list') return { projects: await projects() };
       if (action === 'models.list') return modelPreferences(await readSettingsFromDiskMigrated());
-      if (action === 'models.search') return searchModels(input, contextDirectory);
+      if (action === 'models.search') return { ...(await searchModels(input, contextDirectory)), preferences: modelPreferences(await readSettingsFromDiskMigrated()) };
       if (action === 'schedule.status') return scheduledTaskService.status();
       if (action.startsWith('schedule.')) {
         const taskID = asNonEmptyString(input.taskId);

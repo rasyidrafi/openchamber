@@ -221,31 +221,22 @@ the user can want independently:
   so no other session carries its declaration. Direct, never behind Code Mode:
   the agent's prompt names it,
   and the sessions that see it are the ones that need it.
-- `openchamber_report` — `report.send`, how a session another agent runs
-  states where it stands as its turn ends: `state` (`done`, `waiting`,
-  `needs-decision`, `failed`) with `summary`, plus `waitingFor`, `minutes`
-  and `waitingOn` (the ids the wait is bound to) for a wait and `question` for
-  a decision
-  (`../openchamber-control/session-report.ts`). A report that cannot reach
-  the server (no connection at all) is sent again every half second for up
-  to a minute: after a restart OpenCode wakes sessions before the server
-  listens, and a lost report left the parent without the child's status.
-  Only this tool repeats, since a report written twice changes nothing and
-  another action that may have run must not run twice. Registered with the control
-  tool, because `ownWork` exists only there, and gated like the workflow
-  answer tool: the managed config denies it in every session and only a
-  session created with `ownWork` or handed to a lead allows it
-  (`OPERATOR_CHILD_RULES`), so no other session carries its declaration.
-  A subagent of such a session copies that allow rule with its parent's
-  permissions until the lead runtime strips it, so the plugin's `context`
-  hook (`REPORT_SUBAGENT_HOOK`, and the bridge's gate for an external
-  OpenCode) also removes the tool from any session with a `parentID`: a
-  subagent reports to the session that started it.
-  Direct, never behind Code Mode: the session's standing note names it, and
-  one call at the end of every turn should not take a script to write. The
-  callback takes the session OpenCode reported, never a payload field, so one
-  session cannot report for another. Its description and inputs live in
-  `gated-tools.ts`, next to the workflow answer tool's and the deny rules.
+- `openchamber_lead` and `openchamber_pool` — the lead (`lead.*`) and pool
+  (`pool.*`, except `pool.result`) actions, split out of `openchamber` by
+  `compact-control.ts`. Both are registered with the control tool, behind
+  Code Mode like it, and declare `options.permission: 'openchamber'`, so the
+  existing `openchamber` permission rules cover them. The plugin's `context`
+  hook shows the lead tool only to a session whose metadata has
+  `openchamber.lead`, and the pool tool only to a primary session or a pool
+  worker (`openchamber.poolId`); ordinary children and workflow agents never
+  carry either declaration. `openchamber_usage` gains `usage.watch`, which
+  the plugin maps to `watch.start` in quota mode on the control tool.
+- There is no `openchamber_report` tool in this fork. A session another
+  agent runs ends its turn with its regular final answer; the existing
+  dispatch-result delivery (`../dispatch-results/`) returns that answer to
+  the parent and wakes it. The server still accepts `report.send` from a
+  stale plugin, and a saved report wait is cleaned up without asking the
+  child again.
 
 Both default to on, are toggled in Settings → General → OpenChamber Tools, and take
 effect in the running OpenCode within a couple of seconds: OpenChamber rewrites
@@ -276,7 +267,7 @@ both settings are `false`.
   before the callback. Only the host can mark a call as visible. The result
   adds saved image paths or the proposed run ID to the row; no secret value
   or command output goes into card metadata. `openchamber_workflow_answer`
-  and `openchamber_report` stay direct for the reasons in their entries above.
+  stays direct for the reason in its entry above.
 - Behind Code Mode each tool also registers a namespace of its own name with
   a one-line description (`toolNamespaces`). The catalog always
   lists namespaces with their descriptions but tools only within a small
@@ -706,15 +697,12 @@ a directory with a package manifest resolving its entrypoint. The plugin imports
 nothing and declares plain JSON Schema. Its generated comments and source text
 remain unchanged by the server's TypeScript conversion.
 
-### Why the answer and report tools are denied in the config and allowed per session
+### Why the workflow answer tool is denied in the config and allowed per session
 
 OpenCode applies configuration rules to every agent before reading the session's
-own rules. The managed rules deny the workflow answer tool and the report tool
-globally, while a workflow agent's session allows the first and a session
-another agent runs allows the second. A tool left visible to every session
+own rules. The managed rules deny the workflow answer tool globally, while a
+workflow agent's session allows it. A tool left visible to every session
 costs its schema on every request and gets called where the server refuses it.
 An external OpenCode has no managed config, so the bridge plugin's `context`
-hook removes both from a request unless the session's rules allow them
-(`external-plugin-fragment.ts`). Both plugins also remove the report tool from
-a session with a `parentID`, because OpenCode copies a parent's rules into a
-subagent and the allow rule would otherwise reach it.
+hook removes it from a request unless the session's rules allow it
+(`external-plugin-fragment.ts`).
