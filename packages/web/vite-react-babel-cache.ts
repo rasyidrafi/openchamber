@@ -121,7 +121,6 @@ export function cacheReactBabel(plugins: PluginOption[], { directory, root, setu
 
   const enable: Plugin = {
     name: 'openchamber:react-babel-cache',
-    apply: 'serve',
     configResolved(config) {
       const versions = toolVersions();
       if (!versions) return;
