@@ -174,10 +174,11 @@ export const ComposerDictation: React.FC<ComposerDictationProps> = ({
     });
 
     const { allowed: conversationAllowed, start: startConversation, preferred } = voice;
+    const inBtwForm = (): boolean => composerMarkerRef.current?.closest('form')?.matches('[data-btw-composer="true"]') ?? false;
     const startRecording = React.useCallback(() => {
         if (!supported || !dictationEnabled || disabled || recordingOwner || statusRef.current !== 'idle') return;
         recordingOwner = composerMarkerRef.current;
-        if (conversationAllowed && preferred()) startConversation();
+        if (conversationAllowed && preferred() && !inBtwForm()) startConversation();
         else void startDictation();
     }, [supported, dictationEnabled, disabled, startDictation, conversationAllowed, startConversation, preferred]);
 
@@ -455,7 +456,7 @@ export const ComposerDictation: React.FC<ComposerDictationProps> = ({
                                             onClick={() => conversation.stopAgent()}>
                                             {t('voice.chat.stop')}
                                         </button>
-                                    ) : voice.allowed && !voice.detached ? (
+                                    ) : voice.allowed && !voice.detached && !inBtwForm() ? (
                                         <button type="button" {...keepKeyboardFocusProps} className="shrink-0 text-foreground hover:text-primary"
                                             onClick={() => {
                                                 if (conversation) {

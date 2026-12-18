@@ -2431,7 +2431,10 @@ saved as the BTW picker saves it. The app-wide handlers decline while BTW is
 open, so the parent's model and effort never move, and an open overlay stops
 all of them. As with permission keys, a key pressed in a chat pinned in the
 side panel acts only on that chat's BTW, and a key pressed anywhere else only
-on the main chat's. The agent shortcut stays off in BTW. Files attach as in the normal composer
+on the main chat's. The agent shortcut stays off in BTW. Dictation works as in the normal
+composer: the mic and its overlay render in the BTW footer, the toggle shortcut reaches the
+form BTW owns, and a transcript inserts into the BTW draft, auto-sending to the fork when
+that setting is on. Files attach as in the normal composer
 (picker, paste, drop) and live in the BTW draft identity's attachment slot,
 so they never mix with the main draft's files; the attach control offers
 only local files. Goals, expansion, shell, linked context (issues, PRs,
