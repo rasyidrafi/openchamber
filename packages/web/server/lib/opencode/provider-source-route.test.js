@@ -152,6 +152,82 @@ describe('GET /api/provider/:providerId/source', () => {
     expect(response.body.sources.project.exists).toBe(true);
   });
 
+  it('returns the stored config without its inline apiKey for a machine view', async () => {
+    const stored = {
+      name: 'Stored',
+      package: 'aisdk:@ai-sdk/openai-compatible',
+      settings: { baseURL: 'https://stored.example.com/v1', apiKey: 'inline-secret' },
+      models: { m: { modelID: 'm', name: 'M' } },
+    };
+    const response = await request(createApp(() => ({
+      sources: {
+        auth: { exists: false },
+        user: { exists: true, path: '/user.json' },
+        project: { exists: false, path: null },
+        custom: { exists: false, path: null },
+      },
+      config: stored,
+    })))
+      .get('/api/provider/stored-llm/source/machine?directory=/projects/app')
+      .expect(200);
+
+    expect(response.body.config).toEqual({
+      name: 'Stored',
+      package: 'aisdk:@ai-sdk/openai-compatible',
+      unreadTls: true,
+      settings: { baseURL: 'https://stored.example.com/v1' },
+      models: { m: { modelID: 'm', name: 'M' } },
+    });
+    expect(JSON.stringify(response.body)).not.toContain('inline-secret');
+  });
+
+  it('withholds TLS, model overrides and headers from a machine view', async () => {
+    const stored = {
+      name: 'Stored',
+      package: 'aisdk:@ai-sdk/openai-compatible',
+      env: ['STORED_KEY'],
+      headers: { Authorization: 'Bearer header-secret' },
+      body: { apiKey: 'body-secret' },
+      settings: {
+        baseURL: 'https://stored.example.com/v1',
+        apiKey: 'inline-secret',
+        tls: { cert: 'cert-secret', key: 'key-secret', passphrase: 'pass-secret' },
+      },
+      models: {
+        m: {
+          modelID: 'm',
+          name: 'M',
+          settings: { apiKey: 'model-secret' },
+          headers: { 'X-Model': 'model-header-secret' },
+          body: { token: 'model-body-secret' },
+          variants: [{ id: 'high', headers: { 'X-Variant': 'variant-secret' }, body: { key: 'variant-body-secret' } }],
+        },
+      },
+    };
+    const response = await request(createApp(() => ({
+      sources: {
+        auth: { exists: false },
+        user: { exists: true, path: '/user.json' },
+        project: { exists: false, path: null },
+        custom: { exists: false, path: null },
+      },
+      config: stored,
+    })))
+      .get('/api/provider/stored-llm/source/machine?directory=/projects/app')
+      .expect(200);
+
+    expect(response.body.config).toEqual({
+      name: 'Stored',
+      package: 'aisdk:@ai-sdk/openai-compatible',
+      unreadTls: true,
+      settings: { baseURL: 'https://stored.example.com/v1' },
+      models: { m: { modelID: 'm', name: 'M', variants: [{ id: 'high' }] } },
+    });
+    for (const secret of ['inline-secret', 'header-secret', 'body-secret', 'cert-secret', 'key-secret', 'pass-secret', 'model-secret', 'model-header-secret', 'model-body-secret', 'variant-secret', 'variant-body-secret', 'STORED_KEY']) {
+      expect(JSON.stringify(response.body)).not.toContain(secret);
+    }
+  });
+
   it('returns null config when no layer defines the provider', async () => {
     const response = await request(createApp(() => ({
       sources: {

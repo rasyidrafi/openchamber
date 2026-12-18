@@ -7,6 +7,7 @@ interface RouteInputFields {
   config?: unknown;
   scope?: unknown;
   hasCredential?: unknown;
+  keepsStoredHeaders?: unknown;
   selection?: unknown;
   enabled?: unknown;
   content?: unknown;

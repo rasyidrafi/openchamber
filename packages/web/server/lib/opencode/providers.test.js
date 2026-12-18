@@ -506,6 +506,31 @@ describe('custom provider config persistence', () => {
       .toThrow('A client certificate needs both the certificate and the key');
   });
 
+  test('omitted headers are removed unless the save asks to keep the stored ones', () => {
+    const configPath = path.join(projectDir, '.opencode', 'opencode.json');
+    writeJson(configPath, {
+      providers: {
+        gw: {
+          name: 'Gateway',
+          package: 'aisdk:@ai-sdk/openai-compatible',
+          env: ['GW_KEY'],
+          settings: { baseURL: 'https://gw.example.com/v1' },
+          headers: { Authorization: 'Bearer keep' },
+          models: { m: { modelID: 'm', name: 'M' } },
+        },
+      },
+    });
+    const save = (options) => upsertProviderConfig('gw', {
+      name: 'Gateway', env: ['GW_KEY'], settings: { baseURL: 'https://gw.example.com/v1' }, models: { m: { name: 'M' } },
+    }, projectDir, 'project', options);
+
+    save({ keepsStoredHeaders: true });
+    expect(readJson(configPath).providers.gw.headers).toEqual({ Authorization: 'Bearer keep' });
+
+    save({});
+    expect(readJson(configPath).providers.gw.headers).toBeUndefined();
+  });
+
   test('the canonical provider is written, kept when the payload has none, cleared by null, and refused when malformed', () => {
     const configPath = path.join(projectDir, '.opencode', 'opencode.json');
     const save = (fields) => upsertProviderConfig('cc', {

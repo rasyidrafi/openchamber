@@ -51,6 +51,7 @@ interface ClientCertificate {
 
 interface ProviderValidationOptions {
   hasStoredAuth?: boolean;
+  keepsStoredHeaders?: boolean;
   layers?: ProviderConfigLayers<object>;
   storedPackage?: string | undefined;
 }
@@ -333,7 +334,7 @@ function assertStoredOrKnownModalities(
   }
 }
 
-function mergeCustomProviderConfig(stored: Pick<SectionLookup, 'value' | 'legacy'>, normalizedConfig: CustomProviderConfig): ProviderEntity {
+function mergeCustomProviderConfig(stored: Pick<SectionLookup, 'value' | 'legacy'>, normalizedConfig: CustomProviderConfig, options: ProviderValidationOptions = {}): ProviderEntity {
   const existing = toProviderEntity(stored.value);
   const mergedSettings = { ...(existing.settings ?? {}), ...(normalizedConfig.settings ?? {}) } satisfies ProviderEntity['settings'];
   if (mergedSettings.tls === null) delete mergedSettings.tls;
@@ -374,7 +375,7 @@ function mergeCustomProviderConfig(stored: Pick<SectionLookup, 'value' | 'legacy
     models: mergedModels,
   };
   if (merged.canonical === null) delete merged.canonical;
-  if (!Object.prototype.hasOwnProperty.call(normalizedConfig, 'headers')) {
+  if (!Object.prototype.hasOwnProperty.call(normalizedConfig, 'headers') && !options.keepsStoredHeaders) {
     delete merged.headers;
   }
   if (!Object.prototype.hasOwnProperty.call(normalizedConfig, 'env')) {
@@ -410,7 +411,7 @@ function upsertProviderConfig<Config>(providerId: string, config: Config, workin
     const error = Object.assign(new Error(validated.error), { statusCode: 400 });
     throw error;
   }
-  const mergedConfig = mergeCustomProviderConfig(stored, validated.value.config);
+  const mergedConfig = mergeCustomProviderConfig(stored, validated.value.config, options);
   writeSectionEntry(targetConfig, 'providers', validated.value.providerId, mergedConfig);
 
   if (Array.isArray(targetConfig.disabled_providers)) {

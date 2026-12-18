@@ -18,6 +18,7 @@ import type { useLocalProviderLogoPlan } from './useLocalProviderLogoPlan';
 type PersistenceTarget = {
   directory: string | null;
   remote: boolean;
+  editing: boolean;
   current: () => boolean;
   resolveScope: () => ProviderConfigScope;
 };
@@ -32,21 +33,22 @@ type PersistenceFeedback = {
 
 export async function persistCustomProvider(
   plan: CustomProviderPersistPlan,
-  { directory, remote, current, resolveScope }: PersistenceTarget,
+  { directory, remote, editing, current, resolveScope }: PersistenceTarget,
   { t, onKeyFailure, onSaved, setCustomProviderIcon, applyLogoPlan }: PersistenceFeedback,
 ) {
   const keyRequest = buildIntegrationKeyRequest(plan);
   const upsertBody = buildProviderUpsertRequest(plan, { scope: resolveScope() });
-  const attempt = remote && directory ? providerCreationAttempt(directory, plan.providerID) : null;
-  const response = await runtimeFetch(remote ? '/api/provider/create/machine' : '/api/provider', {
+  const creatingOnMachine = remote && !editing;
+  const attempt = creatingOnMachine && directory ? providerCreationAttempt(directory, plan.providerID) : null;
+  const response = await runtimeFetch(creatingOnMachine ? '/api/provider/create/machine' : '/api/provider', {
     directory,
     query: directory ? { directory } : { machineOnly: '1' },
-    method: remote ? 'POST' : 'PUT',
+    method: creatingOnMachine ? 'POST' : 'PUT',
     headers: {
       Accept: 'application/json',
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify(remote ? { ...upsertBody, attempt: attempt?.begin(), key: keyRequest?.key } : upsertBody),
+    body: JSON.stringify(creatingOnMachine ? { ...upsertBody, attempt: attempt?.begin(), key: keyRequest?.key } : upsertBody),
   });
   const payload = await response.json().catch(() => null);
   if (!response.ok) {
@@ -54,7 +56,7 @@ export async function persistCustomProvider(
     throw new Error(payload?.error || t('settings.providers.page.toast.customProviderSaveFailed'));
   }
   if (!current()) return;
-  if (keyRequest && !remote) {
+  if (keyRequest && !creatingOnMachine) {
     try {
       await storeCustomProviderKey(directory, keyRequest);
     } catch (error) {
