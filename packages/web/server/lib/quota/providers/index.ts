@@ -43,6 +43,7 @@ import * as wafer from './wafer.js';
 import * as opencodeGo from './opencode-go.js';
 import * as opencode from './opencode.js';
 import * as xai from './xai.js';
+import * as kenari from './kenari.js';
 
 const registry: QuotaProviderRegistry = {
   claude: {
@@ -200,6 +201,12 @@ const registry: QuotaProviderRegistry = {
     providerName: mistral.providerName,
     isConfigured: mistral.isConfigured,
     fetchQuota: mistral.fetchQuota
+  },
+  kenari: {
+    providerId: kenari.providerId,
+    providerName: kenari.providerName,
+    isConfigured: kenari.isConfigured,
+    fetchQuota: kenari.fetchQuota
   }
 };
 
@@ -290,5 +297,6 @@ export const fetchMinimaxCodingPlanQuota = minimaxCodingPlan.fetchQuota;
 export const fetchMinimaxCnCodingPlanQuota = minimaxCnCodingPlan.fetchQuota;
 export const fetchOllamaCloudQuota = ollamaCloud.fetchQuota;
 export const fetchWaferQuota = wafer.fetchQuota;
+export const fetchKenariQuota = kenari.fetchQuota;
 export const fetchZhipuaiQuota = zhipuaiCodingPlan.fetchQuota;
 export const fetchOpenCodeQuota = opencode.fetchQuota;
