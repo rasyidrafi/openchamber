@@ -4,6 +4,15 @@ import { checkProviderRemoval } from './providers.js';
 import { getConfigSourcePaths, readConfigLayer, writeConfig } from './config-files.js';
 import { readSectionEntry } from './config-v2.js';
 import { isRecord } from '../shared/guards.js';
+import type { createSkillClientFactory } from './skill-body.js';
+
+type Client = ReturnType<ReturnType<typeof createSkillClientFactory>>;
+
+export async function machineProviderConfigPaths(client: Client, registeredProjects: string[], checkout: string | null) {
+  const projects = await client.project.list({ archived: true });
+  const directories = [checkout, ...registeredProjects, ...projects.flatMap((item) => [item.canonical, ...item.sandboxes])];
+  return new Set(directories.flatMap((directory) => getConfigSourcePaths(directory)));
+}
 
 export async function removeMachineProvider(id: string, directory: string | null, removeConfig: () => boolean,
   configPaths: () => Promise<Set<string | null | undefined>>) {

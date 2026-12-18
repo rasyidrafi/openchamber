@@ -16,8 +16,7 @@ import { registerBehaviorConfigRoutes } from './behavior-config-routes.js';
 import { errorFields, isConfigObject, optionalErrorFields, routeInputFields } from './route-inputs.js';
 import { providerDiscoveryOwner } from './provider-discovery-owner.js';
 import { machineProviderLabels } from './machine-provider-labels.js';
-import { removeMachineProvider } from './machine-provider-removal.js';
-import { machineProviderConfigPaths } from './machine-provider-endpoint.js';
+import { machineProviderConfigPaths, removeMachineProvider } from './machine-provider-removal.js';
 import { createSkillClientFactory } from './skill-body.js';
 import {
   CREDENTIAL_LIST_ERROR,
@@ -40,6 +39,7 @@ import type { createOpenCodeResolutionRuntime } from './opencode-resolution-runt
 import type { resolveOpenCodeUpgradeCapability } from './upgrade-capability.js';
 import type { OpenCodeCompatibility } from './compatibility.js';
 import type { getProviderSources, removeProviderConfig, upsertProviderConfig } from './providers.js';
+import type { ProviderEntity } from './config-v2-contracts.js';
 import type { createProjectDirectoryRuntime } from '../projects/project-directory-runtime.js';
 import type { SettingsSurface } from '../settings/settings-files.js';
 import type { DiscoverProviderModelsOptions } from './model-discovery.js';
@@ -64,6 +64,26 @@ export interface OpenCodeRouteDependencies<Settings extends { opencodeBinary?: u
 }
 
 const isNumber = (value: unknown): value is number => typeof value === 'number';
+const pairedProviderConfig = (config: ProviderEntity): ProviderEntity & { unreadTls: true } => {
+  const { env: _env, headers: _headers, body: _body, ...projected } = config;
+  const settings = config.settings ? Object.fromEntries(Object.entries(config.settings).filter(([key]) => key !== 'apiKey' && key !== 'tls')) : undefined;
+  const models = config.models ? Object.fromEntries(Object.entries(config.models).map(([modelId, model]) => {
+    const { settings: _modelSettings, headers: _modelHeaders, body: _modelBody, ...projectedModelBase } = model;
+    const variants = Array.isArray(model.variants)
+      ? model.variants.map((variant) => {
+          const { settings: _variantSettings, headers: _variantHeaders, body: _variantBody, ...projectedVariant } = variant;
+          return projectedVariant;
+        })
+      : model.variants;
+    const projectedModel = { ...projectedModelBase };
+    if (variants !== undefined) projectedModel.variants = variants;
+    return [modelId, projectedModel];
+  })) : undefined;
+  const paired: ProviderEntity & { unreadTls: true } = { ...projected, unreadTls: true };
+  if (settings) paired.settings = settings;
+  if (models) paired.models = models;
+  return paired;
+};
 
 const OPENCODE_INFO_TIMEOUT_MS = 3_000;
 
@@ -408,7 +428,7 @@ export const registerOpenCodeRoutes = <Settings extends { opencodeBinary?: unkno
       return res.json({
         providerId,
         sources: pairedView ? { ...sources.sources, editableLabels: machineProviderLabels(providerId, directory) !== null } : sources.sources,
-        config: pairedView ? null : sources.config,
+        config: pairedView && sources.config ? pairedProviderConfig(sources.config) : sources.config,
         inheritedCanonical: sources.inheritedCanonical,
       });
     } catch (error) {
@@ -476,7 +496,8 @@ export const registerOpenCodeRoutes = <Settings extends { opencodeBinary?: unkno
 
       const { getProviderAuth } = await getAuthLibrary();
       const hasStoredAuth = body?.hasCredential === true || Boolean(await getProviderAuth(providerID));
-      const upsertResult = upsertProviderConfig(providerID, config, directory, scope, { hasStoredAuth });
+      const keepsStoredHeaders = body?.keepsStoredHeaders === true;
+      const upsertResult = upsertProviderConfig(providerID, config, directory, scope, { hasStoredAuth, keepsStoredHeaders });
 
       return res.json({
         ...buildAppliedResponse(
@@ -496,7 +517,7 @@ export const registerOpenCodeRoutes = <Settings extends { opencodeBinary?: unkno
 
   const machineClientFor = createSkillClientFactory(getOpenCodeAuthHeaders, buildOpenCodeUrl);
   const readRegisteredProjects = async () => registeredProviderProjects.parse(await readSettingsFromDiskMigrated());
-  registerMachineProviderSetup(app, refuseInEnterpriseMode, resolveProjectDirectory, machineClientFor, readRegisteredProjects);
+  registerMachineProviderSetup(app, refuseInEnterpriseMode, resolveProjectDirectory, machineClientFor);
 
   app.post<unknown, { credentialId: string }>('/api/provider/accounts/:credentialId/renew', refuseInEnterpriseMode, async (req, res) => {
     const credentialId = isString(req.params?.credentialId) ? req.params.credentialId.trim() : '';

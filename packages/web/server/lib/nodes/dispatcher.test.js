@@ -452,6 +452,28 @@ describe('policy', () => {
     }
   });
 
+  it('sends a full provider edit to the machine, like the local one, and refuses it in enterprise mode', async () => {
+    const body = JSON.stringify({ providerID: 'campus-llm', config: { name: 'Campus LLM' }, scope: 'user', hasCredential: true });
+    const headers = { 'content-type': 'application/json' };
+    const answer = await send(`/api/provider?${directory}`, { method: 'PUT', headers, body });
+    expect(answer.status).toBe(200);
+    expect(machine.seen.map((request) => `${request.method} ${request.url}`)).toEqual([`PUT /api/provider?directory=${encodeURIComponent('/a')}`]);
+    expect(machine.seen[0].headers.authorization).toBe(`Bearer ${TOKEN}`);
+    expect(JSON.parse(machine.seen[0].body.toString('utf8'))).toEqual(JSON.parse(body));
+
+    process.env.OPENCHAMBER_ENTERPRISE_MODE = '1';
+    try {
+      const refused = await send(`/api/provider?${directory}`, { method: 'PUT', headers, body });
+      expect(refused.status).toBe(403);
+      expect(refused.json().code).toBe('enterprise_mode');
+      expect(machine.seen).toHaveLength(0);
+    } finally {
+      delete process.env.OPENCHAMBER_ENTERPRISE_MODE;
+    }
+    const afterEnterprise = await send(`/api/provider?${directory}`, { method: 'PUT', headers, body });
+    expect(afterEnterprise.status).toBe(200);
+  });
+
   it('lets a machine\'s providers and projects be read and not changed', async () => {
     expect((await send(`/api/provider?${directory}`)).status).toBe(200);
     const write = await send(`/api/provider/auth?${directory}`, { method: 'POST', body: '{}', headers: { 'content-type': 'application/json' } });

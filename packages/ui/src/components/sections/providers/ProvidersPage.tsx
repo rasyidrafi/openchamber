@@ -60,8 +60,6 @@ import { nodeIdOfLocation } from '@/lib/locations/location';
 import { CustomProviderForm, type CatalogProviders } from './CustomProviderForm';
 import { ProviderLogoImageControl } from './ProviderLogoImageControl';
 import { MachineProviderLogoControl } from './MachineProviderLogoControl';
-import { MachineProviderDiscovery } from './MachineProviderDiscovery';
-import { MachineProviderLabels } from './MachineProviderLabels';
 import { providerCreationAttempt } from './provider-creation-attempt';
 import { useMachineProviderLogo } from '@/hooks/useMachineProviderLogo';
 import { providerLogoUploadSupported } from '@/lib/customProviderLogos';
@@ -300,7 +298,7 @@ export const ProvidersPage: React.FC = () => {
 
     try {
       await persistCustomProvider(plan, {
-        directory: settingsDirectory, remote, current,
+        directory: settingsDirectory, remote, editing: Boolean(editingCustomProviderId), current,
         resolveScope: () => editingCustomProviderId
           ? (editingCustomScope ?? resolveProviderConfigScope(providerSources[editingCustomProviderId]))
           : 'user',
@@ -533,7 +531,7 @@ export const ProvidersPage: React.FC = () => {
   const showApiKeyAuth = shouldShowApiKeyAuth(keyIntegration);
   const integrationsLoaded = integrations !== null;
   const sourcesLoaded = Boolean(selectedSources);
-  const isEditableCustomProvider = remote ? selectedSources?.editableLabels === true : isConfigDefinedCustomProvider(selectedProvider, selectedSources);
+  const isEditableCustomProvider = isConfigDefinedCustomProvider(selectedProvider, selectedSources);
   const hasCredentials = providerHasCredentials({
     connections: getProviderConnections(integrations ?? [], selectedProvider.id),
     optionsApiKey: readProviderApiKeySetting(selectedProvider),
@@ -596,16 +594,6 @@ export const ProvidersPage: React.FC = () => {
     typeof model?.id === 'string' ? model.id : '',
   ]);
 
-  if (isCustomEditMode && remote && settingsDirectory && isEditableCustomProvider && !enterpriseLocked && canDisableProviders(disabledProviders)) {
-    return <SettingsPageLayout title={selectedProvider.name || selectedProvider.id} titleLeading={providerTitleLeading} showSaveStatus={false}>
-      <MachineProviderLabels key={JSON.stringify([runtimeKey, settingsDirectory, selectedProvider.id])} directory={settingsDirectory} providerId={selectedProvider.id}
-        onCancel={() => setEditingCustomProviderId(null)} onSaved={() => {
-          setEditingCustomProviderId(null);
-          refreshProviderSources();
-          void loadProviders({ directory: settingsDirectory, source: 'settings:providers', fresh: true });
-        }} />
-    </SettingsPageLayout>;
-  }
   if (isCustomEditMode && isEditableCustomProvider && editingCustomFormInitial) {
     return (
       <SettingsPageLayout
@@ -655,10 +643,6 @@ export const ProvidersPage: React.FC = () => {
             directory={settingsDirectory}
             onEdit={isEditableCustomProvider && !enterpriseLocked && (!remote || canDisableProviders(disabledProviders)) ? () => {
               setCustomAuthFailureHint(null);
-              if (remote) {
-                setEditingCustomProviderId(selectedProvider.id);
-                return;
-              }
               setEditingCustomFormInitial(providerToEditFormState(
                 selectedProvider,
                 storedProviderConfigs[selectedProvider.id] ?? null,
@@ -733,9 +717,6 @@ export const ProvidersPage: React.FC = () => {
         ) : null}
       </SettingsSection>
 
-      {remote && settingsDirectory && isEditableCustomProvider && !enterpriseLocked && canDisableProviders(disabledProviders) && (
-        <MachineProviderDiscovery key={JSON.stringify([runtimeKey, settingsDirectory, selectedProvider.id])} directory={settingsDirectory} providerId={selectedProvider.id} />
-      )}
       {sections.logo ? (
         <SettingsSection
           title={t('settings.providers.page.logo.title')}
