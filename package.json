@@ -109,7 +109,7 @@
     "profile:analyze": "node scripts/perf/analyze-run.mjs",
     "verify": "node scripts/verify/run.mjs",
     "build:force": "bun run --cwd packages/web build:web:force",
-    "pack:web:force": "bun run build:web:force && bun pm pack --cwd packages/web --ignore-scripts --gzip-level 6"
+    "pack:web:force": "bun run build:force && bun pm pack --cwd packages/web --ignore-scripts --gzip-level 6"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
