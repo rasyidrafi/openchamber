@@ -89,6 +89,51 @@ implementation skills unless a specialized subsystem has to be interpreted.
 - The default pre-commit gate for source changes is `bun run check:changed`. An explicit local check policy for the current branch and operation takes precedence over default commands in this guide, skills and module docs. It leaves the proof requirements intact. Fix the new findings; the pre-existing backlog stays out of scope unless the task is that cleanup. Never silence a rule, weaken severity, or launder types to make a check pass.
 - A correction becomes a check. When the maintainer or a reviewer corrects how code is written, the fix includes a lint rule (`tools/oxlint/openchamber`) that catches the same thing next time, with the reason in the rule's message; when the correction is about what the code does, the check is a test of that behavior (`openchamber-change-discipline`, *Test Design*), never a test that reads source as text. A line in a skill is for what no check can decide.
 
+## Community web release
+
+This fork ships the web package only (`@openchamber/web`), as a local tarball on a GitHub
+release in the fork repo. Never push a `v*` tag to trigger the upstream `Release` workflow:
+it builds desktop apps and publishes to npm. A community release is packed locally and
+uploaded with `gh release create -R rasyidrafi/openchamber`.
+
+Versioning: git tag `v<upstream>-c.<n>` (for example `v2.11.0-c.1`), and stamp only
+`packages/web/package.json` to `<upstream>+c.<n>` (for example `2.11.0+c.1`), in one commit
+titled `chore(release): stamp web package <upstream>+c.<n> for community release`.
+Root, UI, Electron and VS Code package versions stay at the plain upstream version.
+
+Packing is the step that can silently ship stale code, so it is scripted end to end:
+
+1. Pack through the script, never with a bare `bun pm pack`. `--ignore-scripts` also skips
+   the packages/web `prepack` server build, and `files` in `packages/web/package.json`
+   includes the prebuilt `dist/` and `build/` trees, so a bare pack ships whatever stale
+   build happens to be on disk. The 2.11.0-c.1 tarball shipped exactly that way and its UI
+   predated the rebase. Two variants exist; pick by what changed since the last build in
+   this checkout:
+   - `bun run pack:web` (default, smart). Rebuilds the server always, and restores the UI
+     build from the fingerprinted cache when UI inputs are unchanged (`build:ui:cached`),
+     rebuilding the UI only on a cache miss. Correct when the release only touched server,
+     CLI or build code: the cached UI is then bit-identical to a fresh build. The cache
+     fingerprint hashes the UI source tree, web sources, `packages/web/vite*.ts`,
+     `packages/ui/package.json`, the root and web manifests and `bun.lock`, so any UI
+     change is a miss. Check with `node scripts/build-ui-cache.mjs restore` (exit 0 means
+     the current UI would be restored as-is).
+   - `bun run pack:web:force` (forced). Server build plus a forced Vite UI build, no cache
+     restore. Use it after a rebase, a branch switch, or whenever the UI dist on disk is
+     suspect or older than the sources: a rebase rewrites the tree, so any prebuilt `dist/`
+     is stale by definition. It costs a full UI build (minutes) and is the safe default when
+     in doubt.
+2. Verify the tarball before uploading: unpack `package/package.json` and confirm the stamped
+   version, and confirm a string that only exists in the current sources (a new component or
+   feature marker) is present in the packed `dist/` assets. A version stamp alone proves
+   nothing about the UI inside.
+3. Smoke the packed install: in a throwaway directory, `bun add <tarball>` and run
+   `bunx openchamber --version`. The CLI must print the stamped version.
+4. `sha256sum openchamber-web.tgz > SHA256SUMS` next to the renamed tarball, then
+   `gh release create v<upstream>-c.<n> -R rasyidrafi/openchamber --title ... --notes-file ... openchamber-web.tgz SHA256SUMS`.
+   Push `main` (force-with-lease after a rebase) and the tag first, so the release points at
+   code that exists on the fork. Never reuse a published tag name for a rebuilt tarball:
+   bump `<n>` instead.
+
 ## Pull Request Handoff
 
 Before creating or updating a pull request, read `CONTRIBUTING.md` (*Pull Requests*) and fill `.github/PULL_REQUEST_TEMPLATE.md` with evidence for the final HEAD.

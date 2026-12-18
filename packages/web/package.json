@@ -48,7 +48,8 @@
     "start": "bun bin/cli.js serve",
     "build:ui": "vite build",
     "build:ui:cached": "node ../../scripts/build-ui-cache.mjs restore || (NODE_OPTIONS=--max-old-space-size=20480 vite build && node ../../scripts/build-ui-cache.mjs store)",
-    "build:ui:force": "NODE_OPTIONS=--max-old-space-size=20480 vite build && node ../../scripts/build-ui-cache.mjs store"
+    "build:ui:force": "NODE_OPTIONS=--max-old-space-size=20480 vite build && node ../../scripts/build-ui-cache.mjs store",
+    "build:web:force": "concurrently --kill-others-on-fail -c -n server,ui \"bun run build:server\" \"bun run build:ui:force\""
   },
   "dependencies": {
     "7zip-bin": "5.2.0",
