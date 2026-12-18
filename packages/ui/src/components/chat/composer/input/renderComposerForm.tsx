@@ -388,7 +388,7 @@ export function renderComposerForm({
                     ref={dropZoneRef}
                     data-theme-part="composer"
                     data-composer-box={isMobile ? 'true' : undefined}
-                    data-dictating={desktopDictating && !isMobile && !isBtwActive ? 'true' : undefined}
+                    data-dictating={desktopDictating && !isMobile ? 'true' : undefined}
                     onDropCapture={handleDropCapture}
                     onDragEnter={handleDragEnter}
                     onDragOver={handleDragOver}
@@ -550,7 +550,7 @@ export function renderComposerForm({
                 </div>
                 </>
                 )}
-                {isMobile && !isBtwActive && !mobileCommentActive && (!selectionSessionId || recordingActive) ? (
+                {isMobile && !mobileCommentActive && (!selectionSessionId || recordingActive) ? (
                     <MemoComposerDictation
                         radius={chatInputRadius}
                         isMobile={isMobile}
