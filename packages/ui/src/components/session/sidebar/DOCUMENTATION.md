@@ -2123,15 +2123,8 @@ on screen as the list folds, and where it was let go as the list opens
 fold, Projects keeps its caption even with nothing above it, so a section can
 be dropped above it. A project in a group of projects sorts the group's own
 order, kept in the section, whatever the projects' sort; Projects sorts by
-hand only when sorted manually. Session rows drop into folders: their copy
-follows the pointer, and nothing makes room. A session row dragged right out
-of the list leaves it for the composer instead: `keepRowInList` lifts the
-clamp, and the release delivers the session to the composer under the pointer
-(`lib/sessionDrop.ts`), which inserts its link at the caret like a paste.
-Archived rows never drag, and the phone and VS Code keep rows clamped, since
-neither shows a desktop composer beside the drawer. A row with no folder to
-drop into stays draggable for the composer alone; the folder drop still
-checks complete folder authority on release.
+hand only when sorted manually. Session rows only drop into folders: their copy
+follows the pointer, and nothing makes room.
 
 ### Why the list keeps the row the user sees and not the scroll position
 

@@ -10,7 +10,6 @@ import type { useComposerDraftText } from './useComposerDraftText';
 import React from 'react';
 import { toast } from '@/components/ui';
 import { isVSCodeRuntime } from '@/lib/desktop';
-import { useComposerSessionDrop } from '@/hooks/useComposerSessionDrop';
 import { confirmMention } from '../../composer/language/mentions';
 import { appendInlineText } from '../../composer/text';
 import { collectDroppedFileUris, collectDroppedFiles, hasDraggedFiles } from '../../composer/attachments/dataTransfer';
@@ -20,8 +19,8 @@ type Dependencies = {
     mentionPaths: Pick<ReturnType<typeof useComposerMentionPaths>, 'toMentionPath'>;
     draftText: Pick<ReturnType<typeof useComposerDraftText>, 'confirmedMentionsRef' | 'composerText' | 'setMessage'>;
     i18n: Pick<ReturnType<typeof useI18n>, 't'>;
-    dropState: Pick<ReturnType<typeof useComposerDropState>, 'dragEnterCountRef' | 'isInternalDrag' | 'setIsInternalDrag' | 'isDragging' | 'setIsDragging' | 'isSessionDragOver' | 'setIsSessionDragOver' | 'pendingDroppedAbsolutePathsRef' | 'suppressNextFileDropTextInsertRef'>;
-    editorState: Pick<ReturnType<typeof useComposerEditorState>, 'composerRef' | 'composerFormRef' | 'cursorPosRef'>;
+    dropState: Pick<ReturnType<typeof useComposerDropState>, 'dragEnterCountRef' | 'isInternalDrag' | 'setIsInternalDrag' | 'isDragging' | 'setIsDragging' | 'pendingDroppedAbsolutePathsRef' | 'suppressNextFileDropTextInsertRef'>;
+    editorState: Pick<ReturnType<typeof useComposerEditorState>, 'composerRef' | 'cursorPosRef'>;
     sessionScope: Pick<ReturnType<typeof useComposerSessionScope>, 'setPendingInputText' | 'currentSessionId' | 'newSessionDraftOpen'>;
     selection: Pick<ReturnType<typeof useComposerSelection>, 'mailboxTarget'>;
     editorActions: Pick<ReturnType<typeof useComposerEditorActions>, 'clearDropTextSuppression' | 'scheduleDropTextSuppressionExpiry'>;
@@ -36,10 +35,9 @@ export function useComposerFileDrop({
     const { t } = i18n;
     const {
         dragEnterCountRef, isInternalDrag, setIsInternalDrag, isDragging, setIsDragging,
-        isSessionDragOver, setIsSessionDragOver,
         pendingDroppedAbsolutePathsRef, suppressNextFileDropTextInsertRef,
     } = dropState;
-    const { composerRef, composerFormRef, cursorPosRef } = editorState;
+    const { composerRef, cursorPosRef } = editorState;
     const { setPendingInputText, currentSessionId, newSessionDraftOpen } = sessionScope;
     const { mailboxTarget } = selection;
     const { clearDropTextSuppression, scheduleDropTextSuppressionExpiry } = editorActions;
@@ -50,8 +48,6 @@ export function useComposerFileDrop({
     React.useEffect(() => {
         canAcceptDropRef.current = Boolean(currentSessionId || newSessionDraftOpen);
     }, [currentSessionId, newSessionDraftOpen, canAcceptDropRef]);
-
-    useComposerSessionDrop(composerFormRef, setIsSessionDragOver, isSessionDragOver, canAcceptDropRef, composerRef, composerText, setMessage);
 
     const addVSCodeDroppedUrisAsMentions = React.useCallback((uris: string[]) => {
         if (uris.length === 0) return;
@@ -112,7 +108,6 @@ export function useComposerFileDrop({
             dragEnterCountRef.current = 0;
             setIsDragging(false);
             setIsInternalDrag(false);
-            setIsSessionDragOver(false);
             clearDropTextSuppression();
         }
     };
@@ -121,7 +116,6 @@ export function useComposerFileDrop({
         dragEnterCountRef.current = 0;
         setIsDragging(false);
         setIsInternalDrag(false);
-        setIsSessionDragOver(false);
         clearDropTextSuppression();
     };
 
@@ -135,7 +129,6 @@ export function useComposerFileDrop({
         e.preventDefault();
         e.stopPropagation();
         setIsDragging(false);
-        setIsSessionDragOver(false);
 
         if (!currentSessionId && !newSessionDraftOpen) return;
 
