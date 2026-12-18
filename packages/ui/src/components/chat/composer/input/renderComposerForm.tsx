@@ -60,6 +60,7 @@ import type { ChatInputProps } from './chatInputProps';
 import { renderDraftTitle } from './ComposerDraftTitle';
 import { MAX_MOBILE_COMPOSER_LINES, MAX_VISIBLE_COMPOSER_LINES, MOBILE_COMPOSER_BOUND_GAP_PX } from './composerInputLimits';
 import { MemoComposerDictation, MemoModelControls } from './memoComposerControls';
+import { SESSION_DROP_TARGET_ATTRIBUTE } from '@/lib/sessionDrop';
 
 const NO_ATTACH_GUESTS: [] = [];
 
@@ -68,7 +69,7 @@ type Dependencies = {
     largePasteState: Pick<ReturnType<typeof useComposerLargePasteState>, 'largeTextPasteGesture' | 'largeTextPasteOffer'>;
     column: Pick<ReturnType<typeof useComposerColumn>, 'chatColumnSession' | 'columnPinned'>;
     autocompleteState: Pick<ReturnType<typeof useComposerAutocompleteState>, 'openAutocomplete' | 'autocompleteQuery' | 'commandRef' | 'skillRef' | 'snippetRef' | 'mentionRef' | 'emojiRef' | 'closeAutocomplete'>;
-    dropState: Pick<ReturnType<typeof useComposerDropState>, 'isDragging' | 'dropZoneRef' | 'isInternalDrag'>;
+    dropState: Pick<ReturnType<typeof useComposerDropState>, 'isDragging' | 'dropZoneRef' | 'isInternalDrag' | 'isSessionDragOver'>;
     i18n: Pick<ReturnType<typeof useI18n>, 't'>;
     editorState: Pick<ReturnType<typeof useComposerEditorState>, 'composerRef' | 'composerViewStore'>;
     draftText: Pick<ReturnType<typeof useComposerDraftText>, 'composerText' | 'editorValueRevision' | 'editorHistoryRevision'>;
@@ -116,7 +117,7 @@ export function renderComposerForm({
         openAutocomplete, autocompleteQuery, commandRef, skillRef, snippetRef, mentionRef, emojiRef,
         closeAutocomplete,
     } = autocompleteState;
-    const { isDragging, dropZoneRef, isInternalDrag } = dropState;
+    const { isDragging, dropZoneRef, isInternalDrag, isSessionDragOver } = dropState;
     const { t } = i18n;
     const { composerRef, composerViewStore } = editorState;
     const { composerText, editorValueRevision, editorHistoryRevision } = draftText;
@@ -207,6 +208,7 @@ export function renderComposerForm({
                 event.stopPropagation();
                 handleExitBtw();
             }}
+            {...{ [SESSION_DROP_TARGET_ATTRIBUTE]: 'true' }}
             onSubmit={(e) => {
                 e.preventDefault();
                 if (isPromptHistorySearchOpen) return;
@@ -382,7 +384,7 @@ export function renderComposerForm({
                         "flex flex-col relative overflow-visible",
                         isComposerExpanded && 'flex-1 min-h-0',
                         'oc-surface-floating oc-composer-surface',
-                        isDragging ? "ring-2 ring-primary ring-offset-2" : 'oc-glass-floating oc-composer-sheen',
+                        isDragging || isSessionDragOver ? "ring-2 ring-primary ring-offset-2" : 'oc-glass-floating oc-composer-sheen',
                     )}
                     style={{ borderRadius: chatInputRadius }}
                     ref={dropZoneRef}
@@ -396,7 +398,7 @@ export function renderComposerForm({
                     onDrop={handleDrop}
                     onDragEnd={handleDragEnd}
                 >
-                    {isDragging && (
+                    {(isDragging || isSessionDragOver) && (
                         <div className="absolute inset-0 z-50 flex items-center justify-center bg-background/90 rounded-xl">
                             <div className="text-center">
                                 <div className="inline-flex justify-center">
@@ -411,7 +413,7 @@ export function renderComposerForm({
                                     </button>
                                 </div>
                                 <p className="mt-2 typography-ui-label text-muted-foreground">
-                                    {isInternalDrag ? t('chat.chatInput.drop.insertMention') : t('chat.chatInput.drop.attachFiles')}
+                                    {isInternalDrag || isSessionDragOver ? t('chat.chatInput.drop.insertMention') : t('chat.chatInput.drop.attachFiles')}
                                 </p>
                             </div>
                         </div>

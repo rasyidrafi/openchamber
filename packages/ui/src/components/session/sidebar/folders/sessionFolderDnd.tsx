@@ -35,14 +35,15 @@ export const DraggableSessionRow: React.FC<{
   sessionDirectory: string | null;
   sessionTitle: string;
   archivedBucket?: boolean;
+  noComposerDrop?: boolean;
   children: React.ReactNode;
-}> = ({ sessionId, dragKey, ownerKey = null, sessionDirectory, sessionTitle, archivedBucket = false, children }) => {
+}> = ({ sessionId, dragKey, ownerKey = null, sessionDirectory, sessionTitle, archivedBucket = false, noComposerDrop = false, children }) => {
   const folderOwners = React.useContext(SessionFolderOwnersContext);
   const hasFolderToDropInto = folderOwners === null || (ownerKey !== null && folderOwners.has(ownerKey));
   const { attributes, listeners, setNodeRef, node, isDragging } = useDraggable({
     id: getSessionDragId(dragKey ?? sessionId),
-    disabled: archivedBucket || !hasFolderToDropInto,
-    data: { type: 'session', sessionId, ownerKey, sessionDirectory, sessionTitle, archivedBucket, element: () => node.current },
+    disabled: archivedBucket || (!hasFolderToDropInto && noComposerDrop),
+    data: { type: 'session', sessionId, ownerKey, sessionDirectory, sessionTitle, archivedBucket, noComposerDrop, element: () => node.current },
   });
 
   const handlePointerDown = React.useCallback(
