@@ -70,7 +70,7 @@ async function buildShareDocument({ uiSource, aliases, react }: Options): Promis
         name: 'OpenChamberShareDocument',
         fileName: () => SHARE_DOCUMENT_FILE,
       },
-      rollupOptions: { output: { inlineDynamicImports: true } },
+      rolldownOptions: { output: { codeSplitting: false } },
     },
   };
   const result = await build(config);

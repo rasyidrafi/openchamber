@@ -33,7 +33,7 @@ Every fix and feature goes through these steps, in order. What counts as proof, 
 
 ## Runtime Boundaries
 
-- This fork's deployment builds only `@openchamber/web`, its CLI, and the shared packages and assets it needs. Keep desktop, VS Code and mobile application source. OpenCode CLI is installed separately by `my-opencode`; the web package retains its bundled server.
+- This fork builds only `@openchamber/web`, its CLI, and the shared packages and assets it needs. Keep desktop, VS Code and mobile application source. The web package retains its upstream bundled OpenCode server.
 
 - `packages/ui`: shared React UI, state, sync, and runtime contracts.
 - `packages/web`: web surfaces, OpenChamber server, managed/external OpenCode lifecycle, and CLI.
@@ -50,7 +50,7 @@ Shared contracts must define intentional behavior for every applicable runtime: 
 
 ## Always-On Constraints
 
-- Stay close to upstream HEAD and change files only when needed. Prefer targeted build skips to deleting platform build machinery; make broader changes when a fix requires them.
+- Stay close to upstream HEAD for source code. Build infrastructure is exempt: the web build may diverge from upstream (Rolldown, caching, deduplication) when it cuts build time, and `packages/web` documents what the build owns.
 - Do not modify `../opencode`; it is a separate repository.
 - Do not run git or GitHub commands unless the user explicitly asks.
 - Do not add dependencies unless explicitly requested.
