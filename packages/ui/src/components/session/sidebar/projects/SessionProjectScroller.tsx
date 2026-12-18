@@ -36,7 +36,7 @@ import { applySessionFolderDrop, resolveCurrentSessionFolderDropSource, resolveC
 import { FolderDeleteConfirmDialog, type DeleteFolderConfirmState } from '../shell/ConfirmDialogs';
 import type { SessionGroup } from '../types';
 import { SessionSidebarRows, type SessionSidebarHeldRow } from '../SessionSidebarRows';
-import { copyDragSource, keepRowInList, ROW_DRAG_AUTO_SCROLL, useRowDragSensors } from '../rowDrag';
+import { cancelDraggedSessionDrop, copyDragSource, deliverDraggedSessionDrop, keepRowInList, ROW_DRAG_AUTO_SCROLL, useRowDragSensors } from '../rowDrag';
 import { RowDragPreview } from '../RowDragPreview';
 import { SidebarConversationRow, SidebarSearchArchivedCaption, SidebarSearchShowMore, SidebarSearchMore, type SidebarSearchPresentation } from '../SidebarConversationRow';
 import { setSidebarBlockDrag, useSidebarBlockDragStore } from '../list/blockDrag';
@@ -665,6 +665,7 @@ function SessionProjectScrollerComponent({ model, view, actions }: SessionProjec
   };
   const endBlockDrag = (active: Active, top: number | undefined): void => {
     setDragCopy(null);
+    cancelDraggedSessionDrop();
     const data = readDragData(active);
     if ((data.type !== 'project' && data.type !== 'section') || !data.rowKey) return;
     if (foldFrameRef.current !== null) {
@@ -679,6 +680,10 @@ function SessionProjectScrollerComponent({ model, view, actions }: SessionProjec
   const handleDragEnd = (event: DragEndEvent): void => {
     const { active, over } = event;
     const moved = over !== null && over.id !== active.id;
+    if (deliverDraggedSessionDrop(active)) {
+      endBlockDrag(active, active.rect.current.initial?.top);
+      return;
+    }
     endBlockDrag(active, moved ? active.rect.current.translated?.top : active.rect.current.initial?.top);
     if (!over) return;
     const activeData = readDragData(active);
