@@ -825,6 +825,52 @@ const withPhoneDictation = async (run: (composer: Composer, finishAudioStop: () 
   }
 };
 
+test('dictation works in a pending btw, like the main composer', async () => {
+  const { useBtwStore } = await import('@/stores/useBtwStore');
+  const { getRuntimeKey: runtimeKey } = await import('@/lib/runtime-switch');
+  const { createChatDraftIdentity } = await import('@/lib/chatDraftPersistence');
+  const { dictationEnabled } = useConfigStore.getState();
+  const audio = {
+    start: async () => true,
+    detachStream: () => undefined,
+    stop: async () => undefined,
+    subscribeLevel: () => () => {},
+  };
+  const capture = spyOn(dictationAudio, 'useDictationAudioSource');
+  capture.mockReturnValue(audio);
+  const supported = spyOn(dictationAudio, 'isDictationCaptureSupported');
+  supported.mockReturnValue(true);
+  const restart = spyOn(DictationStreamSender.prototype, 'restartStream').mockResolvedValue(undefined);
+  const sequence = spyOn(DictationStreamSender.prototype, 'getFinalSeq');
+  sequence.mockReturnValue(0);
+  const transcript = spyOn(DictationStreamSender.prototype, 'finish').mockResolvedValue({ dictationId: 'test', text: 'dictated question' });
+  useConfigStore.setState({ dictationEnabled: true });
+  try {
+    await withComposer(async ({ container, sessionId, view }) => {
+      await act(async () => useBtwStore.getState().setPanelState(sessionId, { pending: true }));
+      expect(container.querySelector('[data-btw-composer="true"]')).not.toBeNull();
+      const mic = container.querySelector<HTMLButtonElement>('button[aria-label="Start dictation"]');
+      expect(mic).not.toBeNull();
+      await act(async () => mic!.click());
+      await settle();
+      const confirm = container.querySelector<HTMLButtonElement>('button[aria-label="Insert transcript"]');
+      expect(confirm).not.toBeNull();
+      await act(async () => confirm!.click());
+      await settle();
+      // A pending BTW draft lives only in memory, so the editor text is the draft.
+      expect(view.state.doc.toString()).toContain('dictated question');
+      expect(readChatDraft(createChatDraftIdentity(runtimeKey(), DIRECTORY, sessionId)).text).not.toContain('dictated question');
+    });
+  } finally {
+    useConfigStore.setState({ dictationEnabled });
+    transcript.mockRestore();
+    sequence.mockRestore();
+    restart.mockRestore();
+    supported.mockRestore();
+    capture.mockRestore();
+  }
+});
+
 test('two mobile Insert and send taps while audio stops send one transcript and let the composer collapse', async () => {
   const send = spyOn(opencodeClient, 'sendMessage').mockImplementation(sendResolvingSelection);
   try {

@@ -12,7 +12,7 @@ import { writeFixtureCommands } from "../perf/shell-command.mjs"
 import { fixtureProviderConfig } from "../perf/fixture-provider.mjs"
 import { REPO_ROOT, startFixture } from "../perf/isolated-server.mjs"
 import { resolveBunExecutable } from "../lib/bun-executable.mjs"
-import { bundledOpenCodeServerEnv, devOpenCodeEnv } from "../lib/bundled-opencode-server.mjs"
+import { bundledOpenCodeServerEnv } from "../lib/bundled-opencode-server.mjs"
 import { prioritizeWindowsProcess } from "./windows-priority.mjs"
 import { guardEnv, guardedCommand, openCodeArmed } from "./guard.mjs"
 import { fetchRipgrep, installRipgrep } from "./ripgrep.mjs"
@@ -47,7 +47,7 @@ const TOOLS_DIR = join(REPO_ROOT, "tmp/verify-tools")
 /** Downloads what a stand needs, while there is a network. */
 export const prepareStandTools = async () => {
   await fetchRipgrep(TOOLS_DIR)
-  devOpenCodeEnv(process.env, () => bundledOpenCodeServerEnv(REPO_ROOT))
+  bundledOpenCodeServerEnv(REPO_ROOT)
 }
 
 const standEnv = (info) => {
@@ -73,8 +73,9 @@ const standEnv = (info) => {
     env.TMP = env.TMPDIR
     env.TEMP = env.TMPDIR
   }
-  // A CLI the caller names, else the pinned OpenCode of this checkout, the one the desktop app bundles.
-  Object.assign(env, devOpenCodeEnv(process.env, () => bundledOpenCodeServerEnv(REPO_ROOT)))
+  // The pinned bundled server, never a caller-named CLI: the network guard preloads into Node and
+  // Bun processes, so a native binary would run unguarded and the stand would wait for it forever.
+  Object.assign(env, bundledOpenCodeServerEnv(REPO_ROOT))
   return env
 }
 

@@ -48,6 +48,7 @@ mock.module('@/components/ui/tooltip', () => ({ Tooltip: Passthrough, TooltipTri
 
 const { ComposerDictation } = await import('./ComposerDictation');
 const { ComposerPromptReadOnlyContext, ComposerRecordingSlotContext, ComposerUnderMessageSelectionContext, useSlotComposerRecording } = await import('@/lib/dictation/composerRecording');
+const { ConversationContext } = await import('./ConversationContext');
 interface ColumnView {
     seen: ReturnType<typeof useSlotComposerRecording>;
 }
@@ -249,6 +250,38 @@ test('Enter in a composer hidden behind a read-only row inserts and never sends,
     await finish();
     expect(messages).toEqual([]);
     expect(insertions).toEqual([{ session: 'main', text: 'transcript' }]);
+});
+
+test('a btw form never escalates to a conversation on the parent session', async () => {
+    let conversationStarts = 0;
+    const conversation = {
+        allowed: true, start: () => { conversationStarts += 1; }, phase: null, duration: 0,
+        running: false, instance: null, preferred: () => true,
+    };
+    const Btw = () => (
+        <ConversationContext.Provider value={conversation}>
+            <section data-chat-column="main">
+                <form id="btwform" data-btw-composer="true">
+                    <div data-chat-input="true"><div className="cm-content" tabIndex={0} /></div>
+                    <ComposerDictation
+                        isMobile={false}
+                        footerIconButtonClass="" footerPaddingClass="" iconSizeClass="" sendIconSizeClass=""
+                        onInsert={(text) => insertions.push({ session: 'btw', text })}
+                        onInsertAndSend={(text) => messages.push({ session: 'btw', text })}
+                    />
+                </form>
+            </section>
+        </ConversationContext.Provider>
+    );
+    await act(async () => root.render(<Btw />));
+    document.querySelector<HTMLElement>('#btwform .cm-content')!.focus();
+    await toggle(document.querySelector<HTMLFormElement>('#btwform')!);
+    expect(conversationStarts).toBe(0);
+    expect(starts).toHaveLength(1);
+    await toggle(document.querySelector<HTMLFormElement>('#btwform')!);
+    await finish();
+    expect(messages).toEqual([{ session: 'btw', text: 'transcript' }]);
+    expect(insertions).toEqual([]);
 });
 
 test('behind the message selection bar, Escape and Enter pass through and the shortcut inserts, even with auto-send on', async () => {

@@ -309,7 +309,6 @@ export const useKeyboardShortcuts = () => {
       useUIStore.getState().toggleExpandedInput();
     },
     toggle_dictation: () => {
-      if (hasActiveBtwComposer()) return false;
       if (hasOverlayOpen()) return false;
       window.dispatchEvent(new CustomEvent('openchamber:dictation-toggle'));
     },
