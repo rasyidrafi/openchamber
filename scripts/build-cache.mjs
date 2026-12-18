@@ -118,11 +118,14 @@ export function writeCache(stage, key, sourceDir) {
     for (const file of files) modes[file] = statSync(path.join(staging, 'payload', file)).mode & 0o777;
     fs.writeFileSync(path.join(staging, 'manifest.json'), `${JSON.stringify({ schema: BUILD_CACHE_SCHEMA, stage, key, files, modes }, null, 2)}\n`);
     const destination = cacheEntry(stage, key);
-    try {
-      renameSync(staging, destination);
-    } catch {
-      rmSync(destination, { recursive: true, force: true });
-      renameSync(staging, destination);
+    if (!existsSync(destination)) {
+      try {
+        renameSync(staging, destination);
+      } catch {
+        rmSync(staging, { recursive: true, force: true });
+      }
+    } else {
+      rmSync(staging, { recursive: true, force: true });
     }
     return true;
   } catch {
@@ -143,8 +146,16 @@ export function restoreCache(stage, key, destinationDir) {
         fs.chmodSync(path.join(staging, file), mode);
       } catch {}
     }
-    rmSync(destinationDir, { recursive: true, force: true });
-    renameSync(staging, destinationDir);
+    const aside = `${destinationDir}.cache-old-${process.pid}-${Date.now()}`;
+    let hadOld = false;
+    try { renameSync(destinationDir, aside); hadOld = true; } catch {}
+    try {
+      renameSync(staging, destinationDir);
+    } catch {
+      if (hadOld) renameSync(aside, destinationDir).catch?.(() => {});
+      throw new Error('cache restore rename failed');
+    }
+    if (hadOld) rmSync(aside, { recursive: true, force: true });
     return true;
   } catch {
     return false;

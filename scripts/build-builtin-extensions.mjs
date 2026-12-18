@@ -39,9 +39,10 @@ const extensionsFingerprint = (sourceRoot) => {
     return hashInputs([
       { tree: sourceRoot },
       { file: path.join(repoRoot, 'package.json') },
+      { file: path.join(repoRoot, 'bun.lock') },
       { tree: path.join(repoRoot, 'packages/sdk/src') },
-      { file: path.join(repoRoot, 'packages/web/server/lib/guests/builtins.js') },
-      { file: path.join(repoRoot, 'packages/web/server/lib/guests/catalog.js') },
+      { file: path.join(repoRoot, 'packages/web/server/lib/guests/builtins.ts') },
+      { file: path.join(repoRoot, 'packages/web/server/lib/guests/catalog.ts') },
       { file: new URL(import.meta.url).pathname },
       `bun:${process.versions.bun ?? 'node'}`,
       `node:${process.version}`,

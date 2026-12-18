@@ -35,7 +35,7 @@ export async function buildServer(outputDirectory = path.join(webRoot, 'build'))
   ]) : null;
   if (fingerprint) {
     const preserved = path.join(outputDirectory, 'opencode-server');
-    const aside = `${preserved}.aside-${process.pid}-${Date.now()}`;
+    const aside = path.join(path.dirname(outputDirectory), `.opencode-server.aside-${process.pid}-${Date.now()}`);
     const hadPreserved = await fs.stat(preserved).then(() => true, () => false);
     if (hadPreserved) await fs.rename(preserved, aside);
     const restored = restoreCache('server', fingerprint, outputDirectory);

@@ -1,4 +1,5 @@
-import { parseAst, transformWithEsbuild, type Plugin, type Rollup } from 'vite';
+import { minifySync } from 'rolldown/utils';
+import { parseAst, type Plugin, type Rollup } from 'vite';
 
 const ESCAPED_EXTRA_CHARS = 5;
 const LARGE_CHUNK_CHARS = 256 * 1024;
@@ -58,14 +59,15 @@ export const oneByteChunksPlugin = (): Plugin => ({
       if (output.type !== 'chunk' || output.map) continue;
       const wide = wideCodeUnits(output.code);
       if (wide === 0 || output.code.length + wide * ESCAPED_EXTRA_CHARS >= output.code.length * 2) continue;
-      const result = await transformWithEsbuild(output.code, output.fileName, {
-        loader: 'js',
-        charset: 'ascii',
-        minifyWhitespace: true,
-        legalComments: 'none',
+      const result = minifySync(output.fileName, output.code, {
+        module: _options.format === 'es',
+        compress: false,
+        mangle: false,
+        codegen: { asciiOnly: true, removeWhitespace: true, legalComments: 'none' },
         sourcemap: false,
       });
-      const escaped = escapeRegexLiterals(result.code);
+      if (result.errors.length) this.error(JSON.stringify(result.errors));
+      const escaped = wideCodeUnits(result.code) === 0 ? result.code : escapeRegexLiterals(result.code);
       if (escaped !== null) {
         output.code = escaped;
       } else if (output.code.length >= LARGE_CHUNK_CHARS) {

@@ -15,6 +15,8 @@ export async function buildTscPackage(packageDir, { stage, config, outDir }) {
     { file: path.join(packageRoot, 'tsconfig.json') },
     { file: path.join(packageRoot, 'package.json') },
     { file: path.join(repoRoot, 'package.json') },
+    { file: path.join(repoRoot, 'bun.lock') },
+    `typescript:${JSON.parse(await fs.readFile(path.join(repoRoot, 'node_modules/typescript/package.json'), 'utf8')).version}`,
     `node:${process.version}`,
     `bun:${process.versions.bun ?? 'node'}`,
   ]) : null;
