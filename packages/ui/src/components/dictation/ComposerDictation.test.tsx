@@ -256,7 +256,7 @@ test('a btw form never escalates to a conversation on the parent session', async
     let conversationStarts = 0;
     const conversation = {
         allowed: true, start: () => { conversationStarts += 1; }, phase: null, duration: 0,
-        running: false, instance: null, preferred: () => true,
+        running: false, instance: null, detached: false, preferred: () => true,
     };
     const Btw = () => (
         <ConversationContext.Provider value={conversation}>
