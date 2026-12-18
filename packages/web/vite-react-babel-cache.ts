@@ -91,10 +91,21 @@ export function cacheReactBabel(plugins: PluginOption[], { directory, root, setu
   if (!transform || !('handler' in transform)) return plugins;
   const original = transform.handler;
   let salt: string | null = null;
+  const inFlight = new Map<string, Promise<unknown>>();
+
+  const canonicalId = (id: string): string | null => {
+    const queryAt = id.indexOf('?i18n-locale=');
+    if (queryAt < 0) return null;
+    const base = id.slice(0, queryAt);
+    if (!/[/\\]i18n[/\\]messages[/\\][^/\\]+\.i18n\.ts$/.test(base)) return null;
+    return base;
+  };
 
   const cached: typeof original = async function cachedTransform(code, id, options) {
     if (salt === null || code.includes(root) || code.includes(ROOT_PLACEHOLDER)) return original.call(this, code, id, options);
-    const key = createHash('sha256').update(salt).update('\0').update(toStored(id)).update('\0').update(String(options?.ssr === true)).update('\0').update(code).digest('hex');
+    const canonical = canonicalId(id);
+    const keyId = canonical ?? id;
+    const key = createHash('sha256').update(salt).update('\0').update(toStored(keyId)).update('\0').update(String(options?.ssr === true)).update('\0').update(code).digest('hex');
     const file = path.join(directory, `${key}.json`);
     const hit = readEntry(file);
     if (hit) {
@@ -105,15 +116,31 @@ export function cacheReactBabel(plugins: PluginOption[], { directory, root, setu
       // SAFETY: entries are written below from plugin-react's own result, whose map is Babel's source map.
       return { code: fromStored(hit.code), map: map as SourceMapInput };
     }
-    const result = await original.call(this, code, id, options);
-    if (result === undefined || result === null) {
-      writeEntry(directory, file, { skipped: true });
-    } else {
-      const compiled = compiledSchema.safeParse(result);
-      if (compiled.success) {
-        const map = compiled.data.map ?? null;
-        writeEntry(directory, file, { code: toStored(compiled.data.code), map: map === null ? null : JSON.parse(toStored(JSON.stringify(map))) });
+    const pending = inFlight.get(key);
+    if (pending) {
+      // SAFETY: inFlight only ever holds promises produced by original.call below.
+      return pending as ReturnType<typeof original>;
+    }
+    const self = this;
+    const run = (async () => {
+      const result = await original.call(self, code, id, options);
+      if (result === undefined || result === null) {
+        writeEntry(directory, file, { skipped: true });
+      } else {
+        const compiled = compiledSchema.safeParse(result);
+        if (compiled.success) {
+          const map = compiled.data.map ?? null;
+          writeEntry(directory, file, { code: toStored(compiled.data.code), map: map === null ? null : JSON.parse(toStored(JSON.stringify(map))) });
+        }
       }
+      return result;
+    })();
+    inFlight.set(key, run);
+    let result: Awaited<ReturnType<typeof original>>;
+    try {
+      result = await run;
+    } finally {
+      inFlight.delete(key);
     }
     return result;
   };
@@ -121,10 +148,11 @@ export function cacheReactBabel(plugins: PluginOption[], { directory, root, setu
 
   const enable: Plugin = {
     name: 'openchamber:react-babel-cache',
+    apply: 'serve',
     configResolved(config) {
       const versions = toolVersions();
       if (!versions) return;
-      salt = JSON.stringify({ setup, versions, root: toStored(`${config.root}${path.sep}`), production: config.isProduction, hmr: config.server.hmr !== false });
+      salt = JSON.stringify({ setup, versions, root: toStored(`${config.root}${path.sep}`), production: config.isProduction, hmr: config.server.hmr !== false, nodeEnv: process.env.NODE_ENV ?? '', babelEnv: process.env.BABEL_ENV ?? '', mode: config.mode, command: config.command });
       pruneOld(directory);
     },
   };

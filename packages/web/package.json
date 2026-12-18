@@ -32,8 +32,8 @@
     "dev": "bun run build:watch",
     "dev:server": "bun ../../scripts/build-builtin-extensions.mjs && OPENCHAMBER_RELAY_HOST=${OPENCHAMBER_RELAY_HOST:-off} OPENCHAMBER_ALLOW_DEV_ORIGINS=1 bun server/index.js --port ${OPENCHAMBER_PORT:-3001}",
     "dev:server:watch": "bun ../../scripts/build-builtin-extensions.mjs && node ./scripts/dev-server-watch.mjs",
-    "build": "concurrently --kill-others-on-fail -c -n server,ui \"bun run build:server\" \"NODE_OPTIONS=--max-old-space-size=20480 vite build\"",
-    "build:server": "bun ../../scripts/build-builtin-extensions.mjs && node scripts/build-server.mjs && node ./scripts/prepare-opencode-server.mjs",
+    "build": "concurrently --kill-others-on-fail -c -n server,ui \"bun run build:server\" \"bun run build:ui:cached\"",
+    "build:server": "bun ../../scripts/build-builtin-extensions.mjs && bun scripts/build-server.mjs && node ./scripts/prepare-opencode-server.mjs",
     "prepare:opencode-server": "bun ./scripts/prepare-opencode-server.mjs",
     "build:diag": "bun ../../scripts/build-builtin-extensions.mjs && NODE_OPTIONS=--max-old-space-size=6144 vite build --config vite.diag.config.ts",
     "build:watch": "bun ../../scripts/build-builtin-extensions.mjs && vite build --watch",
@@ -45,7 +45,10 @@
     "smoke:server-build": "node scripts/smoke-server-build.mjs",
     "check:packed-install": "node scripts/check-packed-install.mjs",
     "test": "vitest run && node --test opencode-server/*.test.mjs",
-    "start": "bun bin/cli.js serve"
+    "start": "bun bin/cli.js serve",
+    "build:ui": "vite build",
+    "build:ui:cached": "node ../../scripts/build-ui-cache.mjs restore || (NODE_OPTIONS=--max-old-space-size=20480 vite build && node ../../scripts/build-ui-cache.mjs store)",
+    "build:ui:force": "NODE_OPTIONS=--max-old-space-size=20480 vite build && node ../../scripts/build-ui-cache.mjs store"
   },
   "dependencies": {
     "7zip-bin": "5.2.0",
