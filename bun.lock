@@ -410,7 +410,7 @@
     },
     "packages/web": {
       "name": "@openchamber/web",
-      "version": "2.11.0",
+      "version": "2.11.0+c.1",
       "bin": {
         "openchamber": "./build/bin/cli.js",
       },
