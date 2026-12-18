@@ -370,29 +370,27 @@ const pluginOptionsPlugin = (rewritten, pluginSecretsEntry) => ({
 
 const sqliteStatementsPlugin = (rewritten) => ({
   name: 'opencode-sqlite-statements',
-  setup(build) {
-    build.onResolve({ filter: /^openchamber:sqlite-statements$/ }, () => ({
-      path: path.join(webRoot, 'opencode-server', 'sqlite-statements.mjs'),
-    }));
-    build.onLoad({ filter: /[/\\]@effect[/\\]sql-sqlite-node[/\\]dist[/\\]SqliteClient\.js$/ }, async (args) => {
-      const code = await Bun.file(args.path).text();
-      const cache = `const prepareCache = yield* Cache.makeWith(prepare, {
+  resolveId(id) {
+    return id === 'openchamber:sqlite-statements' ? path.join(webRoot, 'opencode-server', 'sqlite-statements.mjs') : null;
+  },
+  transform(code, id) {
+    if (!/[/\\]@effect[/\\]sql-sqlite-node[/\\]dist[/\\]SqliteClient\.js$/.test(id)) return null;
+    const cache = `const prepareCache = yield* Cache.makeWith(prepare, {
       capacity: options.prepareCacheSize ?? 200,
       timeToLive: exit => Exit.isSuccess(exit) ? prepareCacheTTL : Duration.zero
     });`;
-      const lookup = 'Cache.get(prepareCache, sql)';
-      const prepare = `const prepare = sql => Effect.try({
+    const lookup = 'Cache.get(prepareCache, sql)';
+    const prepare = `const prepare = sql => Effect.try({
       try: () => db.prepare(sql),`;
-      if (!code.includes(cache) || code.split(lookup).length !== 3 || !code.includes(prepare)) {
-        throw new Error('SQLite preparation changed. Check whether cached queries still retain Effect fibers.');
-      }
-      const next = code
-        .replace(prepare, 'const prepare = (sql, source = db) => Effect.try({ try: () => source.prepare(sql),')
-        .replace(cache, 'const cached = { prepare: cacheStatements(db, options.prepareCacheSize ?? 200, Duration.toMillis(prepareCacheTTL)) };')
-        .replaceAll(lookup, 'prepare(sql, cached)');
-      rewritten.add(args.path);
-      return { loader: 'js', contents: `import { cacheStatements } from "openchamber:sqlite-statements";\n${next}` };
-    });
+    if (!code.includes(cache) || code.split(lookup).length !== 3 || !code.includes(prepare)) {
+      throw new Error('SQLite preparation changed. Check whether cached queries still retain Effect fibers.');
+    }
+    const next = code
+      .replace(prepare, 'const prepare = (sql, source = db) => Effect.try({ try: () => source.prepare(sql),')
+      .replace(cache, 'const cached = { prepare: cacheStatements(db, options.prepareCacheSize ?? 200, Duration.toMillis(prepareCacheTTL)) };')
+      .replaceAll(lookup, 'prepare(sql, cached)');
+    rewritten.add(id);
+    return { code: `import { cacheStatements } from "openchamber:sqlite-statements";\n${next}`, map: null };
   },
 });
 
