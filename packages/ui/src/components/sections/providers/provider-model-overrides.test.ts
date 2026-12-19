@@ -4,6 +4,7 @@ import type { StoredProviderSource } from './stored-provider-entry';
 import {
   buildProviderModelOverrides,
   createAddedModelRow,
+  hasModelOverride,
   providerModelOverrideRows,
 } from './provider-model-overrides';
 
@@ -29,6 +30,14 @@ const storedWith = (models: StoredProviderSource['models']): StoredProviderSourc
 });
 
 describe('provider model overrides', () => {
+  test('reset requires a saved override, not just an ID or the default chat type', () => {
+    expect(hasModelOverride({ modelID: 'm' })).toBe(false);
+    expect(hasModelOverride({ modelID: 'm', type: 'chat', limit: {}, capabilities: {} })).toBe(false);
+    expect(hasModelOverride({ capabilities: { tools: false } })).toBe(true);
+    expect(hasModelOverride({ cost: { input: 0, output: 0 } })).toBe(true);
+    expect(hasModelOverride({ limit: { context: 128000 } })).toBe(true);
+  });
+
   test('untouched catalog models send nothing', () => {
     const rows = providerModelOverrideRows({ id: 'openai', models: [liveModel({ type: 'chat' })] }, null);
     expect(buildProviderModelOverrides(rows, null)).toEqual({ models: {} });

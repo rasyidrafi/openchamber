@@ -13,6 +13,7 @@ import { CustomProviderModelRow, type ModelCapabilityList, type ModelTextField }
 import {
   buildProviderModelOverrides,
   createAddedModelRow,
+  hasModelOverride,
   providerModelOverrideErrors,
   providerModelOverrideRows,
   type ProviderModelOverrideRow,
@@ -152,12 +153,13 @@ export const ProviderModelOverridesForm: React.FC<Props> = ({
           {visibleRows.length === 0 ? <p className={SETTINGS_HELPER_CLASS}>{t('settings.providers.page.models.noModelsMatchFilter')}</p> : null}
           {visibleRows.map(({ row, index }) => {
             const resetting = resetRows.has(row.row);
-            const canReset = row.origin === 'catalog' && row.storedModelID && stored?.models?.[row.storedModelID] && canResetModel(row.id);
+            const canReset = row.origin === 'catalog' && hasModelOverride(stored?.models?.[row.id]) && canResetModel(row.id);
             const resetLabel = t(resetting ? 'settings.providers.page.models.overrides.undoReset' : 'settings.providers.page.models.overrides.reset');
             return (
             <CustomProviderModelRow
               key={row.row}
               model={row}
+              hiddenInPicker={hiddenModelIds?.has(row.id)}
               errors={errors[index]}
               expanded={!resetting && expandedRows.has(row.row)}
               onToggle={resetting ? undefined : () => toggleRow(row.row)}

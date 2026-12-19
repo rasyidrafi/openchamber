@@ -110,6 +110,13 @@ const sameList = (a: readonly string[] | undefined, b: readonly string[] | undef
 
 type StoredModelEntry = NonNullable<StoredProviderSource['models']>[string];
 
+export const hasModelOverride = (entry: StoredModelEntry | undefined): boolean => Boolean(entry && (
+  entry.name?.trim() || (entry.type && entry.type !== 'chat') || entry.variants?.length
+  || entry.limit?.context || entry.limit?.output || entry.capabilities?.tools !== undefined
+  || entry.capabilities?.input || entry.capabilities?.output
+  || (entry.cost && Object.keys(entry.cost).length)
+));
+
 const sameCapabilities = (
   row: ProviderModelOverrideRow,
   stored: StoredModelEntry['capabilities'],

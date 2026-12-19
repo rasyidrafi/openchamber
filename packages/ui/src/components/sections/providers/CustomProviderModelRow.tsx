@@ -32,6 +32,7 @@ type Props = {
   idReadOnly?: boolean;
   catalogValues?: Partial<Record<ModelTextField, string>>;
   endAction?: React.ReactNode;
+  hiddenInPicker?: boolean;
 };
 
 const PRICE_FIELDS = [
@@ -85,6 +86,7 @@ export const CustomProviderModelRow: React.FC<Props> = ({
   idReadOnly = false,
   catalogValues,
   endAction,
+  hiddenInPicker,
 }) => {
   const { t } = useI18n();
   const editorId = React.useId();
@@ -99,10 +101,10 @@ export const CustomProviderModelRow: React.FC<Props> = ({
 
   return (
     <div className="border-b border-edge last:border-b-0">
-      <div className="flex items-center gap-1 py-1">
+      <div className={cn('flex items-center gap-1 py-1', hiddenInPicker && 'opacity-50')}>
         <button
           type="button"
-            onClick={onToggle}
+          onClick={onToggle}
           disabled={!onToggle}
           aria-expanded={expanded}
           aria-controls={editorId}
