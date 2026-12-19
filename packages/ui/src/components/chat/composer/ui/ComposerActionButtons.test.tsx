@@ -87,7 +87,7 @@ describe('ComposerActionButtons', () => {
         expect(buttons).toHaveLength(1);
         expect(buttons[0]?.label).toBe('Queue message');
         expect(buttons[0]?.type).toBe('button');
-        expect(buttons[0]?.markup).toContain('#oc-time');
+        expect(buttons[0]?.markup).toContain('#oc-play-list-add');
         expect(primaryActions).toBe(1);
         expect(aborts).toBe(0);
     });

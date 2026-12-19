@@ -925,7 +925,7 @@ test('an outage blocks Enter and preserves the draft but the shared Stop path st
       typeKeys(composer.view, 'still here');
     });
     const action = (label: string) => composer.container.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`);
-    expect(action('Queue message')?.querySelector('use')?.getAttribute('href')).toBe('#oc-time');
+    expect(action('Queue message')?.querySelector('use')?.getAttribute('href')).toBe('#oc-play-list-add');
     await act(async () => {
       useConfigStore.setState({ isConnected: false, connectionPhase: 'reconnecting' });
       useConnectionRecoveryStore.setState({ actionsUnavailable: true });
@@ -959,7 +959,7 @@ test('an outage blocks Enter and preserves the draft but the shared Stop path st
   }
 });
 
-test('holding Ctrl flips the follow-up disc between the clock and the arrow', async () => {
+test('holding Ctrl flips the follow-up disc between queue and the arrow', async () => {
   const config = useConfigStore.getState();
   const { followUpBehavior } = useMessageQueueStore.getState();
   useConfigStore.setState({ currentProviderId: 'provider', currentModelId: 'model' });
@@ -973,7 +973,7 @@ test('holding Ctrl flips the follow-up disc between the clock and the arrow', as
       typeKeys(composer.view, 'follow-up');
     });
     const action = (label: string) => composer.container.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`);
-    expect(action('Queue message')?.querySelector('use')?.getAttribute('href')).toBe('#oc-time');
+    expect(action('Queue message')?.querySelector('use')?.getAttribute('href')).toBe('#oc-play-list-add');
     await act(async () => {
       window.dispatchEvent(keyEvent('Control', { ctrlKey: true }));
     });
@@ -984,7 +984,7 @@ test('holding Ctrl flips the follow-up disc between the clock and the arrow', as
       window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Control', ctrlKey: false, bubbles: true }));
     });
     await flushModifierFrames();
-    expect(action('Queue message')?.querySelector('use')?.getAttribute('href')).toBe('#oc-time');
+    expect(action('Queue message')?.querySelector('use')?.getAttribute('href')).toBe('#oc-play-list-add');
   } finally {
     await unmountComposer(composer);
     directory.setState({ session_status });

@@ -86,7 +86,7 @@ describe('MobilePillComposer', () => {
         const markup = await renderPill({ hasContent: true, newSessionDraftOpen: false, canAbort: true, offline: true });
         expect(markup).toContain('Draft message');
         expect(markup).not.toContain('aria-label="Queue message"');
-        expect(markup).not.toContain('#oc-time');
+        expect(markup).not.toContain('#oc-play-list-add');
         expect(markup).toContain('#oc-arrow-up');
     });
 
@@ -103,7 +103,7 @@ describe('MobilePillComposer', () => {
 
         expect(markup).toContain('aria-label="Queue message"');
         expect(markup).not.toContain('aria-label="Send message"');
-        expect(markup).toContain('#oc-time');
+        expect(markup).toContain('#oc-play-list-add');
         const mic = markup.indexOf('aria-label="Start dictation"');
         const stop = markup.indexOf('aria-label="Stop generating"');
         const queue = markup.indexOf('aria-label="Queue message"');
