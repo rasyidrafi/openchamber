@@ -15,6 +15,7 @@ import type { useComposerLanguage } from './useComposerLanguage';
 import { useComposerTextValue } from '../state/composerText';
 import { planLocalSlashCommand } from '../submit/slashCommands';
 import { routeGuestSlashCommand } from '../submit/guestCommands';
+import { followUpQueuesWhenModifierHeld } from '../followUpModifier';
 
 type Dependencies = {
     inlineContext: Pick<ReturnType<typeof useComposerInlineContext>, 'isMobileCommentOpen' | 'hasDrafts'>;
@@ -47,14 +48,17 @@ export function useComposerSendActions({
         || routeGuestSlashCommand(text, inputMode, language.guestCommands),
     ));
 
-    const handlePrimaryAction = React.useCallback(() => {
+    const handlePrimaryAction = React.useCallback((options?: { modifierHeld?: boolean }) => {
         if (isChatActionUnavailable() || isMobileCommentOpen()) return;
         if (pendingFirstSend) return;
         const inputSnapshot = getCurrentInputSnapshot();
         const canQueue = !isBtwActive && !isPageWaiting && inputMode === 'normal' && inputSnapshot.hasContent && currentSessionId && (currentSessionPhase !== 'idle' || autoReviewRunning);
-        if (followUpBehavior === 'queue' && canQueue) {
+        const modifierHeld = options?.modifierHeld ?? false;
+        const queuesFollowUp = followUpBehavior === 'queue';
+        const queuesNow = modifierHeld ? followUpQueuesWhenModifierHeld(queuesFollowUp) : queuesFollowUp;
+        if (canQueue && queuesNow) {
             void handleQueueMessage();
-        } else if (followUpBehavior === 'steer' && canQueue) {
+        } else if (canQueue) {
             void handleSubmitRef.current({ delivery: 'steer' });
         } else {
             void handleSubmitRef.current();

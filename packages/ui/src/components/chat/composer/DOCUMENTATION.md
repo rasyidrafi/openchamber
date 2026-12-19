@@ -489,8 +489,12 @@ glyph in the muted text. Which glyph it shows:
   labelled "Queue message", with Steer it steers into the running turn.
   Steer, shell input, BTW, a waiting page and local or extension commands keep
   the send arrow because the action does not queue there.
-  Ctrl/Cmd+Enter sends now instead of the setting's choice, as it does for
-  Enter;
+  Holding Ctrl or Cmd flips the glyph and label between the clock and the
+  arrow (`followUpModifier.ts` tracks the held modifier live), and sending
+  with the modifier held does the opposite of the setting: with Queue it
+  steers into the running turn, with Steer it queues the message. The same
+  flip applies to Ctrl/Cmd+Enter and to clicking the action with the
+  modifier held;
 - a confirmed outage: the action is disabled. Send keeps the arrow and is
   labelled "Reconnect to send", and Stop is labelled "Reconnect to stop". The
   clock is not shown, because nothing can queue while the server is

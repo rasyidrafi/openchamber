@@ -493,6 +493,12 @@ const unmountComposer = async (composer: MountedComposer) => {
 /** Lets pending animation frames and their scheduled focus work run. */
 const flushFrames = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 50)); });
 
+/** Lets queued React updates, including external-store notifications, settle. */
+const flushModifierFrames = () => act(async () => {
+  await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+  await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+});
+
 const keyEvent = (key: string, init: KeyboardEventInit = {}) => new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
 
 const pressKey = async (target: Element, key: string, init: KeyboardEventInit = {}) => {
@@ -950,5 +956,39 @@ test('an outage blocks Enter and preserves the draft but the shared Stop path st
     useConnectionRecoveryStore.setState({ actionsUnavailable: false });
     useSessionUIStore.setState({ sendMessage });
     useConfigStore.setState({ isConnected: config.isConnected, connectionPhase: config.connectionPhase, currentProviderId: config.currentProviderId, currentModelId: config.currentModelId });
+  }
+});
+
+test('holding Ctrl flips the follow-up disc between the clock and the arrow', async () => {
+  const config = useConfigStore.getState();
+  const { followUpBehavior } = useMessageQueueStore.getState();
+  useConfigStore.setState({ currentProviderId: 'provider', currentModelId: 'model' });
+  const composer = await mountComposer('');
+  const directory = getSyncChildStores().ensureChild('/workspace', { bootstrap: false });
+  const { session_status } = directory.getState();
+  try {
+    await act(async () => {
+      useMessageQueueStore.setState({ followUpBehavior: 'queue' });
+      directory.setState({ session_status: { ...session_status, [SEARCH_SESSION_ID]: { type: 'busy' } } });
+      typeKeys(composer.view, 'follow-up');
+    });
+    const action = (label: string) => composer.container.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`);
+    expect(action('Queue message')?.querySelector('use')?.getAttribute('href')).toBe('#oc-time');
+    await act(async () => {
+      window.dispatchEvent(keyEvent('Control', { ctrlKey: true }));
+    });
+    await flushModifierFrames();
+    expect(action('Send message')?.querySelector('use')?.getAttribute('href')).toBe('#oc-arrow-up');
+    expect(action('Queue message')).toBeNull();
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Control', ctrlKey: false, bubbles: true }));
+    });
+    await flushModifierFrames();
+    expect(action('Queue message')?.querySelector('use')?.getAttribute('href')).toBe('#oc-time');
+  } finally {
+    await unmountComposer(composer);
+    directory.setState({ session_status });
+    useMessageQueueStore.setState({ followUpBehavior });
+    useConfigStore.setState({ currentProviderId: config.currentProviderId, currentModelId: config.currentModelId, currentAgentName: config.currentAgentName, agents: config.agents });
   }
 });
