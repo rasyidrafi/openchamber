@@ -26,7 +26,7 @@ const liveSessionFieldsEqual = (left: LiveSessionFields, right: LiveSessionField
     && left.archivedAt === right.archivedAt
     && left.parentID === right.parentID;
 
-export const SessionArchivedRow: React.FC<{ sessionId: string }> = React.memo(({ sessionId }) => {
+export const SessionArchivedRow: React.FC<{ sessionId: string; directory?: string }> = React.memo(({ sessionId, directory }) => {
     const { t } = useI18n();
     const globalArchivedAt = useGlobalSessionsStore(
         (state) => state.entityById.get(sessionId)?.time?.archived ?? null,
@@ -34,7 +34,7 @@ export const SessionArchivedRow: React.FC<{ sessionId: string }> = React.memo(({
     const globalParentID = useGlobalSessionsStore(
         (state) => state.entityById.get(sessionId)?.parentID ?? null,
     );
-    const live = useSessionSelector(sessionId, undefined, selectLiveSessionFields, liveSessionFieldsEqual);
+    const live = useSessionSelector(sessionId, directory, selectLiveSessionFields, liveSessionFieldsEqual);
 
     const archivedAt = live.hasRecord ? live.archivedAt : globalArchivedAt;
     const parentID = live.hasRecord ? live.parentID : globalParentID;

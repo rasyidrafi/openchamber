@@ -77,11 +77,11 @@ describe('SessionArchivedRow', () => {
   let dom: ReturnType<typeof installDom>;
   let restoreCalls: string[];
 
-  const renderRow = async (sessionId: string) => {
+  const renderRow = async (sessionId: string, directory: string = '/repo') => {
     await act(async () => root.render(
       <I18nProvider>
         <SyncRuntimeContext.Provider value={runtime}>
-          <SessionArchivedRow sessionId={sessionId} />
+          <SessionArchivedRow sessionId={sessionId} directory={directory} />
         </SyncRuntimeContext.Provider>
       </I18nProvider>,
     ));
@@ -162,13 +162,25 @@ describe('SessionArchivedRow', () => {
     expect(dom.container.querySelector('span')?.getAttribute('title')).toBeFalsy();
   });
 
-  test('a live active record in another directory store hides the row the global cache would show', async () => {
+  test('a stale archived copy in another directory store does not show the row over this directory active record', async () => {
+    useGlobalSessionsStore.getState().upsertSessions([archivedRecord('session-stale-copy')]);
+    childStores.ensureChild('/repo', { bootstrap: false }).setState({
+      session: [record('session-stale-copy', { time: { created: 0, updated: 5 } })],
+    });
+    childStores.ensureChild('/other-repo', { bootstrap: false }).setState({
+      session: [archivedRecord('session-stale-copy', { directory: '/other-repo', time: { created: 0, updated: 9, archived: 9 } })],
+    });
+    await renderRow('session-stale-copy');
+    expect(dom.container.textContent).toBe('');
+  });
+
+  test('an active record in another directory store alone does not hide the archived row the global cache shows', async () => {
     useGlobalSessionsStore.getState().upsertSessions([archivedRecord('session-other-dir')]);
     childStores.ensureChild('/other-repo', { bootstrap: false }).setState({
       session: [record('session-other-dir', { directory: '/other-repo' })],
     });
     await renderRow('session-other-dir');
-    expect(dom.container.textContent).toBe('');
+    expect(dom.container.textContent).toContain('This session is archived');
   });
 
   test('the row appears when the live record is removed and stays when the live record is archived', async () => {

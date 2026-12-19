@@ -191,7 +191,7 @@ export function useComposerRows({
     ) : null;
 
     const archivedRow = !isBtwActive && !newSessionDraftOpen && currentSessionId ? (
-        <SessionArchivedRow key={currentSessionId} sessionId={currentSessionId} />
+        <SessionArchivedRow key={currentSessionId} sessionId={currentSessionId} directory={currentSessionDirectoryForSync ?? currentDirectory ?? undefined} />
     ) : null;
 
     const folderMissingRow = sessionFolder.missing && currentSessionId && currentSessionDirectoryForSync && !isBtwActive && !newSessionDraftOpen
