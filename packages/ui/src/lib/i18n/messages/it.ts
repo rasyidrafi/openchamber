@@ -3508,6 +3508,7 @@ export const dict = {
   'quota.window.monthlyCredits': "Crediti mensili",
   'quota.window.purchasedCredits': "Crediti acquistati",
   'quota.window.freeCredits': "Crediti gratuiti",
+  'quota.window.free': "Assegnazione gratuita",
   'quota.window.billingCycle': "Ciclo di fatturazione",
   'quota.window.auto': "Auto",
   'quota.window.api': "API",

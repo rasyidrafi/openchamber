@@ -58,6 +58,11 @@ describe('quota utils', () => {
     expect(formatWindowLabel('credits')).toBe('Credits');
   });
 
+  test('labels the Token Harbor free allowance apart from free credits', () => {
+    expect(formatWindowLabel('free')).toBe('Free Allowance');
+    expect(formatWindowLabel('free_credits')).toBe('Free Credits');
+  });
+
   test('labels monthly spending rows apart from the monthly cap', () => {
     expect(formatWindowLabel('monthly')).toBe('Monthly');
     expect(formatWindowLabel('monthly_total')).toBe('Monthly Total');

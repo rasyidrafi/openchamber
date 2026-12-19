@@ -26,7 +26,8 @@ type BuiltInQuotaProviderId =
   | 'zenmux'
   | 'xai'
   | 'mistral'
-  | 'kenari';
+  | 'kenari'
+  | 'tokenharbor';
 
 export type ExtensionQuotaProviderId = `ext-${string}`;
 

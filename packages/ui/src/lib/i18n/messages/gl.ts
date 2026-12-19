@@ -3793,6 +3793,7 @@ export const dict: LocaleDictionary = {
   "quota.window.monthlyCredits": "Créditos mensuais",
   "quota.window.purchasedCredits": "Créditos comprados",
   "quota.window.freeCredits": "Créditos gratuítos",
+  "quota.window.free": "Franquía gratuíta",
   "quota.window.billingCycle": "Ciclo de facturación",
   "quota.window.auto": "Automático",
   "quota.window.api": "API",

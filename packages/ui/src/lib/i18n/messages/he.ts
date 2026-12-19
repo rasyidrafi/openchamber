@@ -3674,6 +3674,7 @@ export const dict = {
   'quota.window.monthlyCredits': 'קרדיטים חודשיים',
   'quota.window.purchasedCredits': 'קרדיטים שנרכשו',
   'quota.window.freeCredits': 'קרדיטים חינמיים',
+  'quota.window.free': 'מכסת החינם',
   'quota.window.billingCycle': 'מחזור חיוב',
   'quota.window.auto': 'אוטומטי',
   'quota.window.api': 'API',

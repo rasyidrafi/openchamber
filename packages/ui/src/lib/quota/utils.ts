@@ -229,6 +229,7 @@ export const formatWindowLabel = (label: string): string => {
   if (label === 'monthly_credits') return t('quota.window.monthlyCredits');
   if (label === 'purchased_credits') return t('quota.window.purchasedCredits');
   if (label === 'free_credits') return t('quota.window.freeCredits');
+  if (label === 'free') return t('quota.window.free');
   if (label === 'billing_cycle') return t('quota.window.billingCycle');
   if (label === 'plan_limit') return t('quota.window.planLimit');
   if (label === 'auto') return t('quota.window.auto');

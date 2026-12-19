@@ -3815,6 +3815,7 @@ export const dict: Record<I18nKey, string> = {
   'quota.window.monthlyCredits': 'Kredyty miesięczne',
   'quota.window.purchasedCredits': 'Kupione kredyty',
   'quota.window.freeCredits': 'Darmowe kredyty',
+  'quota.window.free': 'Limit bezpłatny',
   'quota.window.billingCycle': 'Cykl rozliczeniowy',
   'quota.window.auto': 'Automatyczny',
   'quota.window.api': 'API',
