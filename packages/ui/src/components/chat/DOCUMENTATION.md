@@ -239,6 +239,13 @@ OpenCode access.
 - Status-label width uses horizontal clipping so subpixel overflow cannot create
   a scrollbar and vertical clipping cannot cut descenders. Working-status
   presentation stays separate from the composer's own status bar.
+- An archived session's composer carries its archived state in the persistent
+  rows, first in the stack, with Restore beside it. Restore calls the same
+  unarchive the Archive page uses and keeps the thread open. A subsession whose
+  parent is archived offers no Restore and names the parent instead, the same
+  restorable-on-its-own rule the session menu enforces. The row keys on the
+  session id so a column switching threads does not carry one thread's restore
+  spinner or archived state into the next.
 
 ## Decisions
 

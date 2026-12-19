@@ -31,6 +31,7 @@ import { secretRequestI18n } from './secret-request.i18n';
 import { folderGoneI18n } from './folder-gone.i18n';
 import { questionsInChatI18n } from './questions-in-chat.i18n';
 import { sessionNoticesI18n } from './session-notices.i18n';
+import { sessionArchivedI18n } from './session-archived.i18n';
 import { settingsHintsI18n } from './settings-hints.i18n';
 import { usageStatsI18n } from './usage-stats.i18n';
 import { webSearchI18n } from './websearch.i18n';
@@ -271,6 +272,7 @@ export const dict: LocaleDictionary = {
   ...folderGoneI18n.fr,
   ...questionsInChatI18n.fr,
   ...sessionNoticesI18n.fr,
+  ...sessionArchivedI18n.fr,
   ...settingsHintsI18n.fr,
   ...usageStatsI18n.fr,
   ...webSearchI18n.fr,
