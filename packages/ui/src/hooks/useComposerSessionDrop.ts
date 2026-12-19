@@ -1,7 +1,6 @@
 import React from 'react';
 import { isVSCodeRuntime } from '@/lib/desktop';
 import { buildSessionLink } from '@/lib/sessionLinks';
-import { onNextFrame } from '@/lib/timing/onNextFrame';
 import {
     SESSION_DROP_EVENT,
     SESSION_DROP_OVER_ATTRIBUTE,
@@ -44,23 +43,17 @@ export const useComposerSessionDrop = (
                 setMessage(appendInlineText(composerText.get(), link));
                 return;
             }
+            const dndKitSelectionCleanupMs = 50;
+            window.addEventListener('selectionchange', (event) => {
+                if (editor.isFocused() && form.contains(document.getSelection()?.anchorNode ?? null)) event.stopPropagation();
+            }, { capture: true, signal: AbortSignal.timeout(dndKitSelectionCleanupMs) });
             editor.focus();
             const current = composerText.get();
             const { start, end } = editor.getSelection();
             const before = current.slice(0, start);
             const after = current.slice(end);
             const insert = withSessionLinkTrailingSpace(`${before.length > 0 && !/\s$/.test(before) ? ' ' : ''}${link}${after.length > 0 && !/^\s/.test(after) ? ' ' : ''}`, after, []);
-            const caret = start + insert.length;
-            editor.replaceRange(start, end, insert, caret);
-            onNextFrame(() => {
-                if (editorRef.current !== editor || editor.isFocused()) return;
-                try {
-                    editor.focus({ preventScroll: true });
-                } catch {
-                    editor.focus();
-                }
-                editor.setSelection(caret, caret);
-            });
+            editor.replaceRange(start, end, insert, start + insert.length);
         };
         form.addEventListener(SESSION_DROP_EVENT, onSessionDrop);
         return () => {

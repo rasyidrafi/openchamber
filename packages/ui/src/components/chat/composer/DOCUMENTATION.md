@@ -2072,8 +2072,9 @@ goes as its own context part (`sessionReferences.ts`, kinds `session` and
 - A session row dragged out of the sidebar onto the composer inserts the same
   link at the caret (`useComposerFileDrop` in `../input/`, on
   `lib/sessionDrop.ts`): the release dispatches it to the form, which focuses
-  the editor and inserts with inline boundaries, like the internal file drop,
-  then restores editor focus after the drop.
+  the editor and inserts with inline boundaries, like the internal file drop.
+  `useComposerSessionDrop` protects the caret while dnd-kit still clears
+  selections for 50 ms after release. Focus alone can leave the editor without a caret.
   A link at the end gets a trailing space so the next letter cannot merge into
   it.
   While the drag crosses the composer it shows the same drop overlay as an

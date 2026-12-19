@@ -398,7 +398,7 @@
     {
       "id": "autocomplete",
       "name": "Commands and file mentions",
-      "sources": ["packages/ui/src/components/chat/ChatInput.tsx", "packages/ui/src/components/chat/composer/input/", "packages/ui/src/components/chat/composer/ui/ComposerAutocompletePopups.tsx", "packages/ui/src/components/chat/CommandAutocomplete.tsx", "packages/ui/src/components/chat/FileMentionAutocomplete.tsx", "packages/ui/src/components/chat/composer/state/useAutocompletePosition.ts", "packages/ui/src/components/chat/composer/language/triggers.ts", "packages/ui/src/components/chat/composer/editor/composerLanguage.ts"],
+      "sources": ["packages/ui/src/components/chat/ChatInput.tsx", "packages/ui/src/components/chat/composer/input/", "packages/ui/src/hooks/useComposerSessionDrop.ts", "packages/ui/src/components/chat/composer/ui/ComposerAutocompletePopups.tsx", "packages/ui/src/components/chat/CommandAutocomplete.tsx", "packages/ui/src/components/chat/FileMentionAutocomplete.tsx", "packages/ui/src/components/chat/composer/state/useAutocompletePosition.ts", "packages/ui/src/components/chat/composer/language/triggers.ts", "packages/ui/src/components/chat/composer/editor/composerLanguage.ts"],
       "what": "Typing / lists commands, typing @ lists project files; picking a file adds it as a chip that goes with the prompt.",
       "reach": "Type / or @name in the composer.",
       "proof": "The list shows the expected entry, Escape closes it, Enter turns a file into a chip and the sent prompt carries the file.",
@@ -416,6 +416,20 @@
             {"do": "press", "key": "Escape"},
             {"do": "gone", "on": "composer.popup", "text": "/compact"},
             {"do": "editor", "equals": "/"}
+          ]
+        },
+        {
+          "id": "session-drop",
+          "kind": "path",
+          "title": "Typing after a session drop continues after the chip without another click",
+          "steps": [
+            {"do": "session.create", "as": "source", "title": "Source session"},
+            {"do": "session.create", "as": "target", "title": "Target session"},
+            {"do": "open", "session": "target"},
+            {"do": "drag", "on": "sidebar.row", "session": "source", "to": {"on": "composer.editor"}},
+            {"do": "see", "on": "composer.editor", "text": "Source session"},
+            {"do": "type", "text": "continue"},
+            {"do": "editor", "contains": "Source session continue", "caret": "end"}
           ]
         },
         {
