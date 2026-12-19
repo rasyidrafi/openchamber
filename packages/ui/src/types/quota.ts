@@ -27,7 +27,8 @@ type BuiltInQuotaProviderId =
   | 'xai'
   | 'mistral'
   | 'kenari'
-  | 'tokenharbor';
+  | 'tokenharbor'
+  | 'opendesign';
 
 export type ExtensionQuotaProviderId = `ext-${string}`;
 

@@ -82,8 +82,9 @@ the list loses its usage card with no error.
 | `xai` | xAI | `providers/xai.js` | `xai` OAuth entry in OpenCode `auth.json` |
 | `kenari` | Kenari | `providers/kenari.ts` | `kenari` (API key under `key` or `token`) |
 | `tokenharbor` | Token Harbor | `providers/tokenharbor.ts` | `tokenharbor` (API key under `key` or `token`) |
+| `opendesign` | OpenDesign | `providers/opendesign.ts` | Active `opendesign` OAuth login in OpenCode, with the runtime key under `access` and the Control Key under `metadata.controlKey` |
 
-Kenari quota is web-only in this fork. The VS Code extension keeps its own provider copy and has no Kenari reader, so the Kenari card never appears there. See *Kenari quota semantics* below. Token Harbor quota is likewise web-only here, with no VS Code reader. See *Token Harbor quota semantics* below.
+Kenari quota is web-only in this fork. The VS Code extension keeps its own provider copy and has no Kenari reader, so the Kenari card never appears there. See *Kenari quota semantics* below. Token Harbor quota is likewise web-only here, with no VS Code reader. See *Token Harbor quota semantics* below. OpenDesign quota is also web-only here, and unlike the other two it needs the Control Key stored beside the runtime key by the managed OpenDesign sign-in plugin. See *OpenDesign quota semantics* below.
 
 ## Who reads quota
 
@@ -143,6 +144,16 @@ Token Harbor publishes its allowance read at `https://tokenharbor.ai/docs/api/al
 - **Free availability**: `free_unavailable` with its `free_unavailable_note` becomes the free window's value label, since the reset does not bring that allowance back. `models_enabled: false` becomes the `Free models off` value label, since `:free` calls are then refused whatever the percent says.
 - **Wallet**: the read carries percentages, not dollar amounts, and no balance field, so no credits row is drawn. Other fields in the response are outside the documented contract and are ignored.
 - **Failure classes**: 401 is a rejected key. 403 `email_verification_required` surfaces the provider's own message. 5xx is the provider's lookup failure and reads as a retry. Any other HTTP failure reports its status.
+
+## OpenDesign quota semantics
+
+OpenDesign has two credential planes. Chat uses the runtime key (`sk-amr-…`) against `https://amr-link.open-design.ai/v1`; quota uses the separate Control Key (`vela_ctrl_…`) against `https://amr-api.open-design.ai/api/v1`. One device sign-in returns both keys; the managed OpenDesign plugin in the OpenCode module stores the runtime key as the OAuth `access` token and the Control Key in credential metadata. Quota reads never use the runtime key and never accept an API-key credential, so an older `type: 'key'` login on `opendesign` reports not configured until the user signs in again.
+
+- **Workspace resolution**: the reader asks `/workspaces/current` first, then `/workspaces` when the current workspace is absent. A single workspace is used; no workspace or several workspaces is a configured failure, never a guess. Every billing read returns `workspaceId` and must match the resolved workspace, so an answer for another workspace is rejected like a failed read. Only the resolved workspace reads carry `x-vela-workspace-id`.
+- **Windows**: `billing/preflight` carries `codingPlan.windows`. `durationSeconds: 18000` maps to `5h` and `604800` to `weekly`. Credit amounts are decimal strings and the percentage is computed with arbitrary-precision integers (`used / limit`, four decimal places), so values beyond `Number.MAX_SAFE_INTEGER` stay exact. A window uses `usedCredits`, else derives `limit - remainingCredits`; a non-positive or unparseable limit, or uncomputable usage, drops that window alone. An ineligible plan may contribute no windows while still naming its tier. `planLabel` is `OpenDesign Go` for the `go` tier, otherwise `OpenDesign <Tier>`.
+- **Wallet**: the `credits_balance` window carries no percent, no duration and no reset; its label is the wallet's `balanceUsd` formatted as dollars. The wallet endpoint `wallet/balance` is best-effort: its failure drops only that row, and the preflight balance fills the row when the wallet read yields none.
+- **Failure classes**: 401/403 from workspace discovery or either quota read means the Control Key was rejected and asks for a fresh sign-in. A missing or blank Control Key is a configured failure. When both billing reads fail, the failure is reported; when they succeed without a usable row, the result is `No quota data in response`. Raw transport error messages are never surfaced because they can contain the bearer header.
+- **Trusted origin**: requests use the fixed API base URL with `redirect: 'error'`, a 15-second timeout, `Accept-Encoding: identity`, and the `open-design-cli/1.0.0` user agent. The Control Key travels only in the bearer header.
 
 ## OpenCode Go credential and quota semantics
 
