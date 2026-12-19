@@ -1,4 +1,3 @@
-import type { ProviderWithModelList } from '@/stores/config/types';
 import type { StoredProviderSource } from './stored-provider-entry';
 
 type ProviderEditRouting = {
@@ -7,7 +6,6 @@ type ProviderEditRouting = {
 };
 
 export const providerEditRouting = (input: {
-  provider: ProviderWithModelList;
   stored: StoredProviderSource | null;
   sourcesLoaded: boolean;
   isEditableCustomProvider: boolean;
@@ -18,7 +16,6 @@ export const providerEditRouting = (input: {
   const hasStoredBaseURL = Boolean(input.stored?.settings?.baseURL);
   const canEditModels = input.sourcesLoaded
     && !hasStoredBaseURL
-    && input.provider.id !== 'opencode'
     && !input.isSettingsOnly
     && !input.enterpriseLocked
     && !input.remoteBlocked;

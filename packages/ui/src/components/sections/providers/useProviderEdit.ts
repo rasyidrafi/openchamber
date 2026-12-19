@@ -38,7 +38,6 @@ export const useProviderEdit = (input: Input) => {
   const isSettingsOnly = provider ? input.settingsOnlyProviders.includes(provider) : false;
   const isEditableCustomProvider = provider ? isConfigDefinedCustomProvider(provider, sources) : false;
   const routing = provider ? providerEditRouting({
-    provider,
     stored,
     sourcesLoaded: input.sourcesLoaded,
     isEditableCustomProvider,

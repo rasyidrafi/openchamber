@@ -190,7 +190,8 @@ comes from the stored config entry, not from package detection. A stored
 the custom-provider form. A built-in provider has no stored baseURL, so Edit
 opens the model overlay even after its first override has created a config
 entry. Package detection would misread that entry as a custom provider and
-open the wrong form.
+open the wrong form. OpenCode Zen (`opencode`) uses the same routing and
+overlay as any other built-in provider.
 
 The overlay form shows every live catalog model with its ID read-only and the
 catalog value as the field placeholder. Only fields changed from the stored
@@ -199,8 +200,8 @@ values keep flowing through unless the user overrode that field. Added models
 are stored under the provider as custom models. Catalog models have no delete
 or reset action in this form; the eye toggle in the available-models list
 still controls picker visibility. Edit state lives in `useProviderEdit`, which
-also derives the routing from the selected provider; with nothing selected it
-reports no Edit.
+also derives the routing from the selected provider's stored config and UI
+state; with nothing selected it reports no Edit.
 
 Source-control cards whose descriptor carries `auth.login` show its service-owned sign-in hint when that instance has no account. With no PAT method, the instance renders its signed-in user without token, add-account or CLI-switch controls. The service owns sign-in outside the app. Opening that card rechecks status; a failed read keeps the auth store's prior account metadata and reports an error, while only a successful empty result removes the displayed login. The same card is used by the web, desktop and mobile Integrations pages.
 

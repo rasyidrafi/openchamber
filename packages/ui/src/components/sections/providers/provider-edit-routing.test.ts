@@ -1,18 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { providerEditRouting } from './providerEditRouting';
-import type { ProviderWithModelList } from '@/stores/config/types';
 import type { StoredProviderSource } from './stored-provider-entry';
 
-const provider = ({ id = 'openai' } = {}): ProviderWithModelList => ({
-  id,
-  name: 'OpenAI',
-  activation: 'auto',
-  package: '',
-  models: [],
-});
-
 const base = {
-  provider: provider(),
   // SAFETY: null is the no-stored-config case the predicate checks with optional chaining
   stored: null as StoredProviderSource | null,
   sourcesLoaded: true,
@@ -33,8 +23,7 @@ describe('providerEditRouting', () => {
     expect(providerEditRouting(base)).toEqual({ canEditModels: true, editKind: 'models' });
   });
 
-  test('Zen, settings-only providers, enterprise mode and a blocked remote cannot edit models', () => {
-    expect(providerEditRouting({ ...base, provider: provider({ id: 'opencode' }) }).canEditModels).toBe(false);
+  test('settings-only providers, enterprise mode and a blocked remote cannot edit models', () => {
     expect(providerEditRouting({ ...base, isSettingsOnly: true }).canEditModels).toBe(false);
     expect(providerEditRouting({ ...base, enterpriseLocked: true }).canEditModels).toBe(false);
     expect(providerEditRouting({ ...base, remoteBlocked: true }).canEditModels).toBe(false);
@@ -57,6 +46,5 @@ describe('providerEditRouting', () => {
 
   test('without either route there is no Edit', () => {
     expect(providerEditRouting({ ...base, stored: storedWithBaseURL, isEditableCustomProvider: false }).editKind).toBeNull();
-    expect(providerEditRouting({ ...base, provider: provider({ id: 'opencode' }) }).editKind).toBeNull();
   });
 });
