@@ -312,9 +312,14 @@ describe('orderProviderModels', () => {
     expect(orderProviderModels(models, '', null).map((model) => model.id)).toEqual(['a', 'b', 'c', 'd']);
   });
 
-  test('a filter keeps pure relevance order', () => {
+  test('search keeps enabled matches first and respects the visibility filter', () => {
     expect(orderProviderModels(models, 'b', new Set(['b'])).map((model) => model.id)).toEqual(['b']);
     expect(orderProviderModels(models, '  ', new Set(['b'])).map((model) => model.id)).toEqual(['a', 'c', 'd', 'b']);
+    const matches = [{ id: 'hidden', name: 'GPT' }, { id: 'shown', name: 'GPT Plus' }];
+    const hidden = new Set(['hidden']);
+    expect(orderProviderModels(matches, 'GPT', hidden).map(({ id }) => id)).toEqual(['shown', 'hidden']);
+    expect(orderProviderModels(matches, 'GPT', hidden, 'disabled').map(({ id }) => id)).toEqual(['hidden']);
+    expect(orderProviderModels(matches, 'Plus', hidden, 'disabled')).toEqual([]);
   });
 });
 

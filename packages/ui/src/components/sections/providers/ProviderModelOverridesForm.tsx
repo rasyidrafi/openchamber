@@ -4,6 +4,7 @@ import {
   SETTINGS_FIELDS_STACK_CLASS,
   SETTINGS_HELPER_CLASS,
   SETTINGS_CONTROL_CLUSTER_CLASS,
+  SETTINGS_ICON_BUTTON_CLASS,
 } from '@/components/sections/shared/SettingsSection';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/icon/Icon';
@@ -19,10 +20,14 @@ import {
 } from './provider-model-overrides';
 import type { Model } from '@/lib/opencode/model';
 import type { StoredProviderSource } from './stored-provider-entry';
+import { orderProviderModels, type ModelVisibilityFilter } from './providerAuth';
+import { ProviderModelFilters } from './ProviderModelFilters';
 
 type Props = {
   provider: { id: string; name: string; models: readonly Model[] };
   stored: StoredProviderSource | null;
+  hiddenModelIds: ReadonlySet<string> | null;
+  canResetModel: (modelId: string) => boolean;
   onCancel: () => void;
   onSubmit: (overrides: ProviderModelOverrides) => void | Promise<void>;
 };
@@ -30,20 +35,18 @@ type Props = {
 export const ProviderModelOverridesForm: React.FC<Props> = ({
   provider,
   stored,
+  hiddenModelIds,
+  canResetModel,
   onCancel,
   onSubmit,
 }) => {
   const { t } = useI18n();
   const [busy, setBusy] = React.useState(false);
-  const [initialRows] = React.useState(() => providerModelOverrideRows(provider, stored));
-  const [rows, setRows] = React.useState<ProviderModelOverrideRow[]>(initialRows);
-  const [expandedRows, setExpandedRows] = React.useState<Set<string>>(
-    () => new Set(initialRows
-      .filter((row) => row.name || row.contextWindow || row.maxOutputTokens || row.variants
-        || row.inputPrice || row.outputPrice || row.savedPrices
-        || row.capabilitiesKnown.tools || row.capabilitiesKnown.input || row.capabilitiesKnown.output)
-      .map((row) => row.row)),
-  );
+  const [rows, setRows] = React.useState(() => providerModelOverrideRows(provider, stored));
+  const [expandedRows, setExpandedRows] = React.useState<Set<string>>(() => new Set());
+  const [resetRows, setResetRows] = React.useState<Set<string>>(() => new Set());
+  const [query, setQuery] = React.useState('');
+  const [filter, setFilter] = React.useState<ModelVisibilityFilter>('all');
   const [errors, setErrors] = React.useState<ReturnType<typeof providerModelOverrideErrors>>([]);
 
   const updateRow = (index: number, patch: Partial<ProviderModelOverrideRow>) => {
@@ -77,19 +80,31 @@ export const ProviderModelOverridesForm: React.FC<Props> = ({
     return next;
   });
 
+  const toggleReset = (row: string) => setResetRows((previous) => {
+    const next = new Set(previous);
+    if (next.has(row)) next.delete(row);
+    else next.add(row);
+    return next;
+  });
+
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (busy) return;
-    const validation = providerModelOverrideErrors(rows, t);
+    const submittedRows = rows.filter((row) => !resetRows.has(row.row));
+    const submittedErrors = providerModelOverrideErrors(submittedRows, t);
+    const errorsByRow = new Map(submittedRows.map((row, index) => [row.row, submittedErrors[index]]));
+    const validation = rows.map((row) => errorsByRow.get(row.row) ?? {});
     setErrors(validation);
     if (validation.some((entry) => Object.values(entry).some(Boolean))) {
       const invalidRows = rows.filter((_, index) => Object.values(validation[index] ?? {}).some(Boolean)).map((row) => row.row);
       if (invalidRows.length > 0) setExpandedRows((previous) => new Set([...previous, ...invalidRows]));
+      setQuery('');
+      setFilter('all');
       return;
     }
     setBusy(true);
     try {
-      await onSubmit(buildProviderModelOverrides(rows, stored));
+      await onSubmit(buildProviderModelOverrides(submittedRows, stored));
     } finally {
       setBusy(false);
     }
@@ -122,6 +137,9 @@ export const ProviderModelOverridesForm: React.FC<Props> = ({
     return values;
   }, [provider.models]);
 
+  const visibleRows = orderProviderModels(rows.map((row, index) => ({ id: row.id, name: row.name, row, index })),
+    query, hiddenModelIds, filter, ({ row }) => row.origin === 'catalog' ? catalogValues.get(row.id)?.name : undefined);
+
   return (
     <form onSubmit={handleSubmit} className="space-y-0">
       <SettingsSection
@@ -129,26 +147,41 @@ export const ProviderModelOverridesForm: React.FC<Props> = ({
         contentClassName={SETTINGS_FIELDS_STACK_CLASS}
       >
         <p className={SETTINGS_HELPER_CLASS}>{t('settings.providers.page.models.overrides.info')}</p>
+        <ProviderModelFilters query={query} onQuery={setQuery} filter={filter} onFilter={hiddenModelIds ? setFilter : undefined} />
         <div className={SETTINGS_CONTROL_CLUSTER_CLASS}>
-          {rows.map((row, index) => (
+          {visibleRows.length === 0 ? <p className={SETTINGS_HELPER_CLASS}>{t('settings.providers.page.models.noModelsMatchFilter')}</p> : null}
+          {visibleRows.map(({ row, index }) => {
+            const resetting = resetRows.has(row.row);
+            const canReset = row.origin === 'catalog' && row.storedModelID && stored?.models?.[row.storedModelID] && canResetModel(row.id);
+            const resetLabel = t(resetting ? 'settings.providers.page.models.overrides.undoReset' : 'settings.providers.page.models.overrides.reset');
+            return (
             <CustomProviderModelRow
               key={row.row}
               model={row}
               errors={errors[index]}
-              expanded={expandedRows.has(row.row)}
-              onToggle={() => toggleRow(row.row)}
+              expanded={!resetting && expandedRows.has(row.row)}
+              onToggle={resetting ? undefined : () => toggleRow(row.row)}
               onChange={(key, value) => setModel(index, key, value)}
               onToggleCapability={(target, capability) => toggleCapability(index, target, capability)}
               onToolsChange={(tools) => updateRow(index, { tools, capabilitiesKnown: { ...row.capabilitiesKnown, tools: true }, metadataSource: 'manual' })}
               onImageGenerationChange={(imageGeneration) => updateRow(index, { type: imageGeneration ? 'image' : 'chat' })}
               idReadOnly={row.origin === 'catalog'}
               catalogValues={row.origin === 'catalog' ? catalogValues.get(row.id) : undefined}
+              endAction={canReset || resetting ? (
+                <Button type="button" variant="ghost" size="icon" className={SETTINGS_ICON_BUTTON_CLASS}
+                  disabled={busy} aria-pressed={resetting} aria-label={resetLabel} title={resetLabel}
+                  onClick={() => toggleReset(row.row)}
+                >
+                  <Icon name={resetting ? 'arrow-go-back' : 'restart'} className="size-4" />
+                </Button>
+              ) : null}
               onRemove={row.origin === 'added' ? () => {
                 setRows((previous) => previous.filter((_, rowIndex) => rowIndex !== index));
                 setErrors((previous) => previous.filter((_, rowIndex) => rowIndex !== index));
               } : undefined}
             />
-          ))}
+            );
+          })}
         </div>
         <Button
           type="button"
@@ -157,6 +190,8 @@ export const ProviderModelOverridesForm: React.FC<Props> = ({
           className="!font-normal"
           onClick={() => {
             const row = createAddedModelRow();
+            setQuery('');
+            setFilter('all');
             setRows((previous) => [...previous, row]);
             setErrors((previous) => [...previous, {}]);
             setExpandedRows((previous) => new Set([...previous, row.row]));

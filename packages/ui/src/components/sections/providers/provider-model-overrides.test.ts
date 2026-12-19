@@ -30,7 +30,7 @@ const storedWith = (models: StoredProviderSource['models']): StoredProviderSourc
 
 describe('provider model overrides', () => {
   test('untouched catalog models send nothing', () => {
-    const rows = providerModelOverrideRows({ id: 'openai', models: [liveModel()] }, null);
+    const rows = providerModelOverrideRows({ id: 'openai', models: [liveModel({ type: 'chat' })] }, null);
     expect(buildProviderModelOverrides(rows, null)).toEqual({ models: {} });
   });
 

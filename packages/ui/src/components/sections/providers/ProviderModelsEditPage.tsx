@@ -12,6 +12,8 @@ import type { StoredProviderSource } from './stored-provider-entry';
 type Props = {
   provider: ProviderWithModelList;
   stored: StoredProviderSource | null;
+  hiddenModelIds: ReadonlySet<string> | null;
+  canResetModel: (modelId: string) => boolean;
   titleLeading: React.ReactNode;
   description: React.ReactNode;
   directory: string | null;
@@ -23,6 +25,8 @@ type Props = {
 export const ProviderModelsEditPage: React.FC<Props> = ({
   provider,
   stored,
+  hiddenModelIds,
+  canResetModel,
   titleLeading,
   description,
   directory,
@@ -39,6 +43,8 @@ export const ProviderModelsEditPage: React.FC<Props> = ({
     <ProviderModelOverridesForm
       provider={provider}
       stored={stored}
+      hiddenModelIds={hiddenModelIds}
+      canResetModel={canResetModel}
       onCancel={onClose}
       onSubmit={async (overrides: ProviderModelOverrides) => {
         const current = captureRuntimeInstance();

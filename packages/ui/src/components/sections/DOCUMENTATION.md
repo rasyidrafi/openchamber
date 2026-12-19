@@ -399,6 +399,12 @@ while discovery runs elsewhere, so the same path would read two different
 files. The server keeps a certificate the form never read
 (`packages/web/server/lib/opencode/DOCUMENTATION.md`, `providers.js`).
 
+Built-in model edits reuse the custom form's model summary and save to the existing
+provider config layer. Reset is offered for stored overrides of known catalog
+models, since the live list can also include models defined only in config. Reset
+stages removal of that model's override until Save; OpenCode resolves the inherited
+values after the write. The VS Code bridge does not support overlay removal.
+
 "Model defaults from" sets the provider's `canonical`: OpenCode then gives each
 model whose ID that catalog provider also lists its limits, capabilities, costs
 and reasoning levels, under whatever the model row sets itself. The choices are

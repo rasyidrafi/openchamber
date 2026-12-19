@@ -23,7 +23,7 @@ type Props = {
   model: ModelRow;
   errors?: ModelFieldErrors;
   expanded: boolean;
-  onToggle: () => void;
+  onToggle?: () => void;
   onChange: (key: ModelTextField, value: string) => void;
   onToggleCapability: (target: ModelCapabilityList, capability: string) => void;
   onToolsChange: (tools: boolean) => void;
@@ -31,6 +31,7 @@ type Props = {
   onRemove?: () => void;
   idReadOnly?: boolean;
   catalogValues?: Partial<Record<ModelTextField, string>>;
+  endAction?: React.ReactNode;
 };
 
 const PRICE_FIELDS = [
@@ -45,6 +46,32 @@ const positive = (value: string): number | null => {
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
 };
 
+export const ProviderModelSummary: React.FC<Pick<ModelRow, 'id' | 'name' | 'contextWindow' | 'maxOutputTokens' | 'inputCapabilities' | 'tools'>> = ({
+  id, name, contextWindow, maxOutputTokens, inputCapabilities, tools,
+}) => {
+  const { t } = useI18n();
+  const title = name.trim() || id.trim() || t('settings.providers.page.custom.models.untitled');
+  const context = positive(contextWindow);
+  const output = positive(maxOutputTokens);
+  const summary = [
+    context ? t('settings.providers.page.custom.discovery.contextValue', { value: formatGoalTokens(context) }) : null,
+    output ? t('settings.providers.page.custom.discovery.outputValue', { value: formatGoalTokens(output) }) : null,
+    inputCapabilities.filter((capability) => capability !== 'text').join(', '),
+    tools ? null : t('settings.providers.page.custom.models.toolsOff'),
+  ].filter(Boolean).join(' · ');
+  return (
+    <span className="flex min-w-0 flex-1 flex-col">
+      <span className="flex min-w-0 items-baseline gap-2">
+        <span className={cn('truncate', SETTINGS_FIELD_LABEL_CLASS, !name.trim() && !id.trim() && 'text-muted-foreground')} title={title}>{title}</span>
+        {name.trim() && id.trim() && name.trim() !== id.trim() ? (
+          <span className="truncate font-mono text-xs text-muted-foreground" title={id}>{id}</span>
+        ) : null}
+      </span>
+      {summary ? <span className={cn('truncate', SETTINGS_HELPER_CLASS)}>{summary}</span> : null}
+    </span>
+  );
+};
+
 export const CustomProviderModelRow: React.FC<Props> = ({
   model,
   errors,
@@ -57,21 +84,10 @@ export const CustomProviderModelRow: React.FC<Props> = ({
   onRemove,
   idReadOnly = false,
   catalogValues,
+  endAction,
 }) => {
   const { t } = useI18n();
   const editorId = React.useId();
-  const id = model.id.trim();
-  const name = model.name.trim();
-  const title = name || id || t('settings.providers.page.custom.models.untitled');
-  const context = positive(model.contextWindow);
-  const output = positive(model.maxOutputTokens);
-  const extraInputs = model.inputCapabilities.filter((capability) => capability !== 'text');
-  const summary = [
-    context ? t('settings.providers.page.custom.discovery.contextValue', { value: formatGoalTokens(context) }) : null,
-    output ? t('settings.providers.page.custom.discovery.outputValue', { value: formatGoalTokens(output) }) : null,
-    extraInputs.length > 0 ? extraInputs.join(', ') : null,
-    model.tools ? null : t('settings.providers.page.custom.models.toolsOff'),
-  ].filter(Boolean).join(' · ');
 
   const fieldError = (message?: string) => (
     message ? <p className="mt-1 typography-meta text-[var(--status-error)]">{message}</p> : null
@@ -86,7 +102,8 @@ export const CustomProviderModelRow: React.FC<Props> = ({
       <div className="flex items-center gap-1 py-1">
         <button
           type="button"
-          onClick={onToggle}
+            onClick={onToggle}
+          disabled={!onToggle}
           aria-expanded={expanded}
           aria-controls={editorId}
           className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-1 py-1.5 text-start hover:bg-[var(--interactive-hover)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--interactive-focus-ring)]"
@@ -96,16 +113,14 @@ export const CustomProviderModelRow: React.FC<Props> = ({
             className={cn('size-4 shrink-0 text-muted-foreground transition-transform', expanded && 'rotate-90 rtl:-rotate-90')}
             aria-hidden
           />
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span className="flex min-w-0 items-baseline gap-2">
-              <span className={cn('truncate', SETTINGS_FIELD_LABEL_CLASS, !name && !id && 'text-muted-foreground')}>{title}</span>
-              {name && id && name !== id ? (
-                <span className="truncate font-mono text-xs text-muted-foreground">{id}</span>
-              ) : null}
-            </span>
-            {summary ? <span className={cn('truncate', SETTINGS_HELPER_CLASS)}>{summary}</span> : null}
-          </span>
+          <ProviderModelSummary
+            {...model}
+            name={model.name.trim() || catalogValues?.name || ''}
+            contextWindow={model.contextWindow || catalogValues?.contextWindow || ''}
+            maxOutputTokens={model.maxOutputTokens || catalogValues?.maxOutputTokens || ''}
+          />
         </button>
+        {endAction}
         {onRemove ? (
           <Button
             type="button"

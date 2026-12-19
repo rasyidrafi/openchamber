@@ -13,6 +13,7 @@ import type { I18nKey } from '@/lib/i18n';
 export type ProviderModelOverrideRow = ModelRow & {
   origin: 'catalog' | 'added';
   storedModelID?: string;
+  catalogType?: Model['type'];
 };
 
 export type ProviderModelOverrides = {
@@ -48,6 +49,7 @@ export const providerModelOverrideRows = (
       outputCapabilities: storedEntry?.capabilities?.output ?? model.capabilities.output.filter((value) => ['text', 'image', 'audio', 'video', 'pdf'].includes(value)),
       tools: storedEntry?.capabilities?.tools ?? model.capabilities.tools,
       type: storedEntry?.type ?? model.type,
+      catalogType: model.type,
       capabilitiesKnown: {
         tools: storedEntry?.capabilities?.tools !== undefined,
         input: storedEntry?.capabilities?.input !== undefined,
@@ -156,7 +158,7 @@ export const buildProviderModelOverrides = (
     const variantIDs = parseVariantIDs(row.variants);
     const variantsChanged = !sameVariants(row, storedEntry?.variants);
     const capabilitiesChanged = !sameCapabilities(row, storedEntry?.capabilities);
-    const typeChanged = row.type !== storedEntry?.type;
+    const typeChanged = row.type !== (storedEntry?.type ?? row.catalogType);
     const nameChanged = row.name.trim() !== (storedEntry?.name ?? '');
     const desiredLimit = numbers.limit ?? {};
     const limitChanged = desiredLimit.context !== storedEntry?.limit?.context
