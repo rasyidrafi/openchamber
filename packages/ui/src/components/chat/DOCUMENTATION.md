@@ -245,7 +245,13 @@ OpenCode access.
   parent is archived offers no Restore and names the parent instead, the same
   restorable-on-its-own rule the session menu enforces. The row keys on the
   session id so a column switching threads does not carry one thread's restore
-  spinner or archived state into the next.
+  spinner or archived state into the next. The live directory record decides
+  when the directory store holds one: a restore elsewhere re-adds an active
+  record there and the archive transition removes it, while the global cache
+  can keep a stale archived flag after a restore, so the row would stick on
+  every other thread. With no live record the global cache decides, which
+  covers a cold open of an archived thread before its directory store holds
+  it and an archived thread the archive transition just removed.
 
 ## Decisions
 

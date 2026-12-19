@@ -5,6 +5,11 @@ import { Window } from 'happy-dom';
 import type { Session } from '@/lib/opencode/model';
 import { I18nProvider } from '@/lib/i18n';
 import { useGlobalSessionsStore } from '@/stores/useGlobalSessionsStore';
+import { ChildStoreManager } from '@/sync/child-store';
+import { SessionMessageLoader } from '@/sync/session-message-loader';
+import { SyncRuntimeContext } from '@/sync/sync-runtime-context';
+import type { OpenCodeClient, SyncRuntime } from '@/sync/sync-runtime-context';
+import { setSyncRefs } from '@/sync/sync-refs';
 import { useSessionUIStore } from '@/sync/session-ui-store';
 
 // React DOM probes for a DOM when first imported. Give the probe a document,
@@ -52,6 +57,21 @@ const installDom = () => {
   } };
 };
 
+const childStores = new ChildStoreManager();
+// SAFETY: the row reads directory stores only; no SDK call is reached.
+setSyncRefs({} as never, childStores, '');
+const runtime: SyncRuntime = {
+  runtimeKey: 'server-test',
+  childStores,
+  messageLoader: new SessionMessageLoader(childStores, {
+    sdk: { getSessionMessages: async () => ({ items: [], cursor: {} }) },
+    runtimeKey: 'server-test',
+  }),
+  // SAFETY: the row reads directory stores only and calls no SDK in this test.
+  sdk: {} as OpenCodeClient,
+  currentDirectory: { get: () => '/repo', subscribe: () => () => undefined },
+};
+
 describe('SessionArchivedRow', () => {
   let root: Root;
   let dom: ReturnType<typeof installDom>;
@@ -60,7 +80,9 @@ describe('SessionArchivedRow', () => {
   const renderRow = async (sessionId: string) => {
     await act(async () => root.render(
       <I18nProvider>
-        <SessionArchivedRow sessionId={sessionId} />
+        <SyncRuntimeContext.Provider value={runtime}>
+          <SessionArchivedRow sessionId={sessionId} />
+        </SyncRuntimeContext.Provider>
       </I18nProvider>,
     ));
   };
@@ -81,6 +103,9 @@ describe('SessionArchivedRow', () => {
     await act(async () => root.unmount());
     dom.restore();
     useGlobalSessionsStore.setState({ entityById: new Map() });
+    for (const store of childStores.children.values()) {
+      store.setState({ session: [] });
+    }
   });
 
   test('an active session shows no row', async () => {
@@ -111,12 +136,54 @@ describe('SessionArchivedRow', () => {
     expect(dom.container.querySelector('button')).toBeNull();
   });
 
+  test('a session the global cache still lists as archived shows no row while its live record is active', async () => {
+    useGlobalSessionsStore.getState().upsertSessions([archivedRecord('session-restored')]);
+    childStores.ensureChild('/repo', { bootstrap: false }).setState({ session: [record('session-restored')] });
+    await renderRow('session-restored');
+    expect(dom.container.textContent).toBe('');
+  });
+
+  test('a session archived in the global cache and in its live record shows the row', async () => {
+    useGlobalSessionsStore.getState().upsertSessions([archivedRecord('session-archived-live')]);
+    childStores.ensureChild('/repo', { bootstrap: false }).setState({ session: [archivedRecord('session-archived-live')] });
+    await renderRow('session-archived-live');
+    expect(dom.container.textContent).toContain('This session is archived');
+    expect(dom.container.querySelector('button')?.textContent).toContain('Restore');
+  });
+
   test('a subsession under an active parent can be restored on its own', async () => {
     useGlobalSessionsStore.getState().upsertSessions([
       record('session-parent'),
       archivedRecord('session-child', { parentID: 'session-parent' }),
     ]);
     await renderRow('session-child');
+    expect(dom.container.textContent).toContain('This session is archived');
+    expect(dom.container.querySelector('button')?.textContent).toContain('Restore');
+    expect(dom.container.querySelector('span')?.getAttribute('title')).toBeFalsy();
+  });
+
+  test('a live active record in another directory store hides the row the global cache would show', async () => {
+    useGlobalSessionsStore.getState().upsertSessions([archivedRecord('session-other-dir')]);
+    childStores.ensureChild('/other-repo', { bootstrap: false }).setState({
+      session: [record('session-other-dir', { directory: '/other-repo' })],
+    });
+    await renderRow('session-other-dir');
+    expect(dom.container.textContent).toBe('');
+  });
+
+  test('the row appears when the live record is removed and stays when the live record is archived', async () => {
+    useGlobalSessionsStore.getState().upsertSessions([archivedRecord('session-flips')]);
+    const store = childStores.ensureChild('/repo', { bootstrap: false });
+    store.setState({ session: [record('session-flips')] });
+    await renderRow('session-flips');
+    expect(dom.container.textContent).toBe('');
+    await act(async () => {
+      store.setState({ session: [] });
+    });
+    expect(dom.container.textContent).toContain('This session is archived');
+    await act(async () => {
+      store.setState({ session: [archivedRecord('session-flips')] });
+    });
     expect(dom.container.textContent).toContain('This session is archived');
     expect(dom.container.querySelector('button')?.textContent).toContain('Restore');
   });

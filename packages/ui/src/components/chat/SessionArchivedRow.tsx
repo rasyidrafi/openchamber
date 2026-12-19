@@ -4,30 +4,50 @@ import { Icon } from '@/components/icon/Icon';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui';
 import { useI18n } from '@/lib/i18n';
+import type { Session } from '@/lib/opencode/model';
 import { useSessionUIStore } from '@/sync/session-ui-store';
-import { isRestorableOnItsOwn } from '@/sync/session-restore-rule';
+import { useSessionSelector } from '@/sync/sync-context';
 import { useGlobalSessionsStore } from '@/stores/useGlobalSessionsStore';
 
-const selectArchivedAt = (sessionId: string) => (state: ReturnType<typeof useGlobalSessionsStore.getState>) =>
-    state.entityById.get(sessionId)?.time?.archived ?? null;
-
-const selectRestorable = (sessionId: string) => (state: ReturnType<typeof useGlobalSessionsStore.getState>) => {
-    const session = state.entityById.get(sessionId);
-    if (!session?.time?.archived) return true;
-    return isRestorableOnItsOwn(session, state.entityById);
+type LiveSessionFields = {
+    hasRecord: boolean;
+    archivedAt: number | null;
+    parentID: string | null;
 };
 
-const selectParentTitle = (sessionId: string) => (state: ReturnType<typeof useGlobalSessionsStore.getState>) => {
-    const session = state.entityById.get(sessionId);
-    if (!session?.time?.archived || !session.parentID || isRestorableOnItsOwn(session, state.entityById)) return null;
-    return state.entityById.get(session.parentID)?.title?.trim() || null;
-};
+const selectLiveSessionFields = (session: Session | undefined): LiveSessionFields => ({
+    hasRecord: session !== undefined,
+    archivedAt: session?.time?.archived ?? null,
+    parentID: session?.parentID ?? null,
+});
+
+const liveSessionFieldsEqual = (left: LiveSessionFields, right: LiveSessionFields): boolean =>
+    left.hasRecord === right.hasRecord
+    && left.archivedAt === right.archivedAt
+    && left.parentID === right.parentID;
 
 export const SessionArchivedRow: React.FC<{ sessionId: string }> = React.memo(({ sessionId }) => {
     const { t } = useI18n();
-    const archivedAt = useGlobalSessionsStore(selectArchivedAt(sessionId));
-    const restorable = useGlobalSessionsStore(selectRestorable(sessionId));
-    const parentTitle = useGlobalSessionsStore(selectParentTitle(sessionId));
+    const globalArchivedAt = useGlobalSessionsStore(
+        (state) => state.entityById.get(sessionId)?.time?.archived ?? null,
+    );
+    const globalParentID = useGlobalSessionsStore(
+        (state) => state.entityById.get(sessionId)?.parentID ?? null,
+    );
+    const live = useSessionSelector(sessionId, undefined, selectLiveSessionFields, liveSessionFieldsEqual);
+
+    const archivedAt = live.hasRecord ? live.archivedAt : globalArchivedAt;
+    const parentID = live.hasRecord ? live.parentID : globalParentID;
+    const restorable = useGlobalSessionsStore((state) => {
+        if (!parentID) return true;
+        const parent = state.entityById.get(parentID);
+        return Boolean(parent && !parent.time?.archived);
+    });
+    const parentTitleValue = useGlobalSessionsStore((state) => (
+        parentID ? state.entityById.get(parentID)?.title?.trim() || null : null
+    ));
+    const parentTitle = restorable ? null : parentTitleValue;
+
     const unarchiveSession = useSessionUIStore((state) => state.unarchiveSession);
     const [restoring, setRestoring] = React.useState(false);
 
