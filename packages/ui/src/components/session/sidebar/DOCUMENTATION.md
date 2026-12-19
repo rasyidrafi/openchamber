@@ -2131,7 +2131,13 @@ clamp, and the release delivers the session to the composer under the pointer
 Archived rows never drag, and the phone and VS Code keep rows clamped, since
 neither shows a desktop composer beside the drawer. A row with no folder to
 drop into stays draggable for the composer alone; the folder drop still
-checks complete folder authority on release.
+checks complete folder authority on release. The In work copy of a row is
+pinned to its place while it is dragged (`dragPinnedToPlace` on the sidebar
+row and the drag payload): In work has no manual order to change, so the copy
+stays where it was picked up until the pointer leaves the list for the
+composer, and a drop on a folder files nothing, since the row's own list holds
+the order. The same session keeps its free drag, folder drop and composer drop
+wherever else it is listed.
 
 ### Why the list keeps the row the user sees and not the scroll position
 

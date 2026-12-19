@@ -81,6 +81,7 @@ export const keepRowInList: Modifier = ({ transform, active, activatorEvent, scr
     clearSessionDropMark();
   }
   if (outside) return { ...transform, x: 0, y: -picked.height };
+  if (data?.dragPinnedToPlace && ref) return { ...transform, x: 0, y: 0 };
   const y = Math.min(Math.max(transform.y, list.top - picked.top), list.bottom - picked.bottom);
   return { ...transform, x: 0, y };
 };

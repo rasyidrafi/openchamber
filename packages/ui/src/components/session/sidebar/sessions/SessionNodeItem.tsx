@@ -99,6 +99,7 @@ function SessionNodeItemComponent(props: SessionNodeItemProps): React.ReactNode 
     blockingBadgeSessionScopes: timelineBadgeSessionScopes,
     rowKey,
     dragKey,
+    dragPinnedToPlace,
     children,
   } = props;
   const isVSCode = React.useMemo(() => isVSCodeRuntime(), []);
@@ -376,7 +377,7 @@ function SessionNodeItemComponent(props: SessionNodeItemProps): React.ReactNode 
 
   return (
     <React.Fragment key={session.id}>
-      <DraggableSessionRow sessionId={session.id} dragKey={dragKey ?? sessionRowKey} ownerKey={folderOwnerKey ?? selectionScopeKey} sessionDirectory={sessionDirectory ?? null} sessionTitle={sessionTitle} archivedBucket={archivedBucket} noComposerDrop={mobileVariant || isVSCode}>
+      <DraggableSessionRow sessionId={session.id} dragKey={dragKey ?? sessionRowKey} ownerKey={folderOwnerKey ?? selectionScopeKey} sessionDirectory={sessionDirectory ?? null} sessionTitle={sessionTitle} archivedBucket={archivedBucket} noComposerDrop={mobileVariant || isVSCode} dragPinnedToPlace={dragPinnedToPlace}>
         <ContextMenuRoot open={isContextMenuOpen} onOpenChange={menus.handleContextMenuOpenChange} onOpenChangeComplete={menus.handleMenuOpenChangeComplete}>
           <ContextMenu.Trigger
             onKeyDown={openContextMenuFromKeyboard}

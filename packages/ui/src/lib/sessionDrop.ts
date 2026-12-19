@@ -15,6 +15,7 @@ export type SessionDragData = {
     readonly sessionId: string;
     readonly archivedBucket?: boolean;
     readonly noComposerDrop?: boolean;
+    readonly dragPinnedToPlace?: boolean;
 };
 
 const sessionDragDataSchema = z.object({
@@ -22,6 +23,7 @@ const sessionDragDataSchema = z.object({
     sessionId: z.string().min(1),
     archivedBucket: z.boolean().optional(),
     noComposerDrop: z.boolean().optional(),
+    dragPinnedToPlace: z.boolean().optional(),
 });
 
 export const parseSessionDragData = (data: SessionDragData | null | undefined): SessionDropRef | null => {

@@ -29,6 +29,7 @@ type Context = {
   repeat?: boolean;
   rowKey?: string;
   dragKey?: string;
+  dragPinnedToPlace?: boolean;
 };
 
 type SessionTreeItemRenderProps = Context & Pick<SessionNodeItemProps,
@@ -79,6 +80,7 @@ function SessionTreeItemComponent({
   repeat = false,
   rowKey,
   dragKey,
+  dragPinnedToPlace = false,
   renderExtras,
   pinnedSessionIds,
   expandedParents,
@@ -145,6 +147,7 @@ function SessionTreeItemComponent({
     projectId,
     archivedBucket,
     renderContext,
+    dragPinnedToPlace,
   };
   return <>
     <SessionNodeItem
@@ -184,6 +187,7 @@ function SessionTreeItemComponent({
       repeat={repeat}
       rowKey={effectiveRowKey}
       dragKey={dragKey ?? rowKey ?? node.session.id}
+      dragPinnedToPlace={dragPinnedToPlace}
       subtreeContainsEditing={renderExtras?.subtreeContainsEditing ?? EMPTY_SUBTREE_CONTAINS_EDITING}
       menuOpenSessionId={renderExtras?.menuOpenSessionId ?? null}
       nodeStructureKey={renderExtras?.nodeStructureKey ?? ''}
@@ -258,7 +262,7 @@ const areSessionTreeItemPropsEqual = (prev: SessionTreeItemProps, next: SessionT
   if ((prev.secondaryMeta?.place ?? null) !== (next.secondaryMeta?.place ?? null)) return false;
   const scalarKeys = [
     'depth', 'ownsWork', 'groupDirectory', 'projectId', 'folderOwnerKey', 'ownerProjectId', 'selectionScopeKey', 'archivedBucket',
-    'renderContext', 'detailed', 'repeat', 'rowKey', 'dragKey', 'renderChildren',
+    'renderContext', 'detailed', 'repeat', 'rowKey', 'dragKey', 'dragPinnedToPlace', 'renderChildren',
     'editingId', 'editingRowKey', 'editTitle', 'openSidebarMenuKey',
     'mobileVariant', 'alwaysShowActions', 'allowReselect',
     'pinnedSessionIds', 'expandedParents',

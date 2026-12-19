@@ -18,6 +18,10 @@ describe('parseSessionDragData', () => {
         expect(parseSessionDragData({ ...sessionData, archivedBucket: true })).toBeNull();
     });
 
+    test('a row pinned to its place still drops its link', () => {
+        expect(parseSessionDragData({ ...sessionData, dragPinnedToPlace: true })).toEqual({ sessionId: 'ses_a' });
+    });
+
     test('rejects other drag kinds and malformed payloads', () => {
         expect(parseSessionDragData(null)).toBeNull();
         expect(parseSessionDragData(undefined)).toBeNull();

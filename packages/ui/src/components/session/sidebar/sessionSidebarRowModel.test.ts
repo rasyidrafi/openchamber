@@ -348,6 +348,86 @@ describe('buildSessionSidebarRowModel', () => {
     expect(new Set(model.rows.map((row) => row.key)).size).toBe(model.rows.length);
   });
 
+  test('only the In work copy of a row is pinned to its place, its project row stays free', () => {
+    const input = args([project([group([node('working'), node('other')])])]);
+    input.workEntries = sessionWorks([timelineItem('working')]);
+
+    const pinned = buildSessionSidebarRowModel(input).rows.flatMap((row) => (
+      row.kind === 'session' ? [`${row.renderContext}:${row.node.session.id}:${row.dragPinnedToPlace === true}`] : []
+    ));
+
+    expect(pinned).toEqual([
+      'mixed-compact:working:true', 'project:other:false', 'project:working:false',
+    ]);
+  });
+
+  test('an In work row keeps its pin when an earlier zone already listed the session', () => {
+    const input = args([project([group([node('working'), node('other')])])]);
+    input.pinnedItems = [timelineItem('working')];
+    input.workEntries = sessionWorks([timelineItem('working')]);
+
+    const pinned = buildSessionSidebarRowModel(input).rows.flatMap((row) => (
+      row.kind === 'session' ? [`${row.renderContext}:${row.node.session.id}:${row.repeat === true}:${row.dragPinnedToPlace === true}`] : []
+    ));
+
+    expect(pinned).toEqual([
+      'mixed-compact:working:false:false', 'mixed-compact:working:true:true',
+      'project:other:false:false', 'project:working:true:false',
+    ]);
+  });
+
+  test('an expanded run pins its lanes only in In work, never in a project', () => {
+    const lanes = [node('lane-1'), node('lane-2')];
+    const input = args([project([group(lanes)])]);
+    input.runIndex = buildMultiRunIndex(lanes.map((lane) => ({
+      ...lane.session,
+      metadata: withMultiRunMembership({}, {
+        version: 1, sessionID: lane.session.id, group: { kind: 'id', id: '9f512893-6e63-4e49-a534-5de733ca103e' },
+        groupSlug: 'fix-auth', role: 'run', providerID: 'anthropic', modelID: 'claude', title: 'Fix auth',
+      }),
+    })), () => '/repo');
+    const runKey = [...input.runIndex.runs.keys()][0] ?? '';
+    input.expandedParents = new Set([runExpansionKey('mixed-compact', runKey), runExpansionKey('project', runKey)]);
+    input.workEntries = sessionWorks(lanes.map((lane) => timelineItem(lane.session.id, { node: lane })));
+
+    const pinned = buildSessionSidebarRowModel(input).rows.flatMap((row) => (
+      row.kind === 'session' ? [`${row.renderContext}:${row.node.session.id}:${row.dragPinnedToPlace === true}`] : []
+    ));
+
+    expect(pinned).toEqual([
+      'mixed-compact:lane-1:true', 'mixed-compact:lane-2:true',
+      'project:lane-1:false', 'project:lane-2:false',
+    ]);
+  });
+
+  test('a custom section whose id ends in work pins like In work, another custom section does not', () => {
+    const input = args([project([group([node('working'), node('custom')])])]);
+    input.blocks = [
+      { kind: 'custom', id: 'machine-1/work', name: 'In work', entries: sessionWorks([timelineItem('working')]), hideWhenEmpty: true, preview: false },
+      { kind: 'custom', id: 'mine', name: 'Mine', entries: sessionWorks([timelineItem('custom')]), hideWhenEmpty: true, preview: false },
+    ];
+
+    const pinned = buildSessionSidebarRowModel(input).rows.flatMap((row) => (
+      row.kind === 'session' ? [`${row.renderContext}:${row.node.session.id}:${row.dragPinnedToPlace === true}`] : []
+    ));
+
+    expect(pinned).toContain('mixed-compact:working:true');
+    expect(pinned).toContain('mixed-compact:custom:false');
+  });
+
+  test('a worktree work in In work pins its sessions, its copy in the project stays free', () => {
+    const work = group([node('a1')], { id: 'wt', label: 'feature', isMain: false, directory: '/wt', folderScopeKey: '/wt' });
+    const input = args([project([group([node('root')]), work])]);
+    input.workEntries = [{ kind: 'group', groupKey: 'project-a:worktree:/wt', projectId: 'project-a', group: work }];
+
+    const pinned = buildSessionSidebarRowModel(input).rows.flatMap((row) => (
+      row.kind === 'session' ? [`${row.renderContext}:${row.node.session.id}:${row.dragPinnedToPlace === true}`] : []
+    ));
+
+    expect(pinned).toContain('project:a1:true');
+    expect(pinned).toContain('project:a1:false');
+  });
+
   test('detailed zone rows give the Tree view the two-line row', () => {
     const input = args([project([group([node('working')])])]);
     input.workEntries = sessionWorks([timelineItem('working')]);

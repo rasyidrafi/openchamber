@@ -36,14 +36,15 @@ export const DraggableSessionRow: React.FC<{
   sessionTitle: string;
   archivedBucket?: boolean;
   noComposerDrop?: boolean;
+  dragPinnedToPlace?: boolean;
   children: React.ReactNode;
-}> = ({ sessionId, dragKey, ownerKey = null, sessionDirectory, sessionTitle, archivedBucket = false, noComposerDrop = false, children }) => {
+}> = ({ sessionId, dragKey, ownerKey = null, sessionDirectory, sessionTitle, archivedBucket = false, noComposerDrop = false, dragPinnedToPlace = false, children }) => {
   const folderOwners = React.useContext(SessionFolderOwnersContext);
   const hasFolderToDropInto = folderOwners === null || (ownerKey !== null && folderOwners.has(ownerKey));
   const { attributes, listeners, setNodeRef, node, isDragging } = useDraggable({
     id: getSessionDragId(dragKey ?? sessionId),
     disabled: archivedBucket || (!hasFolderToDropInto && noComposerDrop),
-    data: { type: 'session', sessionId, ownerKey, sessionDirectory, sessionTitle, archivedBucket, noComposerDrop, element: () => node.current },
+    data: { type: 'session', sessionId, ownerKey, sessionDirectory, sessionTitle, archivedBucket, noComposerDrop, dragPinnedToPlace, element: () => node.current },
   });
 
   const handlePointerDown = React.useCallback(
@@ -109,7 +110,7 @@ export const SessionFolderDndScope: React.FC<{
     const { active, over } = event;
     if (!over) return;
     // SAFETY: both payloads are created by the draggable and droppable components in this module.
-    const activeData = active.data.current as { type?: string; sessionId?: string; ownerKey?: string | null; archivedBucket?: boolean } | undefined;
+    const activeData = active.data.current as { type?: string; sessionId?: string; ownerKey?: string | null; archivedBucket?: boolean; dragPinnedToPlace?: boolean } | undefined;
     // SAFETY: both payloads are created by the draggable and droppable components in this module.
     const overData = over.data.current as { type?: string; folderId?: string; scopeKey?: string; ownerKey?: string | null } | undefined;
     if (
@@ -117,6 +118,7 @@ export const SessionFolderDndScope: React.FC<{
       || !activeData.sessionId
       || !activeData.ownerKey
       || activeData.archivedBucket === true
+      || activeData.dragPinnedToPlace === true
       || (ownerKey && activeData.ownerKey !== ownerKey)
       || overData?.type !== 'folder'
       || !overData.folderId

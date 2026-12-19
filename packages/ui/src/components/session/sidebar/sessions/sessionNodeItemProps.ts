@@ -55,6 +55,7 @@ export type SessionNodeItemProps = {
   blockingBadgeSessionScopes?: readonly BlockingBadgeSessionScope[];
   rowKey?: string;
   dragKey?: string;
+  dragPinnedToPlace?: boolean;
   subtreeContainsEditing: Set<string>;
   menuOpenSessionId: string | null;
   relativeTimeTick?: number;

@@ -75,6 +75,18 @@ describe('keepRowInList session drop', () => {
     expect(takeSessionDragPoint()).toBeNull();
   });
 
+  test('a pinned row stays in place inside the list, so there is no reorder to fake', () => {
+    const result = sessionMove({ ...sessionData, dragPinnedToPlace: true }, 120, 300, 40);
+    expect(result.y).toBe(0);
+    expect(takeSessionDragPoint()).toBeNull();
+  });
+
+  test('a pinned row leaves the list for the composer like any other', () => {
+    const result = sessionMove({ ...sessionData, dragPinnedToPlace: true }, 300, 300, 40);
+    expect(result.y).toBe(-28);
+    expect(takeSessionDragPoint()).toEqual({ x: 300, y: 340 });
+  });
+
   test('delivering with no recorded outside point does nothing', () => {
     expect(deliverDraggedSessionDrop({ data: { current: sessionData } })).toBe(false);
   });
