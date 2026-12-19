@@ -22,7 +22,7 @@ import { buildAttachmentCitationText, nextPastedContextFilename } from '../../at
 import { createPastedContextFile, isLargePlainTextPaste, type LargeTextPasteCandidate } from '../../composer/largeTextPaste';
 import { beginLargeTextPasteOffer, resolveLargeTextPasteOffer } from '../../composer/largeTextPasteOffer';
 import type { LargeTextPasteBehavior } from '@/stores/useUIStore';
-import { shouldWrapSelectionAsLink, withInlineInsertionBoundaries } from '../../composer/text';
+import { shouldWrapSelectionAsLink, withInlineInsertionBoundaries, withSessionLinkTrailingSpace } from '../../composer/text';
 import { type LargeTextPasteChoiceAction } from '../../composer/ui/LargeTextPasteChoice';
 import { findShareLink, withoutShareLinkKeys } from '@/lib/received-pages/link';
 import { getFileMentionInputSourceForInsertedText } from './composerMentionTokens';
@@ -76,6 +76,11 @@ export function useComposerPaste({
             })
             : null;
         const pastedText = richText ?? clipboardPlainText;
+        const withLinkBoundary = (text: string) => {
+            const editor = composerRef.current;
+            if (!sessionLinksEnabled || !editor) return text;
+            return withSessionLinkTrailingSpace(text, editor.getValue().slice(editor.getSelection().end), sessionLinkOrigins);
+        };
 
         if (sessionLinksEnabled) {
             const links = findSessionLinks(pastedText, sessionLinkOrigins);
@@ -158,9 +163,10 @@ export function useComposerPaste({
                 if (sessionId) pastedSessionIds.expect(sessionId);
                 readLinksOfPaste(pastedText);
                 const editor = composerRef.current;
-                if (richText !== null && editor && richText !== clipboardPlainText.replace(/\r\n?/g, '\n')) {
+                const insertion = withLinkBoundary(pastedText);
+                if (editor && (insertion !== pastedText || (richText !== null && richText !== clipboardPlainText.replace(/\r\n?/g, '\n')))) {
                     e.preventDefault();
-                    editor.insertText(richText, { paste: true });
+                    editor.insertText(insertion, { paste: true });
                 }
                 return;
             }
@@ -172,7 +178,7 @@ export function useComposerPaste({
                     markFileMentionPasteSuppression();
                 }
                 insertTextAtSelection(
-                    pastedText,
+                    withLinkBoundary(pastedText),
                     getFileMentionInputSourceForInsertedText(pastedText),
                 );
                 readLinksOfPaste(pastedText);

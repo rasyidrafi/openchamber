@@ -1,13 +1,14 @@
 import React from 'react';
 import { isVSCodeRuntime } from '@/lib/desktop';
 import { buildSessionLink } from '@/lib/sessionLinks';
+import { onNextFrame } from '@/lib/timing/onNextFrame';
 import {
     SESSION_DROP_EVENT,
     SESSION_DROP_OVER_ATTRIBUTE,
     parseDroppedSession,
     type SessionDropRef,
 } from '@/lib/sessionDrop';
-import { appendInlineText } from '../components/chat/composer/text';
+import { appendInlineText, withSessionLinkTrailingSpace } from '../components/chat/composer/text';
 import type { ComposerText } from '../components/chat/composer/state/composerText';
 import type { ComposerEditorHandle } from '../components/chat/composer/editor/ComposerEditor';
 
@@ -48,8 +49,18 @@ export const useComposerSessionDrop = (
             const { start, end } = editor.getSelection();
             const before = current.slice(0, start);
             const after = current.slice(end);
-            const insert = `${before.length > 0 && !/\s$/.test(before) ? ' ' : ''}${link}${after.length > 0 && !/^\s/.test(after) ? ' ' : ''}`;
-            editor.replaceRange(start, end, insert, start + insert.length);
+            const insert = withSessionLinkTrailingSpace(`${before.length > 0 && !/\s$/.test(before) ? ' ' : ''}${link}${after.length > 0 && !/^\s/.test(after) ? ' ' : ''}`, after, []);
+            const caret = start + insert.length;
+            editor.replaceRange(start, end, insert, caret);
+            onNextFrame(() => {
+                if (editorRef.current !== editor || editor.isFocused()) return;
+                try {
+                    editor.focus({ preventScroll: true });
+                } catch {
+                    editor.focus();
+                }
+                editor.setSelection(caret, caret);
+            });
         };
         form.addEventListener(SESSION_DROP_EVENT, onSessionDrop);
         return () => {

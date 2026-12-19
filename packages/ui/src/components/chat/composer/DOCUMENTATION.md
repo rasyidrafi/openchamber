@@ -2051,15 +2051,19 @@ goes as its own context part (`sessionReferences.ts`, kinds `session` and
   sessions update all the time. Choosing one writes its link over the typed
   `@query`.
 - A pasted session or message link pastes as usual and draws as a chip once
-  read. One this server cannot resolve, or a message that cannot be read,
+  read. A link at the end of the paste gets a trailing space when nothing or
+  a word character follows, so the next letter cannot merge into the link.
+  One this server cannot resolve, or a message that cannot be read,
   gets a toast and stays a plain link. A message with no text of its own
   names its session instead.
 - A paste that is one `ses_…` id, apart from whitespace around it, lands as
   text and becomes the session's link once read, archived sessions included
   (`pastedSessionIds.ts`). The editor's changes carry its position through the
-  read, so later edits survive. An id that was edited, now runs into the text
-  around it, or names a session this server cannot read stays text, with no
-  toast. Any other bare id, typed or inside longer text, is text.
+  read, so later edits survive. A converted link at the end gets a trailing
+  space so the next letter cannot merge into it. An id that was edited, now
+  runs into the text around it, or names a session this server cannot read
+  stays text, with no toast. Any other bare id, typed or inside longer text, is
+  text.
 - Backspace right after a whole-session chip turns it into its bare id, caret
   at the end (`unlinkSessionChipBeforeCaret` in `composerLanguage.ts`), so the
   user sees the id and can edit it; the next Backspace deletes a character.
@@ -2068,7 +2072,10 @@ goes as its own context part (`sessionReferences.ts`, kinds `session` and
 - A session row dragged out of the sidebar onto the composer inserts the same
   link at the caret (`useComposerFileDrop` in `../input/`, on
   `lib/sessionDrop.ts`): the release dispatches it to the form, which focuses
-  the editor and inserts with inline boundaries, like the internal file drop.
+  the editor and inserts with inline boundaries, like the internal file drop,
+  then restores editor focus after the drop.
+  A link at the end gets a trailing space so the next letter cannot merge into
+  it.
   While the drag crosses the composer it shows the same drop overlay as an
   internal mention drag, and takes no drop while it shows no session or
   draft, or in VS Code, where session links stay inert.

@@ -134,6 +134,27 @@ describe('useComposerPaste large-text choice', () => {
         await act(async () => root.render(<Harness />));
     }
 
+    for (const [suffix, expected, prevented] of [
+        ['', ' ', true],
+        [' next', '', false],
+        ['next', ' ', true],
+    ] as const) {
+        test(`session link paste before ${JSON.stringify(suffix)} preserves its boundary`, async () => {
+            const link = 'openchamber://session/ses_abc';
+            value = suffix;
+            selection = { start: 0, end: 0 };
+            await render();
+            const transfer = new DataTransfer();
+            transfer.setData('text/plain', link);
+            const event = new ClipboardEvent('paste', { clipboardData: transfer, cancelable: true });
+            await act(async () => { await handlePaste?.(event); });
+            expect(event.defaultPrevented).toBe(prevented);
+            if (!event.defaultPrevented) editorRef.current?.insertText(link);
+            expect(value).toBe(`${link}${expected}${suffix}`);
+            expect(selection).toEqual({ start: link.length + expected.length, end: link.length + expected.length });
+        });
+    }
+
     test('accepted inline choice preserves caret after paste and type-through insertion', async () => {
         await render();
         await raisePaste();
