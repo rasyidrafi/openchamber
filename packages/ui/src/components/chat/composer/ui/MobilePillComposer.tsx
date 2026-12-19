@@ -187,7 +187,7 @@ export function MobilePillComposer(props: MobilePillComposerProps) {
                         aria-label={sendLabel}
                     >
                         <span className="oc-action-disc size-7" data-idle={offline ? '' : undefined}>
-                            <Icon name={!offline && canQueueFollowUp && queuesFollowUp ? 'time' : 'arrow-up'} className={cn(sendIconSizeClass)} />
+                            <Icon name={!offline && canQueueFollowUp && queuesFollowUp ? 'play-list-add' : 'arrow-up'} className={cn(sendIconSizeClass)} />
                         </span>
                     </button>
                 ) : null}

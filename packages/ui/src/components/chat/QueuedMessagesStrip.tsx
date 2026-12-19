@@ -266,7 +266,7 @@ export const QueuedMessagesStrip = memo(({ target, composerAgentName, onEditMess
                     composerAgentName={composerAgentName}
                     onEdit={writable ? handleEdit : undefined}
                     onSend={writable ? handleSend : undefined}
-                    lead={<Icon name="time" className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />}
+                    lead={<Icon name="play-list-add" className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />}
                 />
             </div>
         );
@@ -287,7 +287,7 @@ export const QueuedMessagesStrip = memo(({ target, composerAgentName, onEditMess
                             aria-controls={expanded ? listId : undefined}
                             className="min-w-0 flex-1 shrink justify-start gap-2 px-0 text-sm font-normal normal-case text-muted-foreground hover:!bg-transparent hover:text-foreground has-[>svg]:px-0"
                         >
-                            <Icon name="time" className="size-3.5 shrink-0" aria-hidden="true" />
+                            <Icon name="play-list-add" className="size-3.5 shrink-0" aria-hidden="true" />
                             <span className="min-w-0 flex-1 truncate text-start">
                                 {t('chat.queuedMessage.title')} {queuedMessages.length}
                             </span>

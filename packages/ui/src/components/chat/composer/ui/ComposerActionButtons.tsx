@@ -111,7 +111,7 @@ export const ComposerActionButtons = React.memo(function ComposerActionButtons(p
             aria-label={sendText}
         >
             <span className={discClass} data-idle={sendEnabled ? undefined : ''}>
-                <Icon name={!offline && queuesNow ? 'time' : 'arrow-up'} className={cn(sendIconSizeClass)} />
+                <Icon name={!offline && queuesNow ? 'play-list-add' : 'arrow-up'} className={cn(sendIconSizeClass)} />
             </span>
         </button>
     );
