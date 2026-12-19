@@ -5,6 +5,7 @@ import {
   buildProviderModelOverrides,
   createAddedModelRow,
   hasModelOverride,
+  modelDetailAction,
   providerModelOverrideRows,
 } from './provider-model-overrides';
 
@@ -30,6 +31,17 @@ const storedWith = (models: StoredProviderSource['models']): StoredProviderSourc
 });
 
 describe('provider model overrides', () => {
+  test('a saved custom model remains removable after it appears in the live list', () => {
+    const stored = storedWith({ 'gpt-test': { name: 'My model' } });
+    const [row] = providerModelOverrideRows({ id: 'openai', models: [liveModel()] }, stored);
+    expect(modelDetailAction(row, stored, undefined, false)).toBeNull();
+    expect(modelDetailAction(row, null, false, false)).toBeNull();
+    expect(modelDetailAction(row, stored, false, false)).toBe('remove');
+    expect(modelDetailAction(row, stored, true, false)).toBe('reset');
+    expect(modelDetailAction(row, stored, true, true)).toBeNull();
+    expect(buildProviderModelOverrides([], stored)).toEqual({ models: {}, removedModels: ['gpt-test'] });
+  });
+
   test('reset requires a saved override, not just an ID or the default chat type', () => {
     expect(hasModelOverride({ modelID: 'm' })).toBe(false);
     expect(hasModelOverride({ modelID: 'm', type: 'chat', limit: {}, capabilities: {} })).toBe(false);

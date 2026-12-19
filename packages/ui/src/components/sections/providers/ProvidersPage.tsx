@@ -8,7 +8,6 @@ import { useSettingsDirectory } from '@/hooks/useSettingsDirectory';
 import { useUIStore } from '@/stores/useUIStore';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui';
-import { Icon } from "@/components/icon/Icon";
 import { cn } from '@/lib/utils';
 import { useI18n } from '@/lib/i18n';
 import { captureRuntimeInstance, getRuntimeKey, subscribeRuntimeEndpointChanged } from '@/lib/runtime-switch';
@@ -60,7 +59,7 @@ import { providerLogoUploadSupported } from '@/lib/customProviderLogos';
 import { persistCustomProvider } from './custom-provider-persistence';
 import { ProviderModelsEditPage } from './ProviderModelsEditPage';
 import { useProviderEdit } from './useProviderEdit';
-import { ProviderModelFilters } from './ProviderModelFilters';
+import { ModelVisibilityButton, ProviderModelFilters } from './ProviderModelFilters';
 import { ProviderModelSummary } from './CustomProviderModelRow';
 
 import { ProviderAuthMethodCards } from './ProviderAuthMethodCards';
@@ -574,6 +573,15 @@ export const ProvidersPage: React.FC = () => {
   const modelQuery = modelFilter.providerId === selectedProvider.id ? modelFilter.query : '';
   const modelScope = modelFilter.providerId === selectedProvider.id ? modelFilter.visibility : 'all';
   const filteredModels = orderProviderModels(providerModels, modelQuery, hiddenModelIds, modelScope);
+  const visibilityAction = (modelId: string) => {
+    if (!hiddenModelIds) return null;
+    const isHidden = hiddenModelIds.has(modelId);
+    return (
+      <ModelVisibilityButton hidden={isHidden} disabled={visibility.saving}
+        onClick={() => void visibility.set(selectedProvider.id, [modelId], isHidden ? 'show' : 'hide')}
+      />
+    );
+  };
   const canEditProvider = !enterpriseLocked && (!remote || canDisableProviders(disabledProviders));
   const modelEditAction = editKind === 'models' && canEditProvider ? (
     <Button variant="outline" size="xs" className="!font-normal" onClick={openEdit}>
@@ -587,7 +595,8 @@ export const ProvidersPage: React.FC = () => {
         provider={selectedProvider}
         stored={storedProviderConfigs[selectedProvider.id] ?? null}
         hiddenModelIds={hiddenModelIds}
-        canResetModel={(id) => !isVSCodeRuntime() && modelsMetadata.has(`${selectedProvider.id.toLowerCase()}/${id}`)}
+        visibilityAction={visibilityAction}
+        catalogModel={(id) => isVSCodeRuntime() || !modelsMetadata.size ? undefined : modelsMetadata.get(`${selectedProvider.id.toLowerCase()}/${id}`) ?? null}
         titleLeading={providerTitleLeading}
         description={providerDescription}
         directory={settingsDirectory}
@@ -798,18 +807,7 @@ export const ProvidersPage: React.FC = () => {
                       <ProviderModelSummary id={modelId} name={model.name ?? ''}
                         contextWindow={String(model.limit?.context ?? '')} maxOutputTokens={String(model.limit?.output ?? '')}
                         inputCapabilities={model.capabilities.input} tools={model.capabilities.tools} />
-                        {canHideModels ? (
-                        <button
-                          type="button"
-                          onClick={() => void visibility.set(selectedProvider.id, [modelId], isHidden ? 'show' : 'hide')}
-                          disabled={visibility.saving}
-                          className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-[var(--interactive-hover)]/50"
-                          title={isHidden ? t('settings.providers.page.models.actions.showModelInSelectors') : t('settings.providers.page.models.actions.hideModelFromSelectors')}
-                          aria-label={isHidden ? t('settings.providers.page.models.actions.showModel') : t('settings.providers.page.models.actions.hideModel')}
-                        >
-                          {isHidden ? <Icon name="eye-off" className="h-3.5 w-3.5" /> : <Icon name="eye" className="h-3.5 w-3.5" />}
-                        </button>
-                        ) : null}
+                        {visibilityAction(modelId)}
                       </div>
                     </div>
                   );

@@ -32,6 +32,8 @@ type Props = {
   idReadOnly?: boolean;
   catalogValues?: Partial<Record<ModelTextField, string>>;
   endAction?: React.ReactNode;
+  detailAction?: React.ReactNode;
+  resetting?: boolean;
   hiddenInPicker?: boolean;
 };
 
@@ -86,6 +88,8 @@ export const CustomProviderModelRow: React.FC<Props> = ({
   idReadOnly = false,
   catalogValues,
   endAction,
+  detailAction,
+  resetting,
   hiddenInPicker,
 }) => {
   const { t } = useI18n();
@@ -138,7 +142,7 @@ export const CustomProviderModelRow: React.FC<Props> = ({
       </div>
 
       {expanded ? (
-        <div id={editorId} className="space-y-3 pb-4 ps-7 pe-1 pt-1">
+        <fieldset id={editorId} disabled={resetting} className="min-w-0 space-y-3 pb-4 ps-7 pe-1 pt-1">
           <div className="grid grid-cols-1 gap-2 @xl:grid-cols-2">
             <div>
               <label className={SETTINGS_FIELD_LABEL_CLASS}>{t('settings.providers.page.custom.models.idLabel')}</label>
@@ -270,6 +274,7 @@ export const CustomProviderModelRow: React.FC<Props> = ({
             ariaLabel={t('settings.providers.page.custom.models.tools')}
           />
 
+          {detailAction}
           {model.metadataSource === 'models.dev' || model.metadataSource === 'provider-api' ? (
             <p className={SETTINGS_HELPER_CLASS}>
               {model.metadataSource === 'models.dev'
@@ -277,7 +282,7 @@ export const CustomProviderModelRow: React.FC<Props> = ({
                 : t('settings.providers.page.custom.discovery.source.provider-api')}
             </p>
           ) : null}
-        </div>
+        </fieldset>
       ) : null}
     </div>
   );

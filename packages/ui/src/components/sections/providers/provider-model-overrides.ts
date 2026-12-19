@@ -117,6 +117,20 @@ export const hasModelOverride = (entry: StoredModelEntry | undefined): boolean =
   || (entry.cost && Object.keys(entry.cost).length)
 ));
 
+export const modelDetailAction = (
+  row: ProviderModelOverrideRow,
+  stored: StoredProviderSource | null,
+  inCatalog: boolean | undefined,
+  resetting: boolean,
+) => {
+  if (resetting) return null;
+  if (row.origin === 'added') return 'remove';
+  const entry = row.storedModelID && stored?.models?.[row.storedModelID];
+  if (!entry || inCatalog === undefined) return null;
+  if (!inCatalog) return 'remove';
+  return hasModelOverride(entry) ? 'reset' : null;
+};
+
 const sameCapabilities = (
   row: ProviderModelOverrideRow,
   stored: StoredModelEntry['capabilities'],

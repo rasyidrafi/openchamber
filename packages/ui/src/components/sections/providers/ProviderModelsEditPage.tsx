@@ -9,11 +9,10 @@ import type { ProviderModelOverrides } from './provider-model-overrides';
 import type { ProviderWithModelList } from '@/stores/config/types';
 import type { StoredProviderSource } from './stored-provider-entry';
 
-type Props = {
+type Props = Pick<React.ComponentProps<typeof ProviderModelOverridesForm>, 'catalogModel' | 'visibilityAction'> & {
   provider: ProviderWithModelList;
   stored: StoredProviderSource | null;
   hiddenModelIds: ReadonlySet<string> | null;
-  canResetModel: (modelId: string) => boolean;
   titleLeading: React.ReactNode;
   description: React.ReactNode;
   directory: string | null;
@@ -26,7 +25,8 @@ export const ProviderModelsEditPage: React.FC<Props> = ({
   provider,
   stored,
   hiddenModelIds,
-  canResetModel,
+  catalogModel,
+  visibilityAction,
   titleLeading,
   description,
   directory,
@@ -44,7 +44,8 @@ export const ProviderModelsEditPage: React.FC<Props> = ({
       provider={provider}
       stored={stored}
       hiddenModelIds={hiddenModelIds}
-      canResetModel={canResetModel}
+      catalogModel={catalogModel}
+      visibilityAction={visibilityAction}
       onCancel={onClose}
       onSubmit={async (overrides: ProviderModelOverrides) => {
         const current = captureRuntimeInstance();

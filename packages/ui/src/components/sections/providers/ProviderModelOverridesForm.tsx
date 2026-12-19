@@ -4,7 +4,6 @@ import {
   SETTINGS_FIELDS_STACK_CLASS,
   SETTINGS_HELPER_CLASS,
   SETTINGS_CONTROL_CLUSTER_CLASS,
-  SETTINGS_ICON_BUTTON_CLASS,
 } from '@/components/sections/shared/SettingsSection';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/icon/Icon';
@@ -13,13 +12,16 @@ import { CustomProviderModelRow, type ModelCapabilityList, type ModelTextField }
 import {
   buildProviderModelOverrides,
   createAddedModelRow,
-  hasModelOverride,
+  modelDetailAction,
   providerModelOverrideErrors,
   providerModelOverrideRows,
   type ProviderModelOverrideRow,
   type ProviderModelOverrides,
 } from './provider-model-overrides';
 import type { Model } from '@/lib/opencode/model';
+import type { ModelMetadata } from '@/types';
+import { editableCapabilities } from './model-capabilities';
+import { NO_PRICES } from './model-numbers';
 import type { StoredProviderSource } from './stored-provider-entry';
 import { orderProviderModels, type ModelVisibilityFilter } from './providerAuth';
 import { ProviderModelFilters } from './ProviderModelFilters';
@@ -28,7 +30,8 @@ type Props = {
   provider: { id: string; name: string; models: readonly Model[] };
   stored: StoredProviderSource | null;
   hiddenModelIds: ReadonlySet<string> | null;
-  canResetModel: (modelId: string) => boolean;
+  catalogModel: (modelId: string) => ModelMetadata | null | undefined;
+  visibilityAction: (modelId: string) => React.ReactNode;
   onCancel: () => void;
   onSubmit: (overrides: ProviderModelOverrides) => void | Promise<void>;
 };
@@ -37,7 +40,8 @@ export const ProviderModelOverridesForm: React.FC<Props> = ({
   provider,
   stored,
   hiddenModelIds,
-  canResetModel,
+  catalogModel,
+  visibilityAction,
   onCancel,
   onSubmit,
 }) => {
@@ -75,13 +79,6 @@ export const ProviderModelOverridesForm: React.FC<Props> = ({
   };
 
   const toggleRow = (row: string) => setExpandedRows((previous) => {
-    const next = new Set(previous);
-    if (next.has(row)) next.delete(row);
-    else next.add(row);
-    return next;
-  });
-
-  const toggleReset = (row: string) => setResetRows((previous) => {
     const next = new Set(previous);
     if (next.has(row)) next.delete(row);
     else next.add(row);
@@ -153,34 +150,48 @@ export const ProviderModelOverridesForm: React.FC<Props> = ({
           {visibleRows.length === 0 ? <p className={SETTINGS_HELPER_CLASS}>{t('settings.providers.page.models.noModelsMatchFilter')}</p> : null}
           {visibleRows.map(({ row, index }) => {
             const resetting = resetRows.has(row.row);
-            const canReset = row.origin === 'catalog' && hasModelOverride(stored?.models?.[row.id]) && canResetModel(row.id);
-            const resetLabel = t(resetting ? 'settings.providers.page.models.overrides.undoReset' : 'settings.providers.page.models.overrides.reset');
+            const defaults = catalogModel(row.id);
+            const action = modelDetailAction(row, stored, defaults === undefined ? undefined : Boolean(defaults), resetting);
+            const preview = resetting && defaults ? defaults : undefined;
             return (
             <CustomProviderModelRow
               key={row.row}
-              model={row}
+              model={preview ? {
+                ...row, ...NO_PRICES, ...editableCapabilities(preview.modalities),
+                name: '', contextWindow: '', maxOutputTokens: '', variants: '',
+                tools: preview.tool_call ?? true, type: preview.modalities?.output?.includes('image') ? 'image' : 'chat',
+              } : row}
+              resetting={resetting}
               hiddenInPicker={hiddenModelIds?.has(row.id)}
-              errors={errors[index]}
-              expanded={!resetting && expandedRows.has(row.row)}
-              onToggle={resetting ? undefined : () => toggleRow(row.row)}
+              errors={resetting ? undefined : errors[index]}
+              expanded={expandedRows.has(row.row)}
+              onToggle={() => toggleRow(row.row)}
               onChange={(key, value) => setModel(index, key, value)}
               onToggleCapability={(target, capability) => toggleCapability(index, target, capability)}
               onToolsChange={(tools) => updateRow(index, { tools, capabilitiesKnown: { ...row.capabilitiesKnown, tools: true }, metadataSource: 'manual' })}
               onImageGenerationChange={(imageGeneration) => updateRow(index, { type: imageGeneration ? 'image' : 'chat' })}
               idReadOnly={row.origin === 'catalog'}
-              catalogValues={row.origin === 'catalog' ? catalogValues.get(row.id) : undefined}
-              endAction={canReset || resetting ? (
-                <Button type="button" variant="ghost" size="icon" className={SETTINGS_ICON_BUTTON_CLASS}
-                  disabled={busy} aria-pressed={resetting} aria-label={resetLabel} title={resetLabel}
-                  onClick={() => toggleReset(row.row)}
+              catalogValues={preview ? {
+                name: preview.name,
+                contextWindow: preview.limit?.context?.toString(), maxOutputTokens: preview.limit?.output?.toString(),
+                inputPrice: preview.cost?.input?.toString(), outputPrice: preview.cost?.output?.toString(),
+                cacheReadPrice: preview.cost?.cache_read?.toString(), cacheWritePrice: preview.cost?.cache_write?.toString(),
+              } : catalogValues.get(row.id)}
+              endAction={row.origin === 'catalog' ? visibilityAction(row.id) : null}
+              detailAction={action === 'reset' ? (
+                <Button variant="outline" size="xs" className="!font-normal" disabled={busy}
+                  onClick={() => setResetRows((previous) => new Set(previous).add(row.row))}
                 >
-                  <Icon name={resetting ? 'arrow-go-back' : 'restart'} className="size-4" />
+                  {t('settings.providers.page.models.overrides.reset')}
+                </Button>
+              ) : action === 'remove' ? (
+                <Button variant="destructive" size="xs" className="!font-normal" disabled={busy} onClick={() => {
+                  setRows((previous) => previous.filter((_, rowIndex) => rowIndex !== index));
+                  setErrors((previous) => previous.filter((_, rowIndex) => rowIndex !== index));
+                }}>
+                  {t('settings.providers.page.custom.models.remove')}
                 </Button>
               ) : null}
-              onRemove={row.origin === 'added' ? () => {
-                setRows((previous) => previous.filter((_, rowIndex) => rowIndex !== index));
-                setErrors((previous) => previous.filter((_, rowIndex) => rowIndex !== index));
-              } : undefined}
             />
             );
           })}
