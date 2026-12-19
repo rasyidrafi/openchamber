@@ -1,5 +1,4 @@
 import { useLocalProviderLogoPlan } from './useLocalProviderLogoPlan';
-import { rankByQuery } from '@/lib/search/fuzzySearch';
 import React from 'react';
 import { SettingsPageLayout } from '@/components/sections/shared/SettingsPageLayout';
 import { SettingsSection } from '@/components/sections/shared/SettingsSection';
@@ -39,7 +38,7 @@ import {
   borrowsAccountsOnLimit,
   getKeyIntegrationId,
   getSignInIntegrationId,
-  getUnusedAccountIds, serverMovesStrandedKeys,
+  getUnusedAccountIds, orderProviderModels, serverMovesStrandedKeys,
   getAccountSwitching,
   readProviderApiKeySetting,
   type CredentialConnection,
@@ -64,6 +63,8 @@ import { providerCreationAttempt } from './provider-creation-attempt';
 import { useMachineProviderLogo } from '@/hooks/useMachineProviderLogo';
 import { providerLogoUploadSupported } from '@/lib/customProviderLogos';
 import { persistCustomProvider } from './custom-provider-persistence';
+import { ProviderModelsEditPage } from './ProviderModelsEditPage';
+import { useProviderEdit } from './useProviderEdit';
 
 import { ProviderAuthMethodCards } from './ProviderAuthMethodCards';
 import { ProviderAuthMethodsLoading } from './ProviderAuthMethodsLoading';
@@ -72,11 +73,8 @@ import {
   CUSTOM_PROVIDER_ID,
   isConfigDefinedCustomProvider,
   isCustomOpenAICompatibleProvider,
-  providerToEditFormState,
   resolveProviderConfigScope,
-  type CustomProviderFormState,
   type CustomProviderPersistPlan,
-  type ProviderConfigScope,
   type StoredProviderSource,
 } from './custom-provider-form';
 import { connectProviderKey, removeProviderCredentials } from './provider-key-writes';
@@ -183,19 +181,8 @@ export const ProvidersPage: React.FC = () => {
   const enterpriseLocked = hubLocked || Boolean(machineLock);
   const toggleLockReason = remote && enterpriseLocked ? t('settings.providers.enterpriseMode')
     : disabledProviders.status !== 'ready' ? t('common.unavailable') : undefined;
-  const [editingCustomProviderId, setEditingCustomProviderId] = React.useState<string | null>(null);
-  const [editingCustomFormInitial, setEditingCustomFormInitial] = React.useState<CustomProviderFormState | null>(null);
-  const [editingCustomScope, setEditingCustomScope] = React.useState<ProviderConfigScope | null>(null);
-  const [customAuthFailureHint, setCustomAuthFailureHint] = React.useState<string | null>(null);
-  const [lastCustomPersistId, setLastCustomPersistId] = React.useState<string | null>(null);
   const isAddMode = selectedProviderId === ADD_PROVIDER_ID;
   const isCustomCreateMode = isAddMode && candidateProviderId === CUSTOM_PROVIDER_ID;
-  const isCustomEditMode = Boolean(
-    editingCustomProviderId
-    && selectedProviderId
-    && editingCustomProviderId === selectedProviderId
-    && !isAddMode,
-  );
 
   const connectedProviderIds = React.useMemo(
     () => new Set(providers.map((provider) => provider.id)),
@@ -225,23 +212,6 @@ export const ProvidersPage: React.FC = () => {
       setCandidateProviderId('');
     }
   }, [selectedProviderId, candidateProviderId, unconnectedProviders]);
-
-  React.useEffect(() => {
-    if (selectedProviderId === ADD_PROVIDER_ID) {
-      setEditingCustomProviderId(null);
-      setEditingCustomFormInitial(null);
-      setEditingCustomScope(null);
-      setCustomAuthFailureHint(null);
-      return;
-    }
-
-    if (editingCustomProviderId && editingCustomProviderId !== selectedProviderId) {
-      setEditingCustomProviderId(null);
-      setEditingCustomFormInitial(null);
-      setEditingCustomScope(null);
-      setCustomAuthFailureHint(null);
-    }
-  }, [selectedProviderId, editingCustomProviderId]);
 
   React.useEffect(() => {
     if (!selectedProviderId || selectedProviderId === ADD_PROVIDER_ID || selectedProviderId === CLASSIFICATION_PAGE_ID) {
@@ -287,6 +257,38 @@ export const ProvidersPage: React.FC = () => {
   const selectedProvider = providers.find((provider) => provider.id === selectedProviderId);
   const machineLogo = useMachineProviderLogo(selectedProvider?.id ?? '', remote ? settingsDirectory : null, runtimeKey);
   const selectedSources = selectedProviderId ? providerSources[selectedProviderId] : undefined;
+  const {
+    editingCustomProviderId,
+    editingCustomFormInitial,
+    editingCustomScope,
+    customAuthFailureHint,
+    lastCustomPersistId,
+    setCustomAuthFailureHint,
+    setLastCustomPersistId,
+    editingModelsProviderId,
+    setEditingModelsProviderId,
+    canEditModels,
+    editKind,
+    openEdit,
+    closeCustomEdit,
+    clearForSelection,
+    isCustomEditMode,
+    isModelOverridesEditMode,
+  } = useProviderEdit({
+    providers,
+    settingsOnlyProviders,
+    selectedProviderId,
+    storedByProvider: storedProviderConfigs,
+    sourcesByProvider: providerSources,
+    enterpriseLocked,
+    remoteBlocked: remote && !canDisableProviders(disabledProviders),
+    customProviderIcons,
+    sourcesLoaded: Boolean(selectedSources) && sourcesFailedFor !== selectedProviderId,
+  });
+
+  React.useEffect(() => {
+    clearForSelection(selectedProviderId, isAddMode);
+  }, [selectedProviderId, isAddMode, editingCustomProviderId, editingModelsProviderId, clearForSelection]);
 
   const { logoBusyId, applyLogoPlan } = useLocalProviderLogoPlan();
 
@@ -308,11 +310,7 @@ export const ProvidersPage: React.FC = () => {
         onSaved: (finishAttempt) => {
           toast.success(t('settings.providers.page.toast.customProviderSaved', { provider: plan.name }));
           setCandidateProviderId('');
-          setEditingCustomProviderId(null);
-          setEditingCustomFormInitial(null);
-          setEditingCustomScope(null);
-          setCustomAuthFailureHint(null);
-          setLastCustomPersistId(null);
+          closeCustomEdit();
           finishAttempt();
           markAuthWriteSucceeded(plan.providerID);
         },
@@ -356,11 +354,7 @@ export const ProvidersPage: React.FC = () => {
       return;
     }
     await handleDisconnectProvider(providerId);
-    setEditingCustomProviderId(null);
-    setEditingCustomFormInitial(null);
-    setEditingCustomScope(null);
-    setCustomAuthFailureHint(null);
-    setLastCustomPersistId(null);
+    closeCustomEdit();
     setCandidateProviderId('');
   };
 
@@ -589,10 +583,27 @@ export const ProvidersPage: React.FC = () => {
     <span className="typography-micro text-muted-foreground font-normal">({providerModels.length})</span>
   );
 
-  const filteredModels = rankByQuery(providerModels, modelQuery, (model) => [
-    typeof model?.name === 'string' ? model.name : '',
-    typeof model?.id === 'string' ? model.id : '',
-  ]);
+  const filteredModels = orderProviderModels(providerModels, modelQuery, canHideModels
+    ? new Set(visibility.hiddenModels.filter((item) => item.providerID === selectedProvider.id).map((item) => item.modelID))
+    : null);
+
+  if (isModelOverridesEditMode && canEditModels && sourcesLoaded && sourcesFailedFor !== selectedProvider.id) {
+    return (
+      <ProviderModelsEditPage
+        provider={selectedProvider}
+        stored={storedProviderConfigs[selectedProvider.id] ?? null}
+        titleLeading={providerTitleLeading}
+        description={providerDescription}
+        directory={settingsDirectory}
+        sources={selectedSources}
+        onClose={() => setEditingModelsProviderId(null)}
+        onSaved={() => {
+          refreshProviderSources();
+          void loadProviders({ directory: settingsDirectory, source: 'settings:providers', fresh: true });
+        }}
+      />
+    );
+  }
 
   if (isCustomEditMode && isEditableCustomProvider && editingCustomFormInitial) {
     return (
@@ -611,13 +622,7 @@ export const ProvidersPage: React.FC = () => {
           allowExistingAuth={hasCredentials || !sourcesLoaded}
           busy={authBusyKey?.startsWith('custom:') ?? false}
           authFailureHint={customAuthFailureHint}
-          onCancel={() => {
-            setEditingCustomProviderId(null);
-            setEditingCustomFormInitial(null);
-            setEditingCustomScope(null);
-            setCustomAuthFailureHint(null);
-            setLastCustomPersistId(null);
-          }}
+          onCancel={closeCustomEdit}
           onDisconnect={() => void handleDisconnectCustomProvider(selectedProvider.id)}
           onSubmit={handleSaveCustomProvider}
         />
@@ -641,16 +646,7 @@ export const ProvidersPage: React.FC = () => {
             providerName={selectedProvider.name || selectedProvider.id}
             removableFrom={selectedSources && configSources.length > 0 && !enterpriseLocked && (!remote || canDisableProviders(disabledProviders)) ? selectedSources : null}
             directory={settingsDirectory}
-            onEdit={isEditableCustomProvider && !enterpriseLocked && (!remote || canDisableProviders(disabledProviders)) ? () => {
-              setCustomAuthFailureHint(null);
-              setEditingCustomFormInitial(providerToEditFormState(
-                selectedProvider,
-                storedProviderConfigs[selectedProvider.id] ?? null,
-                customProviderIcons[selectedProvider.id],
-              ));
-              setEditingCustomScope(resolveProviderConfigScope(selectedSources));
-              setEditingCustomProviderId(selectedProvider.id);
-            } : null}
+            onEdit={editKind && !enterpriseLocked && (!remote || canDisableProviders(disabledProviders)) ? openEdit : null}
             onDisable={canDisableProviders(disabledProviders) ? () => void handleProviderDisabled(selectedProvider.id, true) : null}
             toggleLockReason={toggleLockReason}
             onRemoveSettled={handleRemoveSettled}

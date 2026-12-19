@@ -29,16 +29,16 @@ import { isModelModality, toModelModalities } from './model-modalities.js';
 
 export interface CustomProviderConfig {
   discovery?: ProviderEntity['discovery'] | null;
-  package: string;
-  name: string;
-  canonical?: string | null;
-  settings: { baseURL: string; tls?: ClientCertificate | null };
+  package?: string | undefined;
+  name?: string | undefined;
+  canonical?: string | null | undefined;
+  settings?: { baseURL?: string | undefined; tls?: ClientCertificate | null | undefined } | undefined;
   headers?: Record<string, string>;
   models: Record<string, CustomProviderModel>;
   env?: string[];
 }
 
-export type CustomProviderModel = Omit<ProviderModelEntity, 'cost'> & { modelID: string; name: string; cost?: ModelPrice | null };
+export type CustomProviderModel = Omit<ProviderModelEntity, 'cost'> & { modelID: string; name?: string; cost?: ModelPrice | null };
 export type CustomProviderValidation =
   | { ok: false; error: string }
   | { ok: true; value: { providerId: string; config: CustomProviderConfig } };
@@ -54,6 +54,8 @@ interface ProviderValidationOptions {
   keepsStoredHeaders?: boolean;
   layers?: ProviderConfigLayers<object>;
   storedPackage?: string | undefined;
+  modelOverrides?: boolean;
+  removedModels?: string[];
 }
 
 const MODEL_TYPE_SCHEMA = z.string().trim().min(1);
@@ -145,37 +147,51 @@ function validateCustomProviderConfig<Config>(providerId: string, config: Config
     return { ok: false, error: 'Provider config must be an object' };
   }
 
+  const modelOverrides = options.modelOverrides === true;
   const name = isString(config.name) ? config.name.trim() : '';
-  if (!name) {
+  if (!name && !modelOverrides) {
     return { ok: false, error: 'Provider name is required' };
   }
 
-  const packageName = toProviderPackage(config.package ?? config.npm) || OPENAI_COMPATIBLE_PACKAGE;
-  if (!CUSTOM_PROVIDER_PACKAGES.has(packageName) && !isKeptStoredPackage(packageName, options.storedPackage)) {
-    return { ok: false, error: 'Custom providers must use @ai-sdk/openai-compatible, @ai-sdk/openai, @ai-sdk/anthropic, or a supported built-in OpenCode adapter' };
+  let packageName: string | undefined;
+  if (!modelOverrides) {
+    packageName = toProviderPackage(config.package ?? config.npm) || OPENAI_COMPATIBLE_PACKAGE;
+    if (!CUSTOM_PROVIDER_PACKAGES.has(packageName) && !isKeptStoredPackage(packageName, options.storedPackage)) {
+      return { ok: false, error: 'Custom providers must use @ai-sdk/openai-compatible, @ai-sdk/openai, @ai-sdk/anthropic, or a supported built-in OpenCode adapter' };
+    }
+  } else if (config.package !== undefined || config.npm !== undefined) {
+    packageName = toProviderPackage(config.package ?? config.npm);
+    if (!packageName) {
+      return { ok: false, error: 'Provider package must be a string' };
+    }
   }
 
-  const settingsBlock = isRecord(config.settings)
+  const rawSettingsBlock = isRecord(config.settings)
     ? config.settings
     : (isRecord(config.options) ? config.options : null);
+  const settingsBlock = rawSettingsBlock ?? (modelOverrides ? {} : null);
   if (!settingsBlock) {
     return { ok: false, error: 'Provider settings are required' };
   }
 
   const baseURL = isString(settingsBlock.baseURL) ? settingsBlock.baseURL.trim() : '';
-  if (!baseURL) {
-    return { ok: false, error: 'Base URL is required' };
-  }
-  if (!BASE_URL_PATTERN.test(baseURL)) {
+  if (!modelOverrides) {
+    if (!baseURL) {
+      return { ok: false, error: 'Base URL is required' };
+    }
+    if (!BASE_URL_PATTERN.test(baseURL)) {
+      return { ok: false, error: 'Base URL must start with http:// or https://' };
+    }
+  } else if (baseURL && !BASE_URL_PATTERN.test(baseURL)) {
     return { ok: false, error: 'Base URL must start with http:// or https://' };
   }
 
-  const discovery = providerDiscoverySchema.nullish().safeParse(config.discovery);
+  const discovery = modelOverrides ? { success: true, data: undefined } as const : providerDiscoverySchema.nullish().safeParse(config.discovery);
   if (!discovery.success || (discovery.data && ['bifrost', 'kong', 'litellm', 'portkey'].includes(providerId))) {
     return { ok: false, error: 'Invalid model discovery settings for this provider' };
   }
   const models = isRecord(config.models) ? config.models : null;
-  if (!models || (!discovery.data && Object.keys(models).length === 0)) {
+  if (!models || (!modelOverrides && !discovery.data && Object.keys(models).length === 0)) {
     return { ok: false, error: 'At least one model is required' };
   }
 
@@ -189,7 +205,7 @@ function validateCustomProviderConfig<Config>(providerId: string, config: Config
       return { ok: false, error: `Model "${trimmedId}" must be an object` };
     }
     const modelName = isString(modelValue.name) ? modelValue.name.trim() : '';
-    if (!modelName) {
+    if (!modelName && !modelOverrides) {
       return { ok: false, error: `Model "${trimmedId}" requires a name` };
     }
     const normalizedModel: CustomProviderModel = { modelID: isString(modelValue.modelID) && modelValue.modelID.trim() || trimmedId, name: modelName };
@@ -208,7 +224,7 @@ function validateCustomProviderConfig<Config>(providerId: string, config: Config
       const limit: Record<string, number> = {};
       if (context !== undefined) limit.context = context;
       if (output !== undefined) limit.output = output;
-      if (Object.keys(limit).length > 0) normalizedModel.limit = limit;
+      if (Object.keys(limit).length > 0 || modelOverrides) normalizedModel.limit = limit;
     }
     if (isRecord(modelValue.capabilities)) {
       const input = modelValue.capabilities.input;
@@ -244,11 +260,15 @@ function validateCustomProviderConfig<Config>(providerId: string, config: Config
     }
   }
 
-  const tls = validateClientCertificate(settingsBlock.tls);
+  const tls = modelOverrides && settingsBlock.tls === undefined
+    ? { ok: true, value: undefined } as const
+    : validateClientCertificate(settingsBlock.tls);
   if (!tls.ok) return tls;
 
   let canonical: string | null | undefined;
-  if (config.canonical === undefined || config.canonical === null) {
+  if (modelOverrides && config.canonical === undefined) {
+    canonical = undefined;
+  } else if (config.canonical === undefined || config.canonical === null) {
     canonical = config.canonical;
   } else {
     canonical = CANONICAL_PROVIDER_SCHEMA.safeParse(config.canonical).data;
@@ -257,13 +277,15 @@ function validateCustomProviderConfig<Config>(providerId: string, config: Config
     if (connectionError) return { ok: false, error: connectionError };
   }
 
-  const normalized: CustomProviderConfig = {
-    package: packageName,
-    name,
-    settings: { baseURL },
-    models: normalizedModels,
-  };
-  if (tls.value !== undefined) normalized.settings.tls = tls.value;
+  const normalized: CustomProviderConfig = modelOverrides
+    ? { models: normalizedModels }
+    : {
+        package: packageName,
+        name,
+        settings: { baseURL },
+        models: normalizedModels,
+      };
+  if (!modelOverrides && tls.value !== undefined && normalized.settings) normalized.settings.tls = tls.value;
   if (discovery.data !== undefined) normalized.discovery = discovery.data;
   if (canonical !== undefined) normalized.canonical = canonical;
 
@@ -278,14 +300,14 @@ function validateCustomProviderConfig<Config>(providerId: string, config: Config
   }
 
   const hasStoredAuth = Boolean(options.hasStoredAuth);
-  if (env.length === 0 && !hasStoredAuth) {
+  if (!modelOverrides && env.length === 0 && !hasStoredAuth) {
     return {
       ok: false,
       error: 'API key or {env:VAR} credentials are required',
     };
   }
 
-  const headerSource = isRecord(config.headers) ? config.headers : settingsBlock.headers;
+  const headerSource = modelOverrides ? null : (isRecord(config.headers) ? config.headers : settingsBlock.headers);
   if (isRecord(headerSource)) {
     const headers: Record<string, string> = {};
     for (const [headerKey, headerValue] of Object.entries(headerSource)) {
@@ -332,6 +354,51 @@ function assertStoredOrKnownModalities(
       throw Object.assign(new Error(`Model "${modelId}" ${target} capabilities are invalid`), { statusCode: 400 });
     }
   }
+}
+
+function mergeModelOverridesConfig(stored: Pick<SectionLookup, 'value' | 'legacy'>, normalizedConfig: CustomProviderConfig, removedModels: string[] = []): ProviderEntity {
+  const existing = toProviderEntity(stored.value);
+  const existingModels: NonNullable<ProviderEntity['models']> = isRecord(existing.models) ? existing.models : {};
+  const normalizedModels = isRecord(normalizedConfig.models) ? normalizedConfig.models : {};
+  const mergedModels: ProviderEntity['models'] = { ...existingModels };
+  for (const modelId of removedModels) delete mergedModels[modelId];
+  for (const [modelId, normalizedModel] of Object.entries(normalizedModels)) {
+    const existingModel = existingModels[modelId];
+    assertStoredOrKnownModalities(modelId, normalizedModel.capabilities, existingModel?.capabilities);
+    const { cost: _incomingCost, ...incomingFields } = normalizedModel;
+    void _incomingCost;
+    const mergedModel: ProviderModelEntity = { ...existingModel, ...incomingFields };
+    if (!normalizedModel.name) delete mergedModel.name;
+    if (normalizedModel.cost) {
+      const { cache, ...basePrice } = normalizedModel.cost;
+      mergedModel.cost = cache && Object.keys(cache).length > 0 ? { ...basePrice, cache } : basePrice;
+    }
+    if (normalizedModel.capabilities) {
+      mergedModel.capabilities = { ...existingModel?.capabilities, ...normalizedModel.capabilities };
+    }
+    if (normalizedModel.limit !== undefined) {
+      if (Object.keys(normalizedModel.limit).length === 0) delete mergedModel.limit;
+      else mergedModel.limit = normalizedModel.limit;
+    }
+    if (Array.isArray(mergedModel.variants) && mergedModel.variants.length === 0) {
+      delete mergedModel.variants;
+    }
+    if (normalizedModel.cost !== undefined) {
+      const storedCost = existingModel?.cost;
+      const storedEntries = Array.isArray(storedCost) ? storedCost : [storedCost];
+      const tiers = storedEntries.filter((entry) => isRecord(entry) && isRecord(entry.tier));
+      if (normalizedModel.cost) {
+        if (tiers.length > 0) mergedModel.cost = [normalizedModel.cost, ...tiers];
+      } else if (tiers.length > 0) {
+        mergedModel.cost = storedCost && !Array.isArray(storedCost) ? storedCost : tiers;
+      } else {
+        delete mergedModel.cost;
+      }
+    }
+    mergedModels[modelId] = mergedModel;
+  }
+  const entity = withUnprojectedProviderFields(stored, toProviderEntity({ ...existing, models: mergedModels }));
+  return entity;
 }
 
 function mergeCustomProviderConfig(stored: Pick<SectionLookup, 'value' | 'legacy'>, normalizedConfig: CustomProviderConfig, options: ProviderValidationOptions = {}): ProviderEntity {
@@ -411,10 +478,12 @@ function upsertProviderConfig<Config>(providerId: string, config: Config, workin
     const error = Object.assign(new Error(validated.error), { statusCode: 400 });
     throw error;
   }
-  const mergedConfig = mergeCustomProviderConfig(stored, validated.value.config, options);
+  const mergedConfig = options.modelOverrides
+    ? mergeModelOverridesConfig(stored, validated.value.config, options.removedModels ?? [])
+    : mergeCustomProviderConfig(stored, validated.value.config, options);
   writeSectionEntry(targetConfig, 'providers', validated.value.providerId, mergedConfig);
 
-  if (Array.isArray(targetConfig.disabled_providers)) {
+  if (!options.modelOverrides && Array.isArray(targetConfig.disabled_providers)) {
     targetConfig.disabled_providers = targetConfig.disabled_providers.filter(
       (entry) => entry !== validated.value.providerId,
     );
@@ -423,6 +492,14 @@ function upsertProviderConfig<Config>(providerId: string, config: Config, workin
   const writePath = targetPath || CONFIG_FILE;
   beforeWrite?.(mergedConfig);
   writeConfig(targetConfig, writePath);
+
+  if (options.modelOverrides) {
+    return {
+      providerId: validated.value.providerId,
+      path: writePath,
+      config: mergedConfig,
+    };
+  }
 
   const { userConfig } = layers;
   if (writePath === layers.paths.userOverridePath
@@ -500,6 +577,7 @@ function setProviderDisabled(providerId: string, disabled: boolean, workingDirec
 export {
   getProviderSources,
   mergeCustomProviderConfig,
+  mergeModelOverridesConfig,
   readDisabledProviders,
   setProviderDisabled,
   removeProviderConfig,

@@ -124,7 +124,7 @@ export type StoredClientCertificate = { cert: string; key: string; passphrase?: 
 
 export type CustomProviderModelConfig = {
   modelID: string;
-  name: string;
+  name?: string;
   type?: string;
   variants?: ModelVariantConfig[];
   limit?: { context?: number; output?: number };

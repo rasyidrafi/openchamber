@@ -10,6 +10,7 @@ import {
   getSignInIntegrationId,
   getSignInMethods,
   getUnusedAccountIds,
+  orderProviderModels,
   providerHasCredentials,
   providerHoldsStoredLogin,
   providerPageSections,
@@ -298,6 +299,22 @@ describe('Vertex with Application Default Credentials', () => {
     const keyed = integration({ ...vertexIntegration, connections: [credential] });
     expect(getProviderCardStatus({ integrations: [keyed], providerId: 'google-vertex', machineCredentials: true }))
       .toEqual({ kind: 'connected' });
+  });
+});
+
+describe('orderProviderModels', () => {
+  const models = ['a', 'b', 'c', 'd'].map((id) => ({ id, name: id }));
+
+  test('enabled models come first, hidden models after, order kept inside each group', () => {
+    expect(orderProviderModels(models, '', new Set(['b', 'd'])).map((model) => model.id)).toEqual(['a', 'c', 'b', 'd']);
+    expect(orderProviderModels(models, '', new Set()).map((model) => model.id)).toEqual(['a', 'b', 'c', 'd']);
+    expect(orderProviderModels(models, '', new Set(['a', 'b', 'c', 'd'])).map((model) => model.id)).toEqual(['a', 'b', 'c', 'd']);
+    expect(orderProviderModels(models, '', null).map((model) => model.id)).toEqual(['a', 'b', 'c', 'd']);
+  });
+
+  test('a filter keeps pure relevance order', () => {
+    expect(orderProviderModels(models, 'b', new Set(['b'])).map((model) => model.id)).toEqual(['b']);
+    expect(orderProviderModels(models, '  ', new Set(['b'])).map((model) => model.id)).toEqual(['a', 'c', 'd', 'b']);
   });
 });
 

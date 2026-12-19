@@ -2026,6 +2026,8 @@ export const settingsDict = {
   "settings.providers.page.actions.tryAgain": "Tentar novamente",
   "settings.providers.page.actions.hide": "Ocultar",
   "settings.providers.page.actions.edit": "Editar",
+  "settings.providers.page.models.overrides.info": "Somente os campos que você altera são salvos. Campos vazios mantêm os valores que o OpenCode fornece com este provedor, e novos modelos que o OpenCode adicionar depois aparecerão aqui automaticamente.",
+  "settings.providers.page.models.overrides.save": "Salvar alterações do modelo",
 
   "settings.providers.page.actions.disconnect": "Desconectar",
   "settings.providers.page.actions.hideAll": "Ocultar todo",

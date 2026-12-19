@@ -2017,6 +2017,8 @@ export const settingsDict = {
   "settings.providers.page.actions.tryAgain": "Tentar de novo",
   "settings.providers.page.actions.hide": "Ocultar",
   "settings.providers.page.actions.edit": "Editar",
+  "settings.providers.page.models.overrides.info": "Só se gardan os campos que cambias. Os campos baleiros conservan os valores que OpenCode inclúe con este provedor, e os modelos novos que OpenCode engada despois aparecerán aquí automaticamente.",
+  "settings.providers.page.models.overrides.save": "Gardar cambios do modelo",
   "settings.providers.page.actions.disconnect": "Desconectar",
   "settings.providers.page.actions.hideAll": "Ocultar todo",
   "settings.providers.page.actions.showAll": "Amosar todo",

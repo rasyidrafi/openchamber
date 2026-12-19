@@ -2073,6 +2073,8 @@ export const settingsDict = {
   'settings.providers.page.actions.tryAgain': 'Try again',
   'settings.providers.page.actions.hide': 'Hide',
   'settings.providers.page.actions.edit': 'Edit',
+  'settings.providers.page.models.overrides.info': 'Only the fields you change are saved. Empty fields keep the values OpenCode ships with this provider, and new models OpenCode adds later appear here automatically.',
+  'settings.providers.page.models.overrides.save': 'Save model changes',
   'settings.providers.page.actions.disconnect': 'Disconnect',
   'settings.providers.page.actions.hideAll': 'Hide all',
   'settings.providers.page.actions.showAll': 'Show all',

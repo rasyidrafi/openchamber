@@ -2049,6 +2049,8 @@ export const settingsDict = {
   'settings.providers.page.actions.tryAgain': '重试',
   'settings.providers.page.actions.hide': '隐藏',
   'settings.providers.page.actions.edit': '编辑',
+  'settings.providers.page.models.overrides.info': '仅保存您更改的字段。留空的字段会保留 OpenCode 随此提供商附带的值，OpenCode 日后新增的模型也会自动出现在这里。',
+  'settings.providers.page.models.overrides.save': '保存模型更改',
 
   'settings.providers.page.actions.disconnect': '断开连接',
   'settings.providers.page.actions.hideAll': '全部隐藏',

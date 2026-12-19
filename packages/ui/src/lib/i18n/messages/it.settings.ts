@@ -2020,6 +2020,8 @@ export const settingsDict = {
   'settings.providers.page.actions.tryAgain': "Riprova",
   'settings.providers.page.actions.hide': "Nascondi",
   'settings.providers.page.actions.edit': "Modifica",
+  'settings.providers.page.models.overrides.info': 'Vengono salvati solo i campi che modifichi. I campi vuoti mantengono i valori forniti da OpenCode con questo provider, e i nuovi modelli aggiunti in seguito da OpenCode appariranno qui automaticamente.',
+  'settings.providers.page.models.overrides.save': 'Salva le modifiche al modello',
   'settings.providers.page.actions.disconnect': "Disconnetti",
   'settings.providers.page.actions.hideAll': "Nascondi tutto",
   'settings.providers.page.actions.showAll': "Mostra tutto",

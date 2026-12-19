@@ -2020,6 +2020,8 @@ export const settingsDict = {
   'settings.providers.page.actions.tryAgain': 'Wiederholen',
   'settings.providers.page.actions.hide': 'Ausblenden',
   'settings.providers.page.actions.edit': 'Bearbeiten',
+  'settings.providers.page.models.overrides.info': 'Gespeichert werden nur die Felder, die du änderst. Leere Felder behalten die Werte, die OpenCode mit diesem Anbieter mitliefert, und neue Modelle, die OpenCode später hinzufügt, erscheinen hier automatisch.',
+  'settings.providers.page.models.overrides.save': 'Modelländerungen speichern',
   'settings.providers.page.actions.disconnect': 'Trennen',
   'settings.providers.page.actions.hideAll': 'Alle ausblenden',
   'settings.providers.page.actions.showAll': 'Alle anzeigen',

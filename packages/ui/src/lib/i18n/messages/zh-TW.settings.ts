@@ -1916,6 +1916,8 @@ export const settingsDict = {
   'settings.providers.page.actions.tryAgain': '重試',
   'settings.providers.page.actions.hide': '隱藏',
   'settings.providers.page.actions.edit': '編輯',
+  'settings.providers.page.models.overrides.info': '只會儲存您變更的欄位。留空的欄位會保留 OpenCode 隨此供應商附帶的數值，OpenCode 之後新增的模型也會自動出現在這裡。',
+  'settings.providers.page.models.overrides.save': '儲存模型變更',
 
   'settings.providers.page.actions.disconnect': '中斷連線',
   'settings.providers.page.actions.hideAll': '全部隱藏',

@@ -9,8 +9,9 @@ import type {
 import { z } from 'zod';
 import { isVSCodeRuntime } from '@/lib/desktop';
 import { isCapacitorApp } from '@/lib/platform';
-import type { Provider } from '@/lib/opencode/model';
+import type { Model, Provider } from '@/lib/opencode/model';
 import { runtimeFetch } from '@/lib/runtime-fetch';
+import { rankByQuery } from '@/lib/search/fuzzySearch';
 
 export type CredentialConnection = Extract<ConnectionInfo, { type: 'credential' }>;
 
@@ -160,6 +161,22 @@ export const shouldShowModelsSection = (input: {
 }): boolean =>
   input.modelCount > 0 &&
   (!input.integrationsLoaded || input.hasCredentials || Boolean(input.isEditableCustomProvider));
+
+export const orderProviderModels = <T extends Pick<Model, 'name' | 'id'>>(
+  models: readonly T[],
+  query: string,
+  hiddenModelIds: ReadonlySet<string> | null,
+): T[] => {
+  const ranked = rankByQuery(models, query, (model) => [
+    typeof model?.name === 'string' ? model.name : '',
+    typeof model?.id === 'string' ? model.id : '',
+  ]);
+  if (!hiddenModelIds || query.trim() !== '') return ranked;
+  return [
+    ...ranked.filter((model) => !hiddenModelIds.has(model.id)),
+    ...ranked.filter((model) => hiddenModelIds.has(model.id)),
+  ];
+};
 
 export function providerPageSections(input: {
   canBeConfigDefined: boolean;

@@ -1075,4 +1075,80 @@ describe('custom provider config persistence', () => {
       }
     }
   });
+
+  test('model overrides merge into a built-in provider entry without touching its other fields', () => {
+    const configPath = path.join(projectDir, '.opencode', 'opencode.json');
+    writeJson(configPath, {
+      providers: {
+        openai: {
+          name: 'OpenAI',
+          package: '@opencode/ai/providers/openai',
+          settings: { apiKey: 'keep-me' },
+          headers: { 'X-Keep': '1' },
+          models: {
+            'gpt-test': { modelID: 'gpt-test', limit: { context: 555, output: 100 }, ownNote: 'kept' },
+          },
+        },
+      },
+      disabled_providers: ['openai'],
+    });
+
+    upsertProviderConfig('openai', {
+      models: {
+        'gpt-test': { modelID: 'gpt-test', limit: { context: 999, output: 100 } },
+        'my-model': { modelID: 'my-model', name: 'My Model', limit: { context: 64000 } },
+      },
+    }, projectDir, 'project', { modelOverrides: true });
+
+    const written = readJson(configPath);
+    expect(written.providers.openai.name).toBe('OpenAI');
+    expect(written.providers.openai.package).toBe('@opencode/ai/providers/openai');
+    expect(written.providers.openai.settings.apiKey).toBe('keep-me');
+    expect(written.providers.openai.headers).toEqual({ 'X-Keep': '1' });
+    expect(written.providers.openai.models['gpt-test'].limit).toEqual({ context: 999, output: 100 });
+    expect(written.providers.openai.models['gpt-test'].ownNote).toBe('kept');
+    expect(written.providers.openai.models['my-model']).toMatchObject({ name: 'My Model', limit: { context: 64000 } });
+    expect(written.disabled_providers).toEqual(['openai']);
+  });
+
+  test('model overrides create a minimal entry and clear a limit field when the diff is empty', () => {
+    const configPath = path.join(projectDir, '.opencode', 'opencode.json');
+    upsertProviderConfig('anthropic', {
+      models: { 'claude-test': { modelID: 'claude-test', limit: { context: 200000 } } },
+    }, projectDir, 'project', { modelOverrides: true });
+
+    let written = readJson(configPath);
+    expect(written.providers.anthropic.package).toBeUndefined();
+    expect(written.providers.anthropic.models['claude-test'].limit).toEqual({ context: 200000 });
+
+    upsertProviderConfig('anthropic', {
+      models: { 'claude-test': { modelID: 'claude-test', limit: {} } },
+    }, projectDir, 'project', { modelOverrides: true });
+
+    written = readJson(configPath);
+    expect(written.providers.anthropic.models['claude-test'].limit).toBeUndefined();
+  });
+
+  test('model overrides delete the models listed in removedModels and keep the rest', () => {
+    const configPath = path.join(projectDir, '.opencode', 'opencode.json');
+    writeJson(configPath, {
+      providers: {
+        openai: {
+          name: 'OpenAI',
+          models: {
+            'keep-model': { modelID: 'keep-model', name: 'Keep' },
+            'drop-model': { modelID: 'drop-model', name: 'Drop' },
+          },
+        },
+      },
+    });
+
+    upsertProviderConfig('openai', {
+      models: {},
+    }, projectDir, 'project', { modelOverrides: true, removedModels: ['drop-model'] });
+
+    const written = readJson(configPath);
+    expect(written.providers.openai.models['keep-model']).toMatchObject({ name: 'Keep' });
+    expect(written.providers.openai.models['drop-model']).toBeUndefined();
+  });
 });

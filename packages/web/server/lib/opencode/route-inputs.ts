@@ -8,6 +8,8 @@ interface RouteInputFields {
   scope?: unknown;
   hasCredential?: unknown;
   keepsStoredHeaders?: unknown;
+  modelOverrides?: unknown;
+  removedModels?: unknown;
   selection?: unknown;
   enabled?: unknown;
   content?: unknown;

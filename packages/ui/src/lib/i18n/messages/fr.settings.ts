@@ -1960,6 +1960,8 @@ export const settingsDict = {
   'settings.providers.page.actions.tryAgain': 'Réessayer',
   'settings.providers.page.actions.hide': 'Masquer',
   'settings.providers.page.actions.edit': 'Modifier',
+  'settings.providers.page.models.overrides.info': 'Seuls les champs que vous modifiez sont enregistrés. Les champs vides conservent les valeurs fournies par OpenCode avec ce fournisseur, et les nouveaux modèles ajoutés ensuite par OpenCode apparaîtront ici automatiquement.',
+  'settings.providers.page.models.overrides.save': 'Enregistrer les modifications du modèle',
 
   'settings.providers.page.actions.disconnect': 'Déconnecter',
   'settings.providers.page.actions.hideAll': 'Tout masquer',
