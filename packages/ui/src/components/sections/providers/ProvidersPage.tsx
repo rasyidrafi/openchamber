@@ -1,5 +1,4 @@
 import { useLocalProviderLogoPlan } from './useLocalProviderLogoPlan';
-import { rankByQuery } from '@/lib/search/fuzzySearch';
 import React from 'react';
 import { SettingsPageLayout } from '@/components/sections/shared/SettingsPageLayout';
 import { SettingsSection } from '@/components/sections/shared/SettingsSection';
@@ -39,7 +38,7 @@ import {
   borrowsAccountsOnLimit,
   getKeyIntegrationId,
   getSignInIntegrationId,
-  getUnusedAccountIds, serverMovesStrandedKeys,
+  getUnusedAccountIds, orderProviderModels, serverMovesStrandedKeys,
   getAccountSwitching,
   readProviderApiKeySetting,
   type CredentialConnection,
@@ -589,10 +588,9 @@ export const ProvidersPage: React.FC = () => {
     <span className="typography-micro text-muted-foreground font-normal">({providerModels.length})</span>
   );
 
-  const filteredModels = rankByQuery(providerModels, modelQuery, (model) => [
-    typeof model?.name === 'string' ? model.name : '',
-    typeof model?.id === 'string' ? model.id : '',
-  ]);
+  const filteredModels = orderProviderModels(providerModels, modelQuery, canHideModels
+    ? new Set(visibility.hiddenModels.filter((item) => item.providerID === selectedProvider.id).map((item) => item.modelID))
+    : null);
 
   if (isCustomEditMode && isEditableCustomProvider && editingCustomFormInitial) {
     return (
