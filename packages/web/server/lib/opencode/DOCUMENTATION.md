@@ -353,7 +353,8 @@ OpenCode 2 loads the user config, then `OPENCODE_CONFIG`, then project `opencode
 - `packages/web/server/lib/opencode/upgrade-capability.js`: authoritative upgrade ownership policy for the active OpenCode runtime. Bundled, external, and unresolved runtimes fail closed; only managed non-bundled runtimes delegate upgrades to OpenCode.
 - `packages/web/server/lib/agent-tool/runtime.js`: managed OpenCode custom-tool materialization, environment injection, same-machine authentication (loopback, or the bound address for a concrete bind), and fixed CLI action dispatch.
 - `packages/web/server/lib/opencode/managed-plugin-config.js`: the `OPENCODE_CONFIG_CONTENT` merge used only on the fallback path, when the user's own environment owns `OPENCODE_CONFIG`; it appends managed plugin directories, plugin-switch policies and permission rules.
-- `packages/web/server/lib/opencode/managed-config-file.js`: the managed OpenCode config layer — materializes the enabled OpenChamber plugins (agent tools, the limit failover reporter from `../limit-failover/` while a fallback model or an account switch is set, the permission hook from `../permission-auto-accept/hook.ts`, always, and the session title prompt, always), writes the plugin-switch denials into `policies`, and publishes them in a file OpenCode watches. When the user's own environment sets `OPENCODE_CONFIG` there is no such file and the lists travel in `OPENCODE_CONFIG_CONTENT`, fixed until OpenCode restarts; a refresh still rewrites the plugins, because OpenCode watches a local plugin's own files and reloads it, so a tool switch applies without a restart there too.
+- `packages/web/server/lib/opencode/managed-config-file.js`: the managed OpenCode config layer — materializes the enabled OpenChamber plugins (agent tools, the limit failover reporter from `../limit-failover/` while a fallback model or an account switch is set, the permission hook from `../permission-auto-accept/hook.ts`, always, the session title prompt, always, and the OpenDesign sign-in provider plugin, always), writes the plugin-switch denials into `policies`, and publishes them in a file OpenCode watches. When the user's own environment sets `OPENCODE_CONFIG` there is no such file and the lists travel in `OPENCODE_CONFIG_CONTENT`, fixed until OpenCode restarts; a refresh still rewrites the plugins, because OpenCode watches a local plugin's own files and reloads it, so a tool switch applies without a restart there too.
+- `packages/web/server/lib/opencode/opendesign-plugin.ts`: generates the managed `openchamber-opendesign` plugin. It registers the fixed `opendesign` integration with device OAuth sign-in, removes any API-key method, and registers the `opendesign` provider with its runtime endpoint and seed model catalog while preserving existing provider settings and models. The device flow stores the runtime key as OAuth `access` and the Control Key in credential metadata; see *OpenDesign sign-in* below.
 - `packages/web/server/lib/opencode/plugin-switches.js`: OpenChamber's own record of the plugins switched off in its UI, stored under `<data-dir>/plugin-switches.json` and applied only to the managed OpenCode child.
 - `packages/web/server/lib/opencode/session-title-plugin.ts`: the plugin that gives OpenCode's hidden `title` agent OpenChamber's title style and names a session started with attached context alone from that context. See "Session title prompt" below.
 - `packages/web/server/lib/opencode/directory-canonicalization.ts`: the session-directory canonicalizer for the write paths (proxy create/move bodies, control-tool creates, worktree moves, workflow agent starts), active only while OpenCode shares this filesystem, and the proxy's `directory=` read rewrite. See "Why session-directory writes resolve and reads keep their spelling" above.
@@ -1863,6 +1864,51 @@ under a running child.
   nor the content; `refreshManagedConfigFile` still writes the file, which is
   harmless. The card's delivery state (`guests/opencode-plugin.js`) tells the
   user, and the same button is the way in.
+
+### OpenDesign sign-in plugin (`opendesign-plugin.ts`)
+
+Every managed launch lists a generated, import-free plugin folder at
+`<instance-dir>/opendesign/openchamber-opendesign`. It registers the fixed
+`opendesign` integration as `OpenDesign`, removes any `type: "key"` method from
+that integration, and adds one OAuth method with id `device` labeled
+`Sign in with OpenDesign`. The method's credential label comes from
+`metadata.email` when the sign-in returned an email.
+
+- **Device flow**: `authorize` posts `{ cliVersion: "openchamber", host, profile: "prod" }`
+  to `https://amr-api.open-design.ai/api/v1/cli/device-authorizations` with
+  `User-Agent: open-design-cli/1.0.0`, then returns `mode: "auto"` with
+  `url: activationUrl`, instructions that show `userCode`, and `expiresAt`. The
+  callback polls `POST .../cli/device-authorizations/{deviceId}/token` with
+  `{ deviceSecret }`. Pending answers keep polling; `denied`, `rejected`,
+  `expired`, `canceled`/`cancelled`, and 401/404/410 answers end the flow.
+  Transient 502-504 and 520-524 answers and network errors are retried in place
+  up to three attempts. The polling loop always stops at `expiresAt`, since the
+  host cannot cancel the promise returned by `authorize`.
+- **Two keys, one login**: the token answer must carry both the runtime key
+  (`sk-amr-…`, under `runtimeKey` or the seen aliases `apiKey`, `api_key`,
+  `access_token`, `accessToken`) and the Control Key (`vela_ctrl_…`). The
+  runtime key becomes the OAuth `access` token that OpenCode sends to the model
+  lane; the Control Key stays in `metadata.controlKey` for the quota reader.
+  Either key missing fails the sign-in instead of storing a half-usable login.
+  The vendor issues no refresh token and neither key expires, so the stored
+  credential has `refresh: ""` and `expires: 0`. OpenCode's credential create
+  with default activation makes this OAuth row active and deactivates an older
+  `opendesign` credential.
+- **Provider transform**: when `opendesign` is missing, the plugin adds it with
+  `activation: "enabled"`, package `aisdk:@ai-sdk/openai-compatible`, base URL
+  `https://amr-link.open-design.ai/v1`, and the seed model catalog. When it
+  exists, the plugin sets `activation` and `integrationID` and fills name,
+  package and base URL only when missing, keeping the user's existing settings
+  and models while adding any missing seed models. `ConfigProviderPlugin` skips
+  adding a key method to an integration that already exists, and the integration
+  transform removes any key method present when it runs, so the sign-in-only
+  method list holds whichever plugin loads first. The provider stays enabled
+  before login so it is visible in Providers.
+- **Delivery and enterprise**: the plugin is part of the managed config file,
+  so it loads on every managed OpenCode launch. An external OpenCode connected
+  by URL reads neither the managed file nor its plugin list, so the OpenDesign
+  sign-in does not appear there. Enterprise mode's provider-connect gate refuses
+  `POST /api/integration/opendesign/connect/oauth` like other provider connects.
 
 ### Why the shared service is replaced when it is older than the installed CLI
 

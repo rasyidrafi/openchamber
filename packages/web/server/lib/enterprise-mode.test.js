@@ -459,6 +459,7 @@ describe('enterprise policy', () => {
       '/api/integration/openai/connect/key?directory=%2Fp',
       '/api/integration/anthropic/connect/oauth',
       '/api/integration/anthropic/connect/oauth/att_1/complete',
+      '/api/integration/opendesign/connect/oauth',
       '/api/integration/github-copilot/connect/command',
       '/api/integration/amazon-bedrock/connect/external',
       '/api/experimental/integration/wellknown',
