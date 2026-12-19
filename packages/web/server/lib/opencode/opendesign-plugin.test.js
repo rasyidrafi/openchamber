@@ -53,18 +53,31 @@ const stubFetch = (handler) => {
   return calls;
 };
 
-const loadPlugin = async () => {
+const fakeConnection = (id = 'cred-1') => ({ type: 'credential', id, label: 'user@example.com', method: 'oauth' });
+
+const loadPlugin = async ({ connection, credential, modelsResponse, events } = {}) => {
   const instanceDir = await fs.mkdtemp(path.join(os.tmpdir(), 'openchamber-opendesign-plugin-'));
   temporaryDirectories.push(instanceDir);
   const directory = await materializeOpenDesignPlugin({ fsPromises: fs, path, instanceDir });
   const { default: plugin } = await import(pathToFileURL(path.join(directory, 'index.js')).href);
   const integrationTransforms = [];
   const providerTransforms = [];
+  const reloads = { count: 0 };
   await plugin.setup({
-    integration: { transform: async (callback) => { integrationTransforms.push(callback); } },
-    provider: { transform: async (callback) => { providerTransforms.push(callback); } },
+    integration: {
+      transform: async (callback) => { integrationTransforms.push(callback); },
+      connection: {
+        active: async () => connection,
+        resolve: async () => credential,
+      },
+    },
+    provider: {
+      transform: async (callback) => { providerTransforms.push(callback); },
+      reload: async () => { reloads.count += 1; },
+    },
+    event: events ? { subscribe: () => events } : undefined,
   });
-  return { directory, plugin, integrationTransforms, providerTransforms };
+  return { directory, plugin, integrationTransforms, providerTransforms, reloads };
 };
 
 const createIntegrationEditor = (initial = []) => {
@@ -242,7 +255,7 @@ describe('OpenDesign plugin', () => {
     expect(method.label({ metadata: {} })).toBeUndefined();
   });
 
-  it('creates the provider with the runtime endpoint and catalog models when missing', async () => {
+  it('creates the provider with the runtime endpoint and no models before sign-in', async () => {
     const { providerTransforms } = await loadPlugin();
     const records = await runProviderTransform(providerTransforms);
 
@@ -255,19 +268,29 @@ describe('OpenDesign plugin', () => {
       package: 'aisdk:@ai-sdk/openai-compatible',
       settings: { baseURL: 'https://amr-link.open-design.ai/v1' },
     });
-    expect(record.models.size).toBeGreaterThan(20);
-    expect(record.models.get('deepseek-v4.1-flash')).toMatchObject({
-      providerID: 'opendesign',
-      name: 'DeepSeek V4.1 Flash',
-      capabilities: { tools: true, input: ['text', 'image'], output: ['text'] },
-      limit: { context: 200000, output: 32000 },
-      status: 'active',
-      enabled: true,
-    });
+    expect(record.models.size).toBe(0);
   });
 
-  it('keeps an existing provider configuration and its models while adding missing catalog defaults', async () => {
-    const { providerTransforms } = await loadPlugin();
+  it('adds missing live models to an existing provider while keeping its configuration and custom models', async () => {
+    const connection = fakeConnection();
+    const credential = { type: 'oauth', access: 'sk-amr-runtime' };
+    const modelsUrl = 'https://amr-link.open-design.ai/v1/models';
+    const calls = stubFetch((url) => {
+      if (url === modelsUrl) {
+        return jsonResponse({
+          data: [
+            { id: 'deepseek-v4.1-flash', name: 'DeepSeek V4.1 Flash', context_length: 200000, max_output_tokens: 32000 },
+            { id: 'glm-5.2', display_name: 'GLM-5.2', limit: { context: 100000, output: 8000 }, capabilities: { tools: true, input: ['text', 'image'] } },
+          ],
+        });
+      }
+      throw new Error(`unexpected ${url}`);
+    });
+    const { providerTransforms } = await loadPlugin({ connection, credential });
+    expect(calls).toHaveLength(1);
+    expect(calls[0].url).toBe(modelsUrl);
+    expect(calls[0].headers.get('authorization')).toBe('Bearer sk-amr-runtime');
+
     const customModel = {
       ...defaultModel('opendesign', 'deepseek-v4.1-flash-1214'),
       name: 'Custom 1214',
@@ -294,8 +317,51 @@ describe('OpenDesign plugin', () => {
       settings: { baseURL: 'https://custom.example/v1', timeout: 1234 },
     });
     expect(record.models.get('deepseek-v4.1-flash-1214')).toEqual(customModel);
-    expect(record.models.get('deepseek-v4.1-flash')).toMatchObject({ name: 'DeepSeek V4.1 Flash' });
+    expect(record.models.get('deepseek-v4.1-flash')).toMatchObject({
+      providerID: 'opendesign',
+      name: 'DeepSeek V4.1 Flash',
+      limit: { context: 200000, output: 32000 },
+    });
+    expect(record.models.get('glm-5.2')).toMatchObject({
+      name: 'GLM-5.2',
+      capabilities: { tools: true, input: ['text', 'image'], output: ['text'] },
+      limit: { context: 100000, output: 8000 },
+    });
+  });
 
+  it('registers the fetched models on a fresh provider bound to the connection', async () => {
+    const connection = fakeConnection();
+    stubFetch((url) => {
+      if (url === 'https://amr-link.open-design.ai/v1/models') {
+        return jsonResponse({ data: [{ id: 'mimo-v2.6-pro', context_length: 260000 }] });
+      }
+      throw new Error(`unexpected ${url}`);
+    });
+    const { providerTransforms } = await loadPlugin({ connection, credential: { type: 'key', key: 'sk-amr-key' } });
+    const records = await runProviderTransform(providerTransforms);
+    const record = records.get('opendesign');
+    expect(record.models.get('mimo-v2.6-pro')).toMatchObject({
+      name: 'mimo-v2.6-pro',
+      limit: { context: 260000, output: 260000 },
+    });
+  });
+
+  it('keeps an empty catalog when the models request fails or returns nothing usable', async () => {
+    const connection = fakeConnection();
+    const credential = { type: 'oauth', access: 'sk-amr-runtime' };
+    stubFetch(() => jsonResponse({ error: 'unavailable' }, 503));
+    const failed = await loadPlugin({ connection, credential });
+    const failedRecords = await runProviderTransform(failed.providerTransforms);
+    expect(failedRecords.get('opendesign').models.size).toBe(0);
+
+    stubFetch(() => jsonResponse({ data: [{ name: 'no id' }, null, 'string-row'] }));
+    const empty = await loadPlugin({ connection, credential });
+    const emptyRecords = await runProviderTransform(empty.providerTransforms);
+    expect(emptyRecords.get('opendesign').models.size).toBe(0);
+  });
+
+  it('refills provider defaults on an existing provider without signing in', async () => {
+    const { providerTransforms } = await loadPlugin();
     const filled = createProviderEditor({
       provider: { id: 'opendesign', name: 'opendesign', activation: 'auto', package: '', settings: {} },
       models: [],

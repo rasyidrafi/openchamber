@@ -1,43 +1,5 @@
 const PLUGIN_ID = 'openchamber-opendesign';
 
-const OPEN_DESIGN_MODELS = [
-  ['deepseek-v4.1-flash', 'DeepSeek V4.1 Flash'],
-  ['deepseek-v4-pro', 'DeepSeek V4 Pro'],
-  ['deepseek-v4-flash', 'DeepSeek V4 Flash'],
-  ['deepseek-v4-flash-vision-exp', 'DeepSeek V4 Flash Vision (Exp)'],
-  ['glm-5.3-flashx', 'GLM-5.3 Flash-X'],
-  ['glm-5.3-flash', 'GLM-5.3 Flash'],
-  ['glm-5.2', 'GLM-5.2'],
-  ['kimi-k3', 'Kimi K3'],
-  ['kimi-k2.7-code', 'Kimi K2.7 Code'],
-  ['mimo-v2.6-flash', 'MiMo V2.6 Flash'],
-  ['mimo-v2.6-pro', 'MiMo V2.6 Pro'],
-  ['qwen3.7-max', 'Qwen3.7 Max'],
-  ['hy4-preview', 'Hy4 Preview'],
-  ['gpt-6.1-sol', 'GPT 6.1 Sol'],
-  ['gpt-6-sol', 'GPT 6 Sol'],
-  ['gpt-6-astra', 'GPT 6 Astra'],
-  ['gpt-6-luna', 'GPT 6 Luna'],
-  ['gpt-5.6-terra', 'GPT 5.6 Terra'],
-  ['gpt-5.6-sol', 'GPT 5.6 Sol'],
-  ['gpt-5.6-luna', 'GPT 5.6 Luna'],
-  ['claude-opus-5.5', 'Claude Opus 5.5'],
-  ['claude-opus-5', 'Claude Opus 5'],
-  ['claude-opus-4.8', 'Claude Opus 4.8'],
-  ['claude-sonnet-5.5', 'Claude Sonnet 5.5'],
-  ['claude-sonnet-5', 'Claude Sonnet 5'],
-  ['claude-haiku-5.5', 'Claude Haiku 5.5'],
-  ['claude-fable-5.1', 'Claude Fable 5.1'],
-  ['claude-fable-5', 'Claude Fable 5'],
-  ['gemini-3.8-flash', 'Gemini 3.8 Flash'],
-  ['gemini-3.7-flash', 'Gemini 3.7 Flash'],
-  ['grok-4.7', 'Grok 4.7'],
-  ['grok-4.6', 'Grok 4.6'],
-  ['grok-4.5', 'Grok 4.5'],
-].map(([id, name]) => ({ id, name }));
-
-const OPEN_DESIGN_MODELS_JSON = JSON.stringify(OPEN_DESIGN_MODELS, null, 2);
-
 const PLUGIN_SOURCE = `// OpenDesign device sign-in and provider defaults for OpenCode.
 //
 // One device approval returns both keys: the runtime key (sk-amr-...) for model
@@ -57,7 +19,6 @@ const REQUEST_ATTEMPTS = 3;
 const RETRY_DELAY_MS = 500;
 const TRANSIENT_STATUS = new Set([502, 503, 504, 520, 521, 522, 523, 524]);
 const TERMINAL_STATUS = new Set(["denied", "rejected", "expired", "canceled", "cancelled"]);
-const SEED_MODELS = ${OPEN_DESIGN_MODELS_JSON};
 
 const textOf = (value) => typeof value === "string" && value.trim() ? value.trim() : undefined;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -201,19 +162,73 @@ const startDeviceAuthorization = async () => {
   };
 };
 
-const seedModel = (item) => ({
-  id: item.id,
-  modelID: item.id,
-  providerID: PROVIDER_ID,
-  name: item.name,
-  capabilities: { tools: true, input: ["text", "image"], output: ["text"] },
-  variants: [],
-  time: { released: 0 },
-  cost: [],
-  status: "active",
-  enabled: true,
-  limit: { context: 200_000, output: 32_000 },
-});
+const positiveInt = (value) => (typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.trunc(value) : undefined);
+
+const modelInfo = (item) => {
+  const id = textOf(item?.id);
+  if (!id) return null;
+  const context = positiveInt(item?.limit?.context) ?? positiveInt(item?.context_length) ?? positiveInt(item?.context_window) ?? positiveInt(item?.contextWindow) ?? positiveInt(item?.max_input_tokens) ?? positiveInt(item?.max_model_len);
+  const output = positiveInt(item?.limit?.output) ?? positiveInt(item?.max_output_tokens) ?? positiveInt(item?.max_completion_tokens) ?? positiveInt(item?.maxOutputTokens);
+  const inputModalities = Array.isArray(item?.capabilities?.input) ? item.capabilities.input : Array.isArray(item?.modalities?.input) ? item.modalities.input : Array.isArray(item?.input_modalities) ? item.input_modalities : undefined;
+  const outputModalities = Array.isArray(item?.capabilities?.output) ? item.capabilities.output : Array.isArray(item?.modalities?.output) ? item.modalities.output : Array.isArray(item?.output_modalities) ? item.output_modalities : undefined;
+  const tools = typeof item?.capabilities?.tools === "boolean" ? item.capabilities.tools : typeof item?.supports_tool_call === "boolean" ? item.supports_tool_call : typeof item?.tool_call === "boolean" ? item.tool_call : true;
+  const firstText = (values) => (Array.isArray(values) ? values.find((value) => typeof value === "string" && value.trim()) : undefined);
+  return {
+    id,
+    modelID: id,
+    providerID: PROVIDER_ID,
+    name: textOf(item?.name) || textOf(item?.display_name) || textOf(item?.displayName) || id,
+    capabilities: {
+      tools,
+      input: [firstText(inputModalities) || "text", ...(firstText(inputModalities) === "image" || inputModalities?.includes?.("image") ? ["image"] : [])],
+      output: [firstText(outputModalities) || "text"],
+    },
+    variants: [],
+    time: { released: 0 },
+    cost: [],
+    status: "active",
+    enabled: true,
+    limit: { context: context ?? output ?? 0, output: output ?? context ?? 0 },
+  };
+};
+
+const runtimeKey = (credential) => {
+  if (!credential || typeof credential !== "object") return undefined;
+  if (credential.type === "key") return textOf(credential.key);
+  if (credential.type === "oauth") return textOf(credential.access);
+  return undefined;
+};
+
+const fetchModels = async (apiKey, baseURL) => {
+  if (!apiKey) return [];
+  const urlBase = (textOf(baseURL) || RUNTIME_BASE_URL).replace(/\\/+$/, "");
+  const answer = await requestJson(urlBase + "/models", {
+    method: "GET",
+    headers: { authorization: \`Bearer \${apiKey}\` },
+  });
+  if (!answer.ok) return [];
+  const rows = Array.isArray(answer.body?.data) ? answer.body.data : Array.isArray(answer.body?.models) ? answer.body.models : Array.isArray(answer.body) ? answer.body : [];
+  const byId = new Map();
+  for (const row of rows) {
+    const model = modelInfo(row);
+    if (model && !byId.has(model.id)) byId.set(model.id, model);
+  }
+  return [...byId.values()];
+};
+
+const loadModels = async (ctx) => {
+  try {
+    const connection = await ctx.integration.connection.active(INTEGRATION_ID).catch(() => undefined);
+    if (!connection) return { connection: undefined, models: [] };
+    const credential = await ctx.integration.connection.resolve(connection).catch(() => undefined);
+    const apiKey = runtimeKey(credential);
+    if (!apiKey) return { connection, models: [] };
+    const models = await fetchModels(apiKey, RUNTIME_BASE_URL).catch(() => []);
+    return { connection, models };
+  } catch {
+    return { connection: undefined, models: [] };
+  }
+};
 
 export default {
   id: ${JSON.stringify(PLUGIN_ID)},
@@ -232,19 +247,39 @@ export default {
         authorize: () => startDeviceAuthorization(),
       });
     });
+    const state = { connection: undefined, models: [], loaded: false };
+    const refresh = async () => {
+      const next = await loadModels(ctx);
+      const changed = next.connection?.id !== state.connection?.id
+        || JSON.stringify(next.models.map((model) => model.id)) !== JSON.stringify(state.models.map((model) => model.id));
+      state.connection = next.connection;
+      state.models = next.models;
+      state.loaded = true;
+      if (changed) await ctx.provider.reload().catch(() => {});
+      return next;
+    };
     await ctx.provider.transform((editor) => {
       const current = editor.get(PROVIDER_ID);
+      const info = current?.provider ?? {
+        id: PROVIDER_ID,
+        name: "OpenDesign",
+        integrationID: INTEGRATION_ID,
+        activation: "auto",
+        package: PACKAGE,
+        settings: { baseURL: RUNTIME_BASE_URL },
+      };
       if (!current) {
         editor.add({
           info: {
             id: PROVIDER_ID,
-            name: "OpenDesign",
+            name: info.name || "OpenDesign",
             integrationID: INTEGRATION_ID,
             activation: "auto",
             package: PACKAGE,
             settings: { baseURL: RUNTIME_BASE_URL },
           },
-          models: SEED_MODELS.map(seedModel),
+          models: state.models,
+          sourceConnection: state.connection,
         });
         return;
       }
@@ -257,18 +292,31 @@ export default {
           provider.settings = { ...provider.settings, baseURL: RUNTIME_BASE_URL };
         }
       });
-      const existingModels = editor.get(PROVIDER_ID)?.models;
-      for (const item of SEED_MODELS) {
-        if (existingModels?.has?.(item.id)) continue;
-        const defaults = seedModel(item);
-        editor.models.update(PROVIDER_ID, item.id, (model) => {
-          model.modelID = defaults.modelID;
-          model.name = defaults.name;
-          model.capabilities = defaults.capabilities;
-          model.limit = defaults.limit;
-        });
+      if (state.models.length > 0) {
+        const existing = new Set(editor.get(PROVIDER_ID)?.models?.keys() ?? []);
+        for (const item of state.models) {
+          if (existing.has(item.id)) continue;
+          editor.models.update(PROVIDER_ID, item.id, (model) => {
+            model.modelID = item.modelID;
+            model.name = item.name;
+            model.capabilities = item.capabilities;
+            model.limit = item.limit;
+          });
+        }
       }
     });
+    if (ctx.event?.subscribe) {
+      (async () => {
+        try {
+          for await (const event of ctx.event.subscribe({ types: ["credential.updated", "credential.switched", "integration.updated"] })) {
+            if (event?.type === "integration.updated") continue;
+            if (event?.data?.integrationID && event.data.integrationID !== INTEGRATION_ID) continue;
+            await refresh();
+          }
+        } catch {}
+      })();
+    }
+    await refresh();
   },
 };
 `;

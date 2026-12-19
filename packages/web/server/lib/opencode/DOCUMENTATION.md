@@ -354,7 +354,7 @@ OpenCode 2 loads the user config, then `OPENCODE_CONFIG`, then project `opencode
 - `packages/web/server/lib/agent-tool/runtime.js`: managed OpenCode custom-tool materialization, environment injection, same-machine authentication (loopback, or the bound address for a concrete bind), and fixed CLI action dispatch.
 - `packages/web/server/lib/opencode/managed-plugin-config.js`: the `OPENCODE_CONFIG_CONTENT` merge used only on the fallback path, when the user's own environment owns `OPENCODE_CONFIG`; it appends managed plugin directories, plugin-switch policies and permission rules.
 - `packages/web/server/lib/opencode/managed-config-file.js`: the managed OpenCode config layer — materializes the enabled OpenChamber plugins (agent tools, the limit failover reporter from `../limit-failover/` while a fallback model or an account switch is set, the permission hook from `../permission-auto-accept/hook.ts`, always, the session title prompt, always, and the OpenDesign sign-in provider plugin, always), writes the plugin-switch denials into `policies`, and publishes them in a file OpenCode watches. When the user's own environment sets `OPENCODE_CONFIG` there is no such file and the lists travel in `OPENCODE_CONFIG_CONTENT`, fixed until OpenCode restarts; a refresh still rewrites the plugins, because OpenCode watches a local plugin's own files and reloads it, so a tool switch applies without a restart there too.
-- `packages/web/server/lib/opencode/opendesign-plugin.ts`: generates the managed `openchamber-opendesign` plugin. It registers the fixed `opendesign` integration with device OAuth sign-in, removes any API-key method, and registers the `opendesign` provider with its runtime endpoint and seed model catalog while preserving existing provider settings and models. The device flow stores the runtime key as OAuth `access` and the Control Key in credential metadata; see *OpenDesign sign-in* below.
+- `packages/web/server/lib/opencode/opendesign-plugin.ts`: generates the managed `openchamber-opendesign` plugin. It registers the fixed `opendesign` integration with device OAuth sign-in, removes any API-key method, and registers the `opendesign` provider with its runtime endpoint. After sign-in it fetches the model catalog from the runtime endpoint's `/models` list with the registered runtime key and registers those models, preserving existing provider settings and custom models; a failed or empty fetch registers no models, so the user can add their own in Settings. The device flow stores the runtime key as OAuth `access` and the Control Key in credential metadata; see *OpenDesign sign-in* below.
 - `packages/web/server/lib/opencode/plugin-switches.js`: OpenChamber's own record of the plugins switched off in its UI, stored under `<data-dir>/plugin-switches.json` and applied only to the managed OpenCode child.
 - `packages/web/server/lib/opencode/session-title-plugin.ts`: the plugin that gives OpenCode's hidden `title` agent OpenChamber's title style and names a session started with attached context alone from that context. See "Session title prompt" below.
 - `packages/web/server/lib/opencode/directory-canonicalization.ts`: the session-directory canonicalizer for the write paths (proxy create/move bodies, control-tool creates, worktree moves, workflow agent starts), active only while OpenCode shares this filesystem, and the proxy's `directory=` read rewrite. See "Why session-directory writes resolve and reads keep their spelling" above.
@@ -1895,11 +1895,19 @@ that integration, and adds one OAuth method with id `device` labeled
   with default activation makes this OAuth row active and deactivates an older
   `opendesign` credential.
 - **Provider transform**: when `opendesign` is missing, the plugin adds it with
-  `activation: "auto"`, package `aisdk:@ai-sdk/openai-compatible`, base URL
-  `https://amr-link.open-design.ai/v1`, and the seed model catalog. When it
-  exists, the plugin sets `activation` and `integrationID` and fills name,
-  package and base URL only when missing, keeping the user's existing settings
-  and models while adding any missing seed models. `ConfigProviderPlugin` skips
+  `activation: "auto"`, package `aisdk:@ai-sdk/openai-compatible`, and base URL
+  `https://amr-link.open-design.ai/v1`. When it exists, the plugin sets
+  `activation` and `integrationID` and fills name, package and base URL only
+  when missing, keeping the user's existing settings and models. The model
+  catalog is not hardcoded. Once the integration has an active connection, the
+  plugin resolves that credential, calls `GET {baseURL}/models` with the
+  registered runtime key as a bearer token, and registers the returned models
+  (name, limits, and input modalities when the vendor sends them), reloading
+  the provider on `credential.updated` and `credential.switched` events for
+  this integration so sign-in fills the catalog without a restart. A failed
+  request, a non-200 answer, or a response with no usable model ids registers
+  an empty catalog, and Settings still offers adding a custom model to the
+  provider, so an empty answer never strands the user. `ConfigProviderPlugin` skips
   adding a key method to an integration that already exists, and the integration
   transform removes any key method present when it runs, so the sign-in-only
   method list holds whichever plugin loads first. `auto` matches catalog
