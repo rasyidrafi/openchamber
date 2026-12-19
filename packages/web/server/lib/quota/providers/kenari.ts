@@ -87,7 +87,7 @@ export interface KenariDependencies {
 
 export const providerId = 'kenari';
 export const providerName = 'Kenari';
-const aliases = ['kenari', 'kenari-personal'];
+const aliases = [providerId];
 
 const QUOTA_URL = 'https://kenari.id/v1/account/quota';
 const BALANCE_URL = 'https://kenari.id/v1/account/balance';

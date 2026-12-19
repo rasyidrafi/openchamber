@@ -80,7 +80,7 @@ the list loses its usage card with no error.
 | `kilo` | Kilo Code | `providers/kilo.js` | `kilo`, `kilocode`, `kilo-code` (API key under `key`, `token`, or OAuth `access`; organization id under `kilocodeOrganizationId`, `organizationId`, or OAuth `accountId`, else OpenCode `provider.kilo.options.kilocodeOrganizationId`) |
 | `zenmux` | ZenMux | `providers/zenmux.js` | Optional Platform API key stored under `~/.config/openchamber/quota/zenmux.json` (`platformApiKey`). The OpenCode chat key is not used. |
 | `xai` | xAI | `providers/xai.js` | `xai` OAuth entry in OpenCode `auth.json` |
-| `kenari` | Kenari | `providers/kenari.ts` | `kenari`, `kenari-personal` (API key under `key` or `token`) |
+| `kenari` | Kenari | `providers/kenari.ts` | `kenari` (API key under `key` or `token`) |
 
 Kenari quota is web-only in this fork. The VS Code extension keeps its own provider copy and has no Kenari reader, so the Kenari card never appears there. See *Kenari quota semantics* below.
 
@@ -127,7 +127,7 @@ A built-in answers it from the presence of its key without a request. Calling th
 
 ## Kenari quota semantics
 
-Kenari publishes its account reads at `https://kenari.id/docs/account`. The provider reads `GET https://kenari.id/v1/account/quota` with the OpenCode API key stored under `kenari` or `kenari-personal`, so the card follows the credential chat already uses and needs no second form. The balance is a separate read.
+Kenari publishes its account reads at `https://kenari.id/docs/account`. The provider reads `GET https://kenari.id/v1/account/quota` with the OpenCode API key stored under `kenari`, so the card follows the credential chat already uses and needs no second form. The balance is a separate read.
 
 - **Windows**: the plan `windows` carry whole Rupiah amounts and `used_frac`. `five_hour`, `week` and `month` become the `5h`, `weekly` and `monthly` windows, each with the percent from `used_frac`, the reset from `resets_at`, and a `Rp used / Rp budget` value label. A window without a usable amount or fraction is dropped on its own; no usable window is a failed refresh. An active `coupon` becomes a window titled by its name with the Rupiah left and its expiry as the reset.
 - **Balance**: `GET /v1/account/balance` reports micro Rupiah (`1_000_000` micro Rupiah is Rp 1). The available amount becomes the `credits_balance` window with a Rupiah value label and no percent. This read is best-effort: a failure drops the row and leaves the plan windows, and a successful quota read with no balance still refreshes.

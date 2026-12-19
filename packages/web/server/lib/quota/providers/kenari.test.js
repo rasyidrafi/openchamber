@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { fetchQuota, isConfigured } from './kenari.js';
 
-const readCredentials = async () => ({ 'kenari-personal': { type: 'api', key: 'kn-<secret>' } });
+const readCredentials = async () => ({ kenari: { type: 'api', key: 'kn-<secret>' } });
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -125,7 +125,7 @@ describe('Kenari quota provider', () => {
     expect(result.usage.windows.credits_balance).toBeUndefined();
   });
 
-  it('reports not configured when no credential is stored under either alias', async () => {
+  it('reports not configured when no credential is stored under the official provider ID', async () => {
     const result = await fetchQuota({
       readCredentials: async () => ({}),
       fetchImpl: async () => { throw new Error('Unexpected fetch'); },
