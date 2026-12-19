@@ -2395,7 +2395,7 @@ export const settingsDict = {
   'settings.voice.page.field.enableVoiceInputAria': 'Spraakinvoer aanzetten (dictaat)',
   'settings.voice.page.field.dictationAutoSend': 'Verzenden zodra dicteren stopt',
   'settings.voice.page.field.dictationAutoSendAria': 'Het bericht verzenden zodra dicteren stopt',
-  'settings.voice.page.field.dictationAutoSendInfo': 'Verzend de transcriptie automatisch wanneer je dicteren stopt met de sneltoets of Enter. Je kunt de tekst nog steeds invoegen zonder te verzenden met de vinkknop.',
+  'settings.voice.page.field.dictationAutoSendInfo': 'Verzend de transcriptie automatisch wanneer je dicteren stopt met de sneltoets of Enter. Terwijl de agent draait, volgt dit het opvolgedrag, en Ctrl+Enter doet het tegenovergestelde voor dat bericht. Je kunt de tekst nog steeds invoegen zonder te verzenden met de vinkknop.',
   'settings.voice.page.section.playbackAndSummary': 'Afspelen',
   'settings.voice.page.field.provider': 'Provider',
   'settings.voice.page.provider.browser': 'Browser',

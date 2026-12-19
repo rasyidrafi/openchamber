@@ -2361,7 +2361,7 @@ export const settingsDict = {
   "settings.voice.page.field.enableVoiceInputAria": "Activar a entrada de voz (ditado)",
   "settings.voice.page.field.dictationAutoSend": "Enviar ao deter o ditado",
   "settings.voice.page.field.dictationAutoSendAria": "Enviar a mensaxe ao deter o ditado",
-  "settings.voice.page.field.dictationAutoSendInfo": "Envía automaticamente a transcrición ao deter o ditado co atallo ou coa tecla Intro. Podes seguir inseríndoa sen enviala co botón de verificación.",
+  "settings.voice.page.field.dictationAutoSendInfo": "Envía automaticamente a transcrición ao deter o ditado co atallo ou coa tecla Intro. Mentres o axente está en execución, segue o comportamento de seguimento, e Ctrl+Intro fai o contrario nesa mensaxe. Podes seguir inseríndoa sen enviala co botón de verificación.",
   "settings.voice.page.section.playbackAndSummary": "Reprodución",
   "settings.voice.page.field.provider": "Provedor",
   "settings.voice.page.provider.browser": "Navegador",

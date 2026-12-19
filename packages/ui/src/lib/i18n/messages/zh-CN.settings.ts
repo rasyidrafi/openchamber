@@ -2371,7 +2371,7 @@ export const settingsDict = {
   'settings.voice.page.field.enableVoiceInputAria': '启用语音输入（听写）',
   'settings.voice.page.field.dictationAutoSend': '停止听写时发送',
   'settings.voice.page.field.dictationAutoSendAria': '停止听写时发送消息',
-  'settings.voice.page.field.dictationAutoSendInfo': '使用快捷键或 Enter 停止听写时自动发送转录文本。仍可点击勾选按钮插入文本而不发送。',
+  'settings.voice.page.field.dictationAutoSendInfo': '使用快捷键或 Enter 停止听写时自动发送转录文本。代理运行时遵循后续行为设置，Ctrl+Enter 对该条消息则相反。仍可点击勾选按钮插入文本而不发送。',
   'settings.voice.page.section.playbackAndSummary': '播放',
   'settings.voice.page.field.provider': '提供方',
   'settings.voice.page.provider.browser': '浏览器',

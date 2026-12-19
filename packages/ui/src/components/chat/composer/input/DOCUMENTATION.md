@@ -154,7 +154,11 @@ preferences are inputs to these owners.
   cannot stand in for the pending draft. A draft moved
   after Insert and send was confirmed keeps the text unsent. A dictation exit
   releases only the dictation hold, even when an ordinary send is waiting for
-  the editor.
+  the editor. Insert and send follows the composer's follow-up decision while
+  the agent runs: Queue queues the composed text through the normal queue
+  action, Steer sends it as a steer, and Ctrl+Cmd+Enter held at confirm flips
+  the two for that message. The overlay send-plane button and the dictation
+  shortcut confirm carry no modifier, so they follow the setting.
 - Mobile panel state publishes before blur so keyboard dismissal cannot collapse
   the editor beneath the sheet. Native picker handoffs avoid briefly restoring
   the keyboard between overlays, and iOS focus restoration stays inside the tap.

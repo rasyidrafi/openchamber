@@ -2421,7 +2421,7 @@ export const settingsDict = {
   'settings.voice.page.field.enableVoiceInputAria': 'Enable voice input (dictation)',
   'settings.voice.page.field.dictationAutoSend': 'Send when dictation stops',
   'settings.voice.page.field.dictationAutoSendAria': 'Send the message when dictation stops',
-  'settings.voice.page.field.dictationAutoSendInfo': 'Automatically send the transcript when you stop dictating with the shortcut or Enter. You can still insert it without sending using the check button.',
+  'settings.voice.page.field.dictationAutoSendInfo': 'Automatically send the transcript when you stop dictating with the shortcut or Enter. While the agent is running it follows Follow-up behavior, and Ctrl+Enter does the opposite for that message. You can still insert it without sending using the check button.',
   'settings.voice.page.section.playbackAndSummary': 'Playback',
   'settings.voice.page.field.provider': 'Provider',
   'settings.voice.page.provider.browser': 'Browser',

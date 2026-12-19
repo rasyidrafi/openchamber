@@ -45,7 +45,7 @@ The host's expand or collapse state lands in the same paint as the overlay. A pa
 
 ### Why capture recording keys before the composer handles them
 
-Capture-phase handling consumes confirmation and cancellation keys before the underlying composer's Enter-to-send handler can submit.
+Capture-phase handling consumes confirmation and cancellation keys before the underlying composer's Enter-to-send handler can submit. Plain Enter and Ctrl+Cmd+Enter both confirm. At confirm, the host decides insert or send from auto-send. The modifier is recorded beside the pending action and passed to insert-and-send, where it flips the follow-up queue/steer decision for that one message, like the composer's own Ctrl+Cmd+Enter.
 
 ### Why measure salvage content instead of its flex container
 

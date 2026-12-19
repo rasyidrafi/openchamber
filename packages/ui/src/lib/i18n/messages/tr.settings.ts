@@ -2254,7 +2254,7 @@ export const settingsDict = {
   'settings.voice.page.field.enableVoiceInputAria': 'Sesli girişi etkinleştir (dikte)',
   'settings.voice.page.field.dictationAutoSend': 'Dikte durunca gönder',
   'settings.voice.page.field.dictationAutoSendAria': 'Dikte durunca mesajı gönder',
-  'settings.voice.page.field.dictationAutoSendInfo': 'Kısayol veya Enter tuşuyla dikteyi durdurduğunuzda dökümü otomatik gönderir. Onay düğmesiyle göndermeden eklemeye devam edebilirsiniz.',
+  'settings.voice.page.field.dictationAutoSendInfo': 'Kısayol veya Enter tuşuyla dikteyi durdurduğunuzda dökümü otomatik gönderir. Aracı çalışırken takip davranışına uyar ve Ctrl+Enter o mesaj için tersini yapar. Onay düğmesiyle göndermeden eklemeye devam edebilirsiniz.',
   'settings.voice.page.section.playbackAndSummary': 'Oynatma',
   'settings.voice.page.field.provider': 'Provider',
   'settings.voice.page.provider.browser': 'Tarayıcı',

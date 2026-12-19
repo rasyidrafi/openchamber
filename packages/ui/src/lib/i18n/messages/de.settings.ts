@@ -2338,7 +2338,7 @@ export const settingsDict = {
   'settings.voice.page.field.enableVoiceInputAria': 'Spracheingabe aktivieren (Diktat)',
   'settings.voice.page.field.dictationAutoSend': 'Beim Beenden des Diktats senden',
   'settings.voice.page.field.dictationAutoSendAria': 'Nach dem Beenden des Diktats die Nachricht senden',
-  'settings.voice.page.field.dictationAutoSendInfo': 'Sendet das Transkript automatisch, wenn du das Diktat mit der Tastenkombination oder der Eingabetaste beendest. Über die Häkchen-Schaltfläche kannst du es weiterhin ohne Senden einfügen.',
+  'settings.voice.page.field.dictationAutoSendInfo': 'Sendet das Transkript automatisch, wenn du das Diktat mit der Tastenkombination oder der Eingabetaste beendest. Läuft der Agent, gilt das Folgeverhalten, und Strg+Eingabe macht für diese Nachricht das Gegenteil. Über die Häkchen-Schaltfläche kannst du es weiterhin ohne Senden einfügen.',
   'settings.voice.page.section.playbackAndSummary': 'Wiedergabe',
   'settings.voice.page.field.provider': 'Anbieter',
   'settings.voice.page.provider.browser': 'Browser',

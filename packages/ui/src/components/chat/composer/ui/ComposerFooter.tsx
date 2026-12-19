@@ -64,7 +64,7 @@ interface ComposerFooterProps {
     onAbort: () => void;
     onStartDictation: () => void;
     onDictationInsert: (text: string) => void;
-    onDictationInsertAndSend: (text: string) => void;
+    onDictationInsertAndSend: (text: string, modifierHeld?: boolean) => void;
     onDictationSendStart: () => void;
     onDictationStart: () => void;
     onDictationContentHeightChange: (height: number | null) => void;

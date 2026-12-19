@@ -2338,7 +2338,7 @@ export const settingsDict = {
   'settings.voice.page.field.enableVoiceInputAria': "Attiva l'input vocale (dettatura)",
   'settings.voice.page.field.dictationAutoSend': "Invia quando la dettatura si ferma",
   'settings.voice.page.field.dictationAutoSendAria': "Invia il messaggio quando la dettatura si ferma",
-  'settings.voice.page.field.dictationAutoSendInfo': "Invia automaticamente la trascrizione quando interrompi la dettatura con la scorciatoia o Invio. Puoi comunque inserirla senza inviarla usando il pulsante di conferma.",
+  'settings.voice.page.field.dictationAutoSendInfo': "Invia automaticamente la trascrizione quando interrompi la dettatura con la scorciatoia o Invio. Mentre l’agente è in esecuzione, segue il comportamento di follow-up, e Ctrl+Invio fa l’opposto per quel messaggio. Puoi comunque inserirla senza inviarla usando il pulsante di conferma.",
   'settings.voice.page.section.playbackAndSummary': "Riproduzione",
   'settings.voice.page.field.provider': "Provider",
   'settings.voice.page.provider.browser': "Browser",

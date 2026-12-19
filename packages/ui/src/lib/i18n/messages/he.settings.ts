@@ -2392,7 +2392,7 @@ export const settingsDict = {
   'settings.voice.page.field.enableVoiceInputAria': 'הפעל קלט קולי (הכתבה)',
   'settings.voice.page.field.dictationAutoSend': 'שליחה בסיום ההכתבה',
   'settings.voice.page.field.dictationAutoSendAria': 'שליחת ההודעה בסיום ההכתבה',
-  'settings.voice.page.field.dictationAutoSendInfo': 'הטקסט המתומלל יישלח אוטומטית כשתפסיקו להכתיב באמצעות קיצור הדרך או מקש Enter. עדיין אפשר להוסיף אותו בלי לשלוח באמצעות כפתור הסימון.',
+  'settings.voice.page.field.dictationAutoSendInfo': 'הטקסט המתומלל יישלח אוטומטית כשתפסיקו להכתיב באמצעות קיצור הדרך או מקש Enter. בזמן שהסוכן פועל זה עוקב אחר התנהגות המעקב, ו־Ctrl+Enter עושה את ההפך לאותה הודעה. עדיין אפשר להוסיף אותו בלי לשלוח באמצעות כפתור הסימון.',
   'settings.voice.page.section.playbackAndSummary': 'השמעה',
   'settings.voice.page.field.provider': 'ספק',
   'settings.voice.page.provider.browser': 'דפדפן',

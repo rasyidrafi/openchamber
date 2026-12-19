@@ -2371,7 +2371,7 @@ export const settingsDict = {
   "settings.voice.page.field.enableVoiceInputAria": "Ativar entrada por voz (ditado)",
   "settings.voice.page.field.dictationAutoSend": "Enviar ao parar o ditado",
   "settings.voice.page.field.dictationAutoSendAria": "Enviar a mensagem ao parar o ditado",
-  "settings.voice.page.field.dictationAutoSendInfo": "Envia a transcrição automaticamente ao parar o ditado pelo atalho ou pela tecla Enter. Você ainda pode inserir sem enviar usando o botão de confirmação.",
+  "settings.voice.page.field.dictationAutoSendInfo": "Envia a transcrição automaticamente ao parar o ditado pelo atalho ou pela tecla Enter. Enquanto o agente está em execução, segue o comportamento de acompanhamento, e Ctrl+Enter faz o oposto nessa mensagem. Você ainda pode inserir sem enviar usando o botão de confirmação.",
   "settings.voice.page.section.playbackAndSummary": "Reprodução",
   "settings.voice.page.field.provider": "Provedor",
   "settings.voice.page.provider.browser": "Navegador",

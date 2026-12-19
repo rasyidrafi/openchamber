@@ -2282,7 +2282,7 @@ export const settingsDict = {
   'settings.voice.page.field.enableVoiceInputAria': 'Activer la saisie vocale (dictée)',
   'settings.voice.page.field.dictationAutoSend': 'Envoyer à la fin de la dictée',
   'settings.voice.page.field.dictationAutoSendAria': 'Envoyer le message à la fin de la dictée',
-  'settings.voice.page.field.dictationAutoSendInfo': 'Envoie automatiquement la transcription lorsque vous arrêtez la dictée avec le raccourci ou la touche Entrée. Vous pouvez toujours l’insérer sans l’envoyer avec le bouton de validation.',
+  'settings.voice.page.field.dictationAutoSendInfo': 'Envoie automatiquement la transcription lorsque vous arrêtez la dictée avec le raccourci ou la touche Entrée. Pendant que l’agent travaille, cela suit le comportement de suivi, et Ctrl+Entrée fait l’inverse pour ce message. Vous pouvez toujours l’insérer sans l’envoyer avec le bouton de validation.',
   'settings.voice.page.section.playbackAndSummary': 'Lecture',
   'settings.voice.page.field.provider': 'Fournisseur',
   'settings.voice.page.provider.browser': 'Navigateur',

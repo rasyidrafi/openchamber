@@ -2392,7 +2392,7 @@ export const settingsDict = {
   'settings.voice.page.field.enableVoiceInputAria': 'تفعيل الإدخال الصوتي (الإملاء)',
   'settings.voice.page.field.dictationAutoSend': 'إرسال الرسالة عند إيقاف الإملاء',
   'settings.voice.page.field.dictationAutoSendAria': 'إرسال الرسالة عند إيقاف الإملاء',
-  'settings.voice.page.field.dictationAutoSendInfo': 'أرسل النص تلقائيًا عند إيقاف الإملاء باستخدام الاختصار أو مفتاح Enter. يمكنك إدراج النص دون إرساله باستخدام زر علامة الصح.',
+  'settings.voice.page.field.dictationAutoSendInfo': 'أرسل النص تلقائيًا عند إيقاف الإملاء باستخدام الاختصار أو مفتاح Enter. وأثناء تشغيل الوكيل يتبع سلوك المتابعة، وCtrl+Enter يفعل العكس لتلك الرسالة. يمكنك إدراج النص دون إرساله باستخدام زر علامة الصح.',
   'settings.voice.page.section.playbackAndSummary': 'التشغيل',
   'settings.voice.page.field.provider': 'الموفر',
   'settings.voice.page.provider.browser': 'المتصفح',
