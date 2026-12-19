@@ -485,7 +485,7 @@ const createToolEntry = ({ name, description, definitions, parameters, codeMode,
   const normalizeBooleans = booleanNormalizationBlock(parameters);
   const reviveDependsOn = dependsOnRevivalBlock(parameters);
   const [definition] = definitions;
-  const actionSchema = definitions.length === 1 && definition ? singleActionSchema(definition) : multiActionSchema(definitions);
+  const actionSchema = definitions.length === 1 && definition && !compact ? singleActionSchema(definition) : multiActionSchema(definitions);
   const secretRunNormalize = secretRun ? '        if (args.action === "run") args.action = "secret.run"\n' : '';
   const compactSetup = compact ? `        const wire = compactWireCall(${JSON.stringify(name)}, args)\n` : '';
   return String.raw`    tools.add({
@@ -617,7 +617,7 @@ export const buildAgentToolEntries = ({ includeControl, includeSchedule, include
     secretRun: true,
   }) : '',
   image: includeImage ? createToolEntry({ name: 'openchamber_image', description: IMAGE_TOOL_DESCRIPTION, definitions: OPENCHAMBER_IMAGE_ACTION_DEFINITIONS, parameters: IMAGE_PARAMETER_PROPERTIES, codeMode: false }) : '',
-  usage: includeUsage ? createToolEntry({ name: 'openchamber_usage', description: USAGE_TOOL_DESCRIPTION, definitions: COMPACT_SCHEMA.usage.definitions, parameters: COMPACT_SCHEMA.usage.parameters, codeMode: true, compact: true }) : '',
+  usage: includeUsage ? createToolEntry({ name: 'openchamber_usage', description: USAGE_TOOL_DESCRIPTION, definitions: includeControl ? COMPACT_SCHEMA.usage.definitions : COMPACT_SCHEMA.usage.definitions.filter(({ action }) => action === 'usage.read'), parameters: includeControl ? COMPACT_SCHEMA.usage.parameters : { providerId: CONTROL_ONLY_PARAMETER_PROPERTIES.providerId, target: COMPACT_SCHEMA.usage.parameters.target ?? ALL_PARAMETER_PROPERTIES.target }, codeMode: true, compact: true }) : '',
   terminal: includeTerminal ? createToolEntry({ name: 'openchamber_terminal', description: TERMINAL_TOOL_DESCRIPTION, definitions: OPENCHAMBER_TERMINAL_ACTION_DEFINITIONS, parameters: TERMINAL_PARAMETER_PROPERTIES, codeMode: true }) : '',
   actions: includeActions ? createToolEntry({ name: 'openchamber_actions', description: ACTIONS_TOOL_DESCRIPTION, definitions: OPENCHAMBER_PROJECT_ACTIONS_ACTION_DEFINITIONS, parameters: ACTIONS_PARAMETER_PROPERTIES, codeMode: true }) : '',
   workflow: includeWorkflow

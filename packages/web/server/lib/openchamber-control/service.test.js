@@ -1140,6 +1140,8 @@ describe('OpenChamber control service', () => {
       expect(result).toMatchObject({ promptDispatched: true, waitingOnUnknown: true });
       expect(result).not.toHaveProperty('waitingOn');
       expect(result.note).toContain('could not be read');
+      expect(result.note).toContain('session.messages {limit:1}');
+      expect(result.note).not.toContain('session.status');
       warn.mockRestore();
     });
 
@@ -1714,6 +1716,24 @@ describe('usage.read', () => {
   it('answers 503 when this server cannot load the quota module', async () => {
     const { service } = createService({ readSettingsFromDiskMigrated: vi.fn(async () => ({ agentUsageToolEnabled: true })) });
     await expect(service.execute('usage.read', {}, '/repo')).rejects.toMatchObject({ statusCode: 503 });
+  });
+});
+
+describe('watch quota gate', () => {
+  const quotaStart = { mode: 'quota', providerId: 'claude', window: '5h', remainingPercent: 10 };
+  const run = (service, action, input) => service.execute(action, input, '/repo', { contextSessionId: 'ses_1' });
+
+  it('refuses new quota watches while the control tool is off, keeps existing stops, and gates read failures', async () => {
+    const watchRuntime = { execute: vi.fn(async (_owner, action) => ({ action })) };
+    const off = createService({ readSettingsFromDiskMigrated: vi.fn(async () => ({ agentControlToolEnabled: false })), watchRuntime }).service;
+    await expect(run(off, 'watch.start', quotaStart)).rejects.toMatchObject({ statusCode: 403 });
+    await expect(run(off, 'watch.stop', { watchId: 'watch_quota' })).resolves.toMatchObject({ action: 'watch.stop' });
+    expect(watchRuntime.execute).toHaveBeenCalledTimes(1);
+    const on = createService({ readSettingsFromDiskMigrated: vi.fn(async () => ({ agentControlToolEnabled: true })), watchRuntime }).service;
+    await expect(run(on, 'watch.start', quotaStart)).resolves.toMatchObject({ action: 'watch.start' });
+    const broken = createService({ readSettingsFromDiskMigrated: vi.fn(async () => { throw new Error('settings read failed'); }), watchRuntime }).service;
+    await expect(run(broken, 'watch.start', quotaStart)).rejects.toMatchObject({ statusCode: 500 });
+    expect(watchRuntime.execute).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -2623,7 +2643,7 @@ describe('pr.unwatch', () => {
         expect(result).toMatchObject({ stopped: 1, waiting: [{ waitId: URL_7 }, { waitId: 'wait_t' }] });
         expect(watched()).toEqual([7]);
         expect(extensionWaits.stopWaits).not.toHaveBeenCalled();
-        await expect(run('wait.stop', { waitId: URL_9 })).rejects.toMatchObject({ statusCode: 404 });
+        await expect(run('wait.stop', { waitId: URL_9 })).rejects.toMatchObject({ statusCode: 404, message: expect.stringContaining('call wait.start without source to list its waits') });
       } finally {
         await cleanup();
       }

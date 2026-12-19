@@ -65,12 +65,12 @@ describe('compact control tool adapter', () => {
 
   it('moves quota watches to the usage tool while keeping its read action', () => {
     const watched = compactWireCall('openchamber_usage', {
-      action: 'usage.watch', providerId: 'claude', window: '5h', remainingPercent: 10, minutes: 15,
+      action: 'usage.watch', providerId: 'claude', window: '5h', remainingPercent: 10, minutes: 15, watchId: 'watch_1',
     });
     expect(watched).toMatchObject({
       tool: 'openchamber',
       remapAction: true,
-      input: { action: 'watch.start', mode: 'quota', providerId: 'claude', window: '5h', remainingPercent: 10, minutes: 15 },
+      input: { action: 'watch.start', mode: 'quota', providerId: 'claude', window: '5h', remainingPercent: 10, minutes: 15, watchId: 'watch_1' },
     });
     expect(compactWireCall('openchamber_usage', { action: 'usage.watch', providerId: 'claude', window: '5h' }).error)
       .toContain('reset:true or remainingPercent');

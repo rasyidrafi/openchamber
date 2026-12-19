@@ -272,6 +272,8 @@ describe('when to link', () => {
     expect(entries[GUIDANCE]).toBe(`${SESSION_LINK_GUIDANCE}\n\n${WAIT_GUIDANCE}\n\n${DISPATCH_GUIDANCE}\n\n${WAKE_REPLY_GUIDANCE}`);
     expect(entries[GUIDANCE]).toContain('Background subagents and ownWork results wake you.');
     expect(entries[GUIDANCE]).toContain('Use wait.start only for pending work that will not wake you itself.');
+    expect(entries[GUIDANCE]).toContain('wait.start without source');
+    expect(entries[GUIDANCE]).not.toContain('wait.list');
     expect(entries[PINNED]).toBe('');
     expect(entries[MEMORY]).toBe('');
   });
@@ -279,11 +281,15 @@ describe('when to link', () => {
   test('control actions share the Code Mode call path and leave subagent work alone', () => {
     expect(SESSION_LINK_GUIDANCE).toContain('tools.openchamber inside execute');
     expect(SESSION_LINK_GUIDANCE).toContain('if execute is unavailable call openchamber directly');
-    expect(WORKFLOW_GUIDANCE).toContain('models.list via tools.openchamber inside execute');
+    expect(WORKFLOW_GUIDANCE).toContain('models.search via tools.openchamber inside execute');
+    expect(WORKFLOW_GUIDANCE).toContain('{action:"models.search"}');
+    expect(WORKFLOW_GUIDANCE).not.toContain('models.list');
     expect(DISPATCH_GUIDANCE).toContain('session.send');
     expect(DISPATCH_GUIDANCE).toMatch(/only from session\.create with ownWork: true/);
     expect(DISPATCH_GUIDANCE).toMatch(/session\.send or session\.fork, pass returnResult: true with the prompt/);
     expect(DISPATCH_GUIDANCE).toContain('subagent tool');
+    expect(DISPATCH_GUIDANCE).toContain('pool.status via openchamber_pool');
+    expect(DISPATCH_GUIDANCE).not.toContain('pool.result');
   });
 
   test('asks for the task name in the language of the user, the branch in English', () => {
@@ -905,6 +911,11 @@ describe('lead', () => {
     const plainGuidance = Object.values(buildKnowledgeEntries({ ...base, linking: true, workflows: true, lead: null })).join('\n');
     expect(leadGuidance).toContain(WAIT_GUIDANCE);
     expect(plainGuidance).toContain(WAIT_GUIDANCE);
+    expect(leadGuidance).toContain('watch.read and its unread pages');
+    expect(leadGuidance).toContain('wait.start without source');
+    expect(leadGuidance).toContain('models.search');
+    expect(leadGuidance).toContain('read pool.status via openchamber_pool');
+    expect(leadGuidance).not.toMatch(/watch\.list|models\.list|pool\.result|wait\.list/);
     for (const general of [DISPATCH_GUIDANCE, WAKE_REPLY_GUIDANCE, WORKFLOW_GUIDANCE]) {
       expect(leadGuidance).not.toContain(general);
       expect(plainGuidance).toContain(general);

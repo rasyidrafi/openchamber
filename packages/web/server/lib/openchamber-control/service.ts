@@ -179,7 +179,6 @@ const SCHEDULE_TASK_ID_ACTIONS = new Set([
   'schedule.toggle',
 ]);
 
-
 const normalizeWaitTimeoutMs = (value: ControlInput['timeout']) => {
   const seconds = value === undefined || value === null ? DEFAULT_WAIT_TIMEOUT_SECONDS : Number(value);
   if (!Number.isSafeInteger(seconds) || seconds < 1 || seconds > MAX_WAIT_TIMEOUT_SECONDS) {
@@ -1099,6 +1098,7 @@ export const createOpenChamberControlService = (dependencies: ControlDependencie
         if (!watchRuntime) throw new OpenChamberControlError('Watch is unavailable on this server', 503);
         const owner = asNonEmptyString(options.contextSessionId);
         if (!owner || options.hubCaller) throw new OpenChamberControlError('Use Watch from the session receiving the reports', 400);
+        if (action === 'watch.start' && input.mode === 'quota' && (await readSettingsFromDiskMigrated())?.agentControlToolEnabled === false) throw new OpenChamberControlError('The control tool is turned off in OpenChamber settings, so new usage watches cannot start', 403);
         return await watchRuntime.execute(owner, action, { ...input });
       }
       if (action === 'pr.watch' || action === 'pr.unwatch' || action === 'wait.list' || action === 'wait.start' || action === 'wait.stop') {

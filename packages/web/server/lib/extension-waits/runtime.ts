@@ -705,7 +705,7 @@ export function createExtensionWaitsRuntime({
     const builtIn = builtIns.prepare(name, { sessionID, directory, rawArgs });
     if (builtIn) return startBuiltIn(sessionID, builtIn);
     const match = /^([a-z][a-z0-9-]*)\/([a-z][a-z0-9-]*)$/.exec(name);
-    if (!match) throw httpError('source must be "timer", "script", or "<extension>/<wait>" as wait.list names it', 400);
+    if (!match) throw httpError('source must be "timer", "script", or "<extension>/<wait>"; call wait.start without source to list available sources', 400);
     const guestId = match[1] ?? '';
     const typeId = match[2] ?? '';
     await load();
@@ -717,7 +717,7 @@ export function createExtensionWaitsRuntime({
     }
     const guest = providers.get(guestId);
     const type = guest?.waits.find((entry) => entry.id === typeId);
-    if (!guest || !type) throw httpError(`No extension offers the wait "${source}" here; wait.list names the ones this session can start`, 404);
+    if (!guest || !type) throw httpError(`No extension offers the wait "${source}" here; call wait.start without source to list the sources this session can start`, 404);
     const args = parseArgs(type.params, rawArgs);
     const release = reserve(sessionID);
     try {

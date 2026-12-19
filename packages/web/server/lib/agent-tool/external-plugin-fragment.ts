@@ -43,7 +43,7 @@ export const createDynamicAgentToolPluginFragment = () => {
     includeWorkflow: true,
   });
 
-  const renderWithShare = buildAgentToolEntries({
+  const { render: renderWithShare, usage: usageReadOnly } = buildAgentToolEntries({
     includeControl: false,
     includeSchedule: false,
     includeWeb: false,
@@ -54,11 +54,11 @@ export const createDynamicAgentToolPluginFragment = () => {
     includeShare: true,
     includeImage: false,
     includeSecret: false,
-    includeUsage: false,
+    includeUsage: true,
     includeTerminal: false,
     includeActions: false,
     includeWorkflow: false,
-  }).render;
+  });
 
   const blocks = [
     `      for (const existing of tools.list()) {
@@ -83,7 +83,9 @@ ${allEntries.schedule}      }`,
     `      if (enabled.image) {
         for (const id of ${JSON.stringify(OPENCODE_TOOLS_REPLACED_BY_IMAGE)}) tools.remove(id)
 ${allEntries.image}      }`,
-    `      if (enabled.usage) {\n${allEntries.usage}      }`,
+    `      if (enabled.usage) {
+        if (enabled.control) {\n${allEntries.usage}        } else {\n${usageReadOnly}        }
+      }`,
     `      if (enabled.terminal) {\n${allEntries.terminal}      }`,
     `      if (enabled.actions) {\n${allEntries.actions}      }`,
     `      if (enabled.workflow) {\n${allEntries.workflow}      }`,

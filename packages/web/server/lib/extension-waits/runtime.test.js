@@ -617,9 +617,9 @@ return args.trigger`;
     const { runtime } = await createRuntime({ service, catalog: [guest(), guest({ id: 'unapproved', capabilityGrants: ['service'] })] });
     const start = (input) => runtime.startWait({ sessionID: SESSION, directory: DIRECTORY, ...input });
 
-    await expect(start({ source: 'alarm', args: {} })).rejects.toMatchObject({ status: 400, message: expect.stringContaining('<extension>/<wait>') });
-    await expect(start({ source: 'wait-kit/alarm', args: {} })).rejects.toMatchObject({ status: 404 });
-    await expect(start({ source: 'unapproved/timer', args: { seconds: 5 } })).rejects.toMatchObject({ status: 404 });
+    await expect(start({ source: 'alarm', args: {} })).rejects.toMatchObject({ status: 400, message: expect.stringMatching(/<extension>\/<wait>.*wait\.start without source/) });
+    await expect(start({ source: 'wait-kit/alarm', args: {} })).rejects.toMatchObject({ status: 404, message: expect.stringContaining('wait.start without source') });
+    await expect(start({ source: 'unapproved/timer', args: { seconds: 5 } })).rejects.toMatchObject({ status: 404, message: expect.stringContaining('wait.start without source') });
     await expect(start({ source: 'wait-kit/timer', args: { seconds: 'five' } })).rejects.toMatchObject({ status: 400, message: 'Argument "seconds" must be a number' });
     // Only the last one reached the service, which refused it.
     await expect(start({ source: 'wait-kit/timer', args: { seconds: 99_999 } })).rejects.toMatchObject({
@@ -817,7 +817,7 @@ return args.trigger`;
     await runtime.startWait({ sessionID: SESSION, directory: DIRECTORY, source: 'wait-kit/timer', args: { seconds: 9 } });
 
     expect(await runtime.stopWaits(SESSION, one.waiting.waitId)).toMatchObject({ stopped: 1, waiting: [{ args: { seconds: 9 } }] });
-    await expect(runtime.stopWaits(SESSION, one.waiting.waitId)).rejects.toMatchObject({ status: 404 });
+    await expect(runtime.stopWaits(SESSION, one.waiting.waitId)).rejects.toMatchObject({ status: 404, message: expect.stringContaining('wait.start without source') });
     expect(await runtime.stopWaits(SESSION)).toMatchObject({ stopped: 1, waiting: [] });
   });
 

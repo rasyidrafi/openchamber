@@ -103,11 +103,11 @@ export const SESSION_LINK_GUIDANCE = 'For control actions use tools.openchamber 
 export const WORK_NAME_GUIDANCE = "Call work.name once the task is clear: up to 4 words naming the task, never a step, in the language of the user's latest message. A branch name stays in English. Rename only for a different task. Keep user names.";
 
 export const WAIT_GUIDANCE = 'Code Mode: JSON.parse openchamber results, check ok before data. Use wait.start only for pending work that will not wake you itself.'
-  + ' Check wait.list, register {source:"script",args:{code,minutes,hours}} for one model-free check and wake, then end turn. No polling or recurring model calls; separate automation only on explicit request.';
+  + ' Call wait.start without source to list waits and sources; register {source:"script",args:{code,minutes,hours}} for one model-free check and wake, then end turn. No polling or recurring model calls; separate automation only on explicit request.';
 
 export const DISPATCH_GUIDANCE = 'Small tasks: subagent tool. New chat for user interaction: session.create without ownWork. Delegate for your own result (even if user requested): nested ownership only from session.create with ownWork: true.'
   + ' Find existing sessions by title via session.list. For a result from session.send or session.fork, pass returnResult: true with the prompt.'
-  + ' Background subagents and ownWork results wake you. Keep immediate delivery unless noisy (watch.start childIds, mode batch/overview, minutes; watch.read for detail). Only for explicitly requested standing teams: pool.create with approved models, verify pool.result evidence.';
+  + ' Background subagents and ownWork results wake you. Keep immediate delivery unless noisy (watch.start childIds, mode batch/overview, minutes; watch.read for detail). Only for explicitly requested standing teams: pool.create with approved models, verify evidence with pool.status via openchamber_pool.';
 
 export const WAKE_REPLY_GUIDANCE = 'After a background or session wake, repeat outstanding questions, decisions and user steps in your final reply: earlier replies fold.';
 
@@ -197,7 +197,7 @@ const buildPinnedBlock = ({ notes, plans }: { notes: KnowledgeNote[]; plans: Kno
 export const REPLY_COMMAND_GUIDANCE = 'Commands for the user to run: reply with a ```bash fence and end turn. Run uses the session folder without stdin; no prompts. Continue automatically on output.';
 
 export const WORKFLOW_GUIDANCE = 'When a task has many similar independent pieces (a review per file, an audit across modules, a migration of many files) or needs cross-checks at scale, explicitly offer a workflow (openchamber_workflow runs many background agents). Do this even when only planning. Skip single features and short loops.'
-  + ' Before proposing, look up models.list via tools.openchamber inside execute (await tools.openchamber({action:"models.list"})) or call openchamber directly if execute is unavailable. For each phase, propose a specific model from an available provider based on the capabilities needed and remaining quota when known. Unspecified agents inherit your model.'
+  + ' Before proposing, look up models.search via tools.openchamber inside execute (await tools.openchamber({action:"models.search"})) or call openchamber directly if execute is unavailable. For each phase, propose a specific model from an available provider based on the capabilities needed and remaining quota when known. Unspecified agents inherit your model.'
   + ' For planning only, give the workflow proposal in your reply without asking for approval yet. Run on request after chat approval of plan and models even with auto-approval; never start one unasked.';
 
 export const SECRET_REQUEST_GUIDANCE = 'Always request API keys, tokens, passwords and other secrets privately via openchamber_secret (action "secret.request" for a file, "secret.run" for a command). Never ask for them in chat text.';

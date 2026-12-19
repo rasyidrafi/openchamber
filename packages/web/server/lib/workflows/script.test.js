@@ -98,7 +98,7 @@ describe('parseWorkflowScript', () => {
     ['both cron and event', "{ cron: '0 9 * * *', event: 'pr' }", /each \{ cron, timezone \}, \{ event, args \}/],
     ['two webhooks', "{ webhook: 'github' }, { webhook: 'generic' }", /at most one webhook trigger/],
     ['a delivery header on a known service', "{ webhook: 'github', deliveryHeader: 'X-Id' }", /deliveryHeader is only for "generic"/],
-    ['an event that names no source', "{ event: 'merged' }", /"pr" or a source wait.list names/],
+    ['an event that names no source', "{ event: 'merged' }", /"pr" or a source listed by wait\.start without source/],
     ['nested args', "{ event: 'pr', args: { url: { href: 'x' } } }", /args of strings, numbers and booleans/],
     ['an unknown field', "{ cron: '0 9 * * *', every: 5 }", /meta.triggers\[0\]: Unrecognized key: "every"/],
   ])('refuses a trigger with %s', (_, trigger, message) => {

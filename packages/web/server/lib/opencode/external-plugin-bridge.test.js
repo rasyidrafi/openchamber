@@ -161,7 +161,7 @@ describe('external-plugin-bridge', () => {
       agentKnowledgeToolEnabled: false,
       agentMemoryToolEnabled: false,
       agentNotifyToolEnabled: false,
-      agentUsageToolEnabled: false,
+      agentUsageToolEnabled: true,
       agentTerminalToolEnabled: false,
       agentWorkflowToolEnabled: false,
     };
@@ -214,6 +214,8 @@ describe('external-plugin-bridge', () => {
       expect(active.added).toHaveProperty('openchamber_render');
       expect(active.added).toHaveProperty('openchamber_secret');
       expect(active.added).toHaveProperty('openchamber_image');
+      expect(active.added).toHaveProperty('openchamber_usage');
+      expect(active.added.openchamber_usage.input.properties.action.enum).toContain('usage.watch');
       expect(active.added).not.toHaveProperty('openchamber_knowledge');
       expect(active.removed).toContain('browser_open');
       expect(active.removed).toContain('browser_tab_click');
@@ -241,7 +243,16 @@ describe('external-plugin-bridge', () => {
       expect(afterToggle.added).not.toHaveProperty('openchamber_image');
       expect(afterToggle.removed).not.toContain('experimental_image_generate');
 
-      // 4. Managed OpenCode child env suppresses external plugin even while bridge file exists.
+      // 4. Control off leaves usage read-only.
+      const reloadsBeforeControlOff = mock.getReloadCounts().toolReloads;
+      settings = { ...settings, agentControlToolEnabled: false };
+      await runtime.syncBridge();
+      await vi.waitFor(() => expect(mock.getReloadCounts().toolReloads).toBeGreaterThan(reloadsBeforeControlOff));
+      const usageReadOnly = mock.runToolTransform().added.openchamber_usage;
+      expect(usageReadOnly.input.properties.action.enum).toEqual(['usage.read']);
+      expect(Object.keys(usageReadOnly.input.properties.parameters.properties).sort()).toEqual(['providerId', 'target']);
+
+      // 5. Managed OpenCode child env suppresses external plugin even while bridge file exists.
       const savedUrl = process.env.OPENCHAMBER_AGENT_TOOL_URL;
       process.env.OPENCHAMBER_AGENT_TOOL_URL = 'http://127.0.0.1:9999/api/openchamber/agent-tool';
       try {
@@ -253,7 +264,7 @@ describe('external-plugin-bridge', () => {
         else process.env.OPENCHAMBER_AGENT_TOOL_URL = savedUrl;
       }
 
-      // 5. OpenChamber closes -> cleanup removes bridge file, watcher reloads, builtins return.
+      // 6. OpenChamber closes -> cleanup removes bridge file, watcher reloads, builtins return.
       const reloadsBeforeClose = mock.getReloadCounts();
       await runtime.cleanupBridge();
       await vi.waitFor(() => {

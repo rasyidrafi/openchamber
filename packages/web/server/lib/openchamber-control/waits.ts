@@ -85,7 +85,7 @@ export const runWaitAction = async ({ action, input, sessionID, extensionWaits, 
       await extensionWaits.load();
       const others = extensionWaits.snapshot().waits.filter((wait) => wait.sessionID === sessionID);
       const { stopped } = await prWatch.unwatch(sessionID, waitId);
-      if (!stopped) throw new OpenChamberControlError(`This session has no wait ${waitId}; wait.list names its waits`, 404);
+      if (!stopped) throw new OpenChamberControlError(`This session has no wait ${waitId}; call wait.start without source to list its waits`, 404);
       return { waiting: [...await prWatch.listWaits(sessionID), ...others], stopped: 1 };
     }
     const pulls = await prWatch.listWaits(sessionID);

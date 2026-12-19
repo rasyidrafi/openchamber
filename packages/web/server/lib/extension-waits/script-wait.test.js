@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { checkScriptAutomation, wrapScript } from './script-wait.js';
+import { SCRIPT, checkScriptAutomation, wrapScript } from './script-wait.js';
 
 const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
 
@@ -19,6 +19,18 @@ describe('wrapScript', () => {
   it('ends on a throw and keeps its error, so a failure OpenCode retries is not missed', async () => {
     expect(await run('throw new Error("boom")', { s: 4 })).toMatchObject({ done: true, state: { s: 4, error: expect.stringContaining('boom') } });
     expect(await run('throw ""')).toMatchObject({ done: true, state: { error: 'it threw an empty value' } });
+  });
+});
+
+describe('SCRIPT example', () => {
+  it('reads pool status through openchamber_pool', async () => {
+    const code = SCRIPT.description.slice(SCRIPT.description.indexOf('const r = JSON.parse'));
+    const tools = { openchamber_pool: async (input) => {
+      expect(input).toEqual({ action: 'pool.status', parameters: { poolId: 'POOL_ID' } });
+      return JSON.stringify({ ok: true, action: 'pool.status', data: { tasks: [{ key: 'proof', state: 'done' }, { key: 'next', state: 'queued' }], done: 1 } });
+    } };
+    const result = await new AsyncFunction('state', 'tools', wrapScript(code))(null, tools);
+    expect(result.state.wake).toBe('Proof ready. Completed: 1, previous check: none');
   });
 });
 

@@ -16,7 +16,7 @@ type RunningBefore = boolean | 'unknown';
 
 const PROMPT_WAITS_NOTE = 'The session is waiting for the user to answer what waitingOn lists. Your prompt is in its inbox, and its agent may not read it until the user answers there. Send the user to that session to answer; don\'t report the prompt as read.';
 
-const PROMPT_WAIT_UNKNOWN_NOTE = 'The prompt was sent, but whether the session waits for the user could not be read. Its agent may not read the prompt until the user answers a request open in that session; check it with session.status before reporting the prompt as read.';
+const PROMPT_WAIT_UNKNOWN_NOTE = 'The prompt was sent, but whether the session waits for the user could not be read. Its agent may not read the prompt until the user answers a request open in that session; check it with session.messages {limit:1} before reporting the prompt as read.';
 
 const textOf = (value: JsonValue | undefined) => asNonEmptyString(value) ?? '';
 const listOf = (value: JsonValue | undefined) => (Array.isArray(value) ? value : []);

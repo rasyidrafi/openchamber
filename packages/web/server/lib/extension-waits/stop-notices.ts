@@ -61,7 +61,7 @@ export const createStopWaits = <Provider extends StopProvider>({ waitsOf, load, 
     await load();
     const every = waitId === undefined || waitId === null || waitId === '';
     const ending = waitsOf(sessionID).filter((wait) => every || wait.id === waitId);
-    if (!every && ending.length === 0) throw httpError(`This session has no wait ${waitId}; wait.list names its waits`, 404);
+    if (!every && ending.length === 0) throw httpError(`This session has no wait ${waitId}; call wait.start without source to list its waits`, 404);
     let removed: Wait[];
     try {
       removed = await drop(...ending);

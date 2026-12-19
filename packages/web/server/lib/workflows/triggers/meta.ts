@@ -74,7 +74,7 @@ const checkTrigger = (trigger: WorkflowTrigger, index: number) => {
   } else if (isWebhookTrigger(trigger)) {
     if (trigger.deliveryHeader && trigger.webhook !== 'generic') throw new WorkflowTriggerError(`${at}.deliveryHeader is only for "generic"; ${trigger.webhook} names its own delivery header`);
   } else if (trigger.event !== PR_EVENT && !EXTENSION_EVENT.test(trigger.event)) {
-    throw new WorkflowTriggerError(`${at}.event is "pr" or a source wait.list names, such as "github/pr-merged"`);
+    throw new WorkflowTriggerError(`${at}.event is "pr" or a source listed by wait.start without source, such as "github/pr-merged"`);
   }
 };
 

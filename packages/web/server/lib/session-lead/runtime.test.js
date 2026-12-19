@@ -1207,7 +1207,7 @@ describe('handing a session to a lead', () => {
     const { handover, calls, metadata } = setup({ busy: true });
     await handover.handOver('ses_old', 'ses_lead');
     expect(metadata.ses_old).toEqual({ openchamber: { kind: 'operator-child', parentID: 'ses_lead' } });
-    expect(calls[0]).toEqual(['update', 'ses_old', ['edit', 'question', 'openchamber_secret', 'openchamber_report']]);
+    expect(calls[0]).toEqual(['update', 'ses_old', ['edit', 'question', 'openchamber_secret']]);
     expect(calls).toContainEqual(['register', 'ses_lead', 'ses_old', 'msg_idle']);
     const wake = calls.find(([kind, id]) => kind === 'synthetic' && id === 'ses_lead');
     expect(wake[2]).toBe(true);
@@ -1252,6 +1252,6 @@ describe('handing a session to a lead', () => {
     const results = await Promise.allSettled([handover.handOver('ses_old', 'ses_lead'), handover.handOver('ses_old', 'ses_lead2')]);
     expect(results.map((result) => result.status)).toEqual(['fulfilled', 'rejected']);
     expect(metadata.ses_old.openchamber.parentID).toBe('ses_lead');
-    expect(calls.filter(([kind]) => kind === 'update')).toEqual([['update', 'ses_old', ['edit', 'question', 'openchamber_secret', 'openchamber_report']]]);
+    expect(calls.filter(([kind]) => kind === 'update')).toEqual([['update', 'ses_old', ['edit', 'question', 'openchamber_secret']]]);
   });
 });

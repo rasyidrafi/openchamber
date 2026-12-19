@@ -145,7 +145,7 @@ export const createCompactControlSchema = (
   const controlParameters = {
     ...pick(merged, [
       'projectId', 'directory', 'sessionId', 'target', 'prompt', 'agent', 'model', 'ownWork',
-      'worktree', 'carry', 'messageId', 'role', 'limit', 'all', 'query', 'offset', 'path',
+      'worktree', 'carry', 'messageId', 'role', 'limit', 'all', 'query', 'provider', 'offset', 'path',
       'name', 'parentId', 'folder', 'title', 'branch', 'watchId', 'childIds', 'cursor',
       'source', 'args', 'waitId',
     ]),
@@ -167,9 +167,13 @@ export const createCompactControlSchema = (
   const poolParameters: ParameterMap = pick(merged, ['poolId', 'pool']);
 
   const usageParameters = {
-    target: mustParameter(allProperties, 'target'),
+    target: {
+      ...mustParameter(allProperties, 'target'),
+      description: 'usage.read only: where to read usage from. Default and { kind: "local" }: the machine running the calling agent.',
+    },
     providerId: { type: 'string', description: 'usage.read: one provider, such as claude or codex; omit for every configured provider. usage.watch: the provider to watch, required' },
     window: { type: 'string', description: 'usage.watch: usage window key from usage.read' },
+    watchId: { type: 'string', description: 'usage.watch: id of an existing watch to replace; omit for a new one' },
     minutes: { type: 'integer', minimum: 1, maximum: 1440, description: 'usage.watch: how often to check, default 5' },
     remainingPercent: { type: 'number', minimum: 0, maximum: 100, description: 'usage.watch: wake when the remaining percent drops to this value' },
     reset: { type: 'boolean', description: 'usage.watch: wake on a confirmed usage window reset' },
@@ -185,7 +189,7 @@ export const createCompactControlSchema = (
         {
           action: 'usage.watch',
           title: 'Watch usage limits',
-          description: 'Wake this session when a provider usage window drops to remainingPercent or resets. providerId and window come from usage.read; pass reset:true, remainingPercent, or both; minutes defaults to 5',
+          description: 'Wake this session when a provider usage window drops to remainingPercent or resets. providerId and window come from usage.read; pass reset:true, remainingPercent, or both; minutes defaults to 5. Stop it with openchamber watch.stop and watchId.',
         },
       ],
       parameters: usageParameters,
@@ -210,7 +214,7 @@ export function compactWireCall(toolName: string, args: AgentToolInput): Compact
 
   if (toolName === 'openchamber_usage') {
     if (action !== 'usage.watch') return { tool: toolName, input: { ...args, action } };
-    const allowed = ['providerId', 'window', 'minutes', 'remainingPercent', 'reset'];
+    const allowed = ['providerId', 'window', 'watchId', 'minutes', 'remainingPercent', 'reset'];
     for (const [key, value] of Object.entries(args)) {
       if (key === 'action' || key === 'parameters' || value === undefined) continue;
       if (!allowed.includes(key)) {
@@ -228,6 +232,7 @@ export function compactWireCall(toolName: string, args: AgentToolInput): Compact
       return { tool: toolName, input: {}, error: 'remainingPercent must be a number from 0 to 100' };
     }
     const input: AgentToolInput = { action: 'watch.start', mode: 'quota', providerId, window: windowKey };
+    if (args.watchId !== undefined) input.watchId = args.watchId;
     if (args.minutes !== undefined) input.minutes = args.minutes;
     if (remaining !== undefined) input.remainingPercent = remaining;
     if (reset) input.reset = true;

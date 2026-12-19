@@ -171,14 +171,19 @@ the user can want independently:
 - `openchamber_usage` — `usage.read`, the provider quotas Settings → Usage
   shows (`../openchamber-control/usage-read.js`): every configured provider's
   result as the page gets it, without `accountLabel`, or one with
-  `providerId`. Off by default:
+  `providerId`, and accepts `target` like the control tool. Off by default:
   enabled only while `agentUsageToolEnabled` is `true`, and the action reads
   the setting on every call and refuses while it is not. Each call runs the
   page's readers again, so the description tells agents to read once per
   decision and that a rate-limited provider answers with its last sample. It
   sits behind Code Mode like notify, since the chat draws nothing from its
   call, and its catalog line says to read it when the user asks about limits
-  or a model choice depends on them, never before every task.
+  or a model choice depends on them, never before every task. While the
+  control tool is off it exposes only `usage.read` with `providerId` and
+  `target`; with the control tool on it gains `usage.watch`, and the control
+  service refuses new quota `watch.start` calls while
+  `agentControlToolEnabled` is `false` so a stale plugin cannot start one
+  (existing watches keep running).
 - `openchamber_terminal` — `terminal.list` and `terminal.read`, the terminal
   panel read-only (`../openchamber-control/terminal-read.js`): the terminals
   open in the session's folder and one's retained output as plain text. Off by
