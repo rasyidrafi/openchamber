@@ -3811,6 +3811,7 @@ export const dict: Record<I18nKey, string> = {
   'quota.window.monthlyCredits': '每月积分',
   'quota.window.purchasedCredits': '已购买积分',
   'quota.window.freeCredits': '免费积分',
+  'quota.window.free': '免费额度',
   'quota.window.billingCycle': '账单周期',
   'quota.window.auto': '自动',
   'quota.window.api': 'API',

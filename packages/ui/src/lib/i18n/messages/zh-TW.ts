@@ -3810,6 +3810,7 @@ export const dict: Record<I18nKey, string> = {
   'quota.window.monthlyCredits': '每月點數',
   'quota.window.purchasedCredits': '已購買點數',
   'quota.window.freeCredits': '免費點數',
+  'quota.window.free': '免費額度',
   'quota.window.billingCycle': '計費週期',
   'quota.window.auto': '自動',
   'quota.window.api': 'API',

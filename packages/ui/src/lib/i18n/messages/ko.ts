@@ -3810,6 +3810,7 @@ export const dict: Record<I18nKey, string> = {
   'quota.window.monthlyCredits': '월간 크레딧',
   'quota.window.purchasedCredits': '구매한 크레딧',
   'quota.window.freeCredits': '무료 크레딧',
+  'quota.window.free': '무료 한도',
   'quota.window.billingCycle': '결제 주기',
   'quota.window.auto': '자동',
   'quota.window.api': 'API',

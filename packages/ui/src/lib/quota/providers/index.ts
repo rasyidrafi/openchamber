@@ -33,4 +33,5 @@ export const QUOTA_PROVIDERS: QuotaProviderMeta[] = [
   { id: 'xai', name: 'xAI' },
   { id: 'mistral', name: 'Mistral' },
   { id: 'kenari', name: 'Kenari' },
+  { id: 'tokenharbor', name: 'Token Harbor' },
 ];

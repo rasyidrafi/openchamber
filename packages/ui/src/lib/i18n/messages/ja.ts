@@ -3806,6 +3806,7 @@ export const dict: Record<I18nKey, string> = {
   'quota.window.monthlyCredits': '月間クレジット',
   'quota.window.purchasedCredits': '購入済みクレジット',
   'quota.window.freeCredits': '無料クレジット',
+  'quota.window.free': '無料枠',
   'quota.window.billingCycle': '請求サイクル',
   'quota.window.auto': '自動',
   'quota.window.api': 'API',

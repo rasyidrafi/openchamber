@@ -3612,6 +3612,7 @@ export const dict = {
   'quota.window.monthlyCredits': 'Aylık Kredi',
   'quota.window.purchasedCredits': 'Satın Alınan Kredi',
   'quota.window.freeCredits': 'Ücretsiz Kredi',
+  'quota.window.free': 'Ücretsiz limit',
   'quota.window.billingCycle': 'Fatura Dönemi',
   'quota.window.auto': 'Otomatik',
   'quota.window.api': 'API',

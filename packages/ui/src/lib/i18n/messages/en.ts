@@ -3810,6 +3810,7 @@ export const dict = {
   'quota.window.monthlyCredits': 'Monthly Credits',
   'quota.window.purchasedCredits': 'Purchased Credits',
   'quota.window.freeCredits': 'Free Credits',
+  'quota.window.free': 'Free Allowance',
   'quota.window.billingCycle': 'Billing Cycle',
   'quota.window.auto': 'Auto',
   'quota.window.api': 'API',

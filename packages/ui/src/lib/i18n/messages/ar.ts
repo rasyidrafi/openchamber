@@ -3675,6 +3675,7 @@ export const dict: Record<I18nKey, string> = {
   'quota.window.monthlyCredits': 'الأرصدة الشهرية',
   'quota.window.purchasedCredits': 'الأرصدة المشتراة',
   'quota.window.freeCredits': 'الأرصدة المجانية',
+  'quota.window.free': 'السماح المجاني',
   'quota.window.billingCycle': 'دورة الفوترة',
   'quota.window.auto': 'تلقائي',
   'quota.window.api': 'API',

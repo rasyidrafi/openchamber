@@ -3801,6 +3801,7 @@ export const dict: Record<I18nKey, string> = {
   "quota.window.monthlyCredits": "Créditos mensais",
   "quota.window.purchasedCredits": "Créditos comprados",
   "quota.window.freeCredits": "Créditos gratuitos",
+  "quota.window.free": "Cota gratuita",
   "quota.window.billingCycle": "Ciclo de cobrança",
   "quota.window.auto": "Automático",
   "quota.window.api": "API",

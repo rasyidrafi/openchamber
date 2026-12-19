@@ -81,8 +81,9 @@ the list loses its usage card with no error.
 | `zenmux` | ZenMux | `providers/zenmux.js` | Optional Platform API key stored under `~/.config/openchamber/quota/zenmux.json` (`platformApiKey`). The OpenCode chat key is not used. |
 | `xai` | xAI | `providers/xai.js` | `xai` OAuth entry in OpenCode `auth.json` |
 | `kenari` | Kenari | `providers/kenari.ts` | `kenari` (API key under `key` or `token`) |
+| `tokenharbor` | Token Harbor | `providers/tokenharbor.ts` | `tokenharbor` (API key under `key` or `token`) |
 
-Kenari quota is web-only in this fork. The VS Code extension keeps its own provider copy and has no Kenari reader, so the Kenari card never appears there. See *Kenari quota semantics* below.
+Kenari quota is web-only in this fork. The VS Code extension keeps its own provider copy and has no Kenari reader, so the Kenari card never appears there. See *Kenari quota semantics* below. Token Harbor quota is likewise web-only here, with no VS Code reader. See *Token Harbor quota semantics* below.
 
 ## Who reads quota
 
@@ -133,6 +134,15 @@ Kenari publishes its account reads at `https://kenari.id/docs/account`. The prov
 - **Balance**: `GET /v1/account/balance` reports micro Rupiah (`1_000_000` micro Rupiah is Rp 1). The available amount becomes the `credits_balance` window with a Rupiah value label and no percent. This read is best-effort: a failure drops the row and leaves the plan windows, and a successful quota read with no balance still refreshes.
 - **Failure classes**: 401 is a rejected key. 403 `shared_key_not_allowed` and 403 `restricted_key_not_allowed` each name the key kind that cannot read account usage, so the remedy differs from re-entering the key. Any other HTTP failure reports its status.
 - **Plan label**: the plan name becomes `planLabel` when the response carries one.
+
+## Token Harbor quota semantics
+
+Token Harbor publishes its allowance read at `https://tokenharbor.ai/docs/api/allowance`. The provider reads `GET https://tokenharbor.ai/api/cli/free-tier` with the OpenCode API key stored under `tokenharbor`, so the card follows the credential chat already uses and needs no second form. The endpoint is the same lookup the dashboard allowance card reads, it is read-only and free, and its answer may be cached by the provider for 15 seconds. Verified live on 2026-12-19 with the stored `tokenharbor` key: an Agent Pass account answers `on_plan: true`, `plan_used_pct: 4`, `used_pct: 16`, with `reset_at` and `period_ends_at` naming the same 7-day reset.
+
+- **Windows**: the Pass allowance and the free-model allowance are measured separately but share one 7-day window, so both windows carry `windowSeconds: 604800` and the same reset. `plan_used_pct` becomes the `weekly` window only while `on_plan` is true, and `plan_name` becomes `planLabel` then. `used_pct` becomes the `free` window. Percentages arrive as whole numbers, so no fraction conversion applies. A missing percent falls back to 100 only when its `*_exhausted` flag is true. A window without a usable percent is dropped on its own; no usable window is a failed refresh. Before the first request starts the window (`activated: false`), both percents read 0 with a null reset, and the free window still shows.
+- **Free availability**: `free_unavailable` with its `free_unavailable_note` becomes the free window's value label, since the reset does not bring that allowance back. `models_enabled: false` becomes the `Free models off` value label, since `:free` calls are then refused whatever the percent says.
+- **Wallet**: the read carries percentages, not dollar amounts, and no balance field, so no credits row is drawn. Other fields in the response are outside the documented contract and are ignored.
+- **Failure classes**: 401 is a rejected key. 403 `email_verification_required` surfaces the provider's own message. 5xx is the provider's lookup failure and reads as a retry. Any other HTTP failure reports its status.
 
 ## OpenCode Go credential and quota semantics
 
