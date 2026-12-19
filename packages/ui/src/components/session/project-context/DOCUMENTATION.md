@@ -12,6 +12,7 @@ drawer.
 | `KnowledgeSearchBar.tsx` | the floating search bar |
 | `NotesSection.tsx` | note list, per-note title/preview, the open note, pin, delete |
 | `NoteEditor.tsx` | the note editor: Markdown that reads formatted while you type |
+| `NoteAssetMarkdown.tsx` | how a note preview draws a stored asset: the composer chip for an image or a file |
 | `TodosSection.tsx` | todo list, add/toggle/edit/delete/clear, drag reorder, the plan a todo belongs to |
 | `todoList.ts` | todo list order: completed last, check and uncheck, what a todo waits for |
 | `PlansSection.tsx` | plan list, create, import, pin, open; the progress mark |
@@ -473,6 +474,21 @@ Filtering is display-only: every mutation still acts on the full list, so
 reordering or clearing completed todos while a filter is active cannot drop
 hidden items. The query resets when the project changes, since a query that
 matched the old project would silently hide everything in the new one.
+
+## Note attachments
+
+A note references a stored asset as `![name](oc-note-asset://id)` for an image
+and `[name](oc-note-asset://id)` for a file. The card reads the first line as
+its title, so `noteCardContent` takes the references out of that line and hands
+them to the preview, whose title becomes the filename when the line held
+nothing else. The preview rewrites the scheme to the authenticated asset URL,
+because the shared renderer keeps only addresses it can classify, and
+`NoteAssetMarkdown.tsx` draws those as the composer's attachment chip, which
+opens the asset; a chip recognizes its own address by the path `noteAssetUrl`
+builds, so an external image or link in a note keeps its chat component.
+In the editor an asset draws where it is written, a thumbnail for an image and
+a chip for a file, and only the line under the cursor shows its Markdown. An
+inserted attachment starts its own block, so the first line stays a title.
 
 ## Invariants
 

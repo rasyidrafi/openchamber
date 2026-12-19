@@ -13,7 +13,8 @@ import { formatKnowledgeDate, splitNoteTitle } from './knowledgeFormat';
 import { noteDeleteKey, scheduleKnowledgeDelete, usePendingKnowledgeDeletes } from './pendingKnowledgeDeletes';
 import { useI18n } from '@/lib/i18n';
 import { PROJECT_NOTE_BODY_MAX_LENGTH, uploadNoteAsset, type ProjectNote, type ProjectRef } from '@/lib/projectContextApi';
-import { noteAssetMarkdown, noteAssetUrl, noteFileMarkdown } from '@/lib/noteAssets';
+import { extractNoteAssetMarkdown, noteAssetMarkdown, noteAssetUrl, noteFileMarkdown } from '@/lib/noteAssets';
+import { noteAssetMarkdownComponents } from './NoteAssetMarkdown';
 import { prepareAttachmentFile } from '@/sync/attachment-files';
 import { KNOWLEDGE_ICON_BUTTON_CLASS } from './knowledgeRowStyle';
 import { openSessionLink } from '@/lib/router/openSessionFromRoute';
@@ -76,6 +77,13 @@ const notePreviewContent = (projectRef: ProjectRef, body: string): string => bod
   (_match, assetId: string) => noteAssetUrl(projectRef, assetId),
 );
 
+const noteCardContent = (body: string) => {
+  const { title: firstLine, rest } = splitNoteTitle(body);
+  const { text, references } = extractNoteAssetMarkdown(firstLine);
+  const preview = [...references.map((reference) => reference.markdown), rest].filter(Boolean).join('\n\n');
+  return { title: text || references[0]?.filename || '', preview };
+};
+
 const NoteCard: React.FC<{
   projectRef: ProjectRef;
   note: ProjectNote;
@@ -86,8 +94,8 @@ const NoteCard: React.FC<{
   selected: boolean;
 }> = ({ projectRef, note, pinned, onOpen, onTogglePinned, onDelete , selected}) => {
   const { t } = useI18n();
-  const { title, rest } = React.useMemo(() => splitNoteTitle(note.body), [note.body]);
-  const fadePreview = rest.length > PREVIEW_FADE_MIN_CHARS || rest.split('\n').length > PREVIEW_FADE_MIN_LINES;
+  const { title, preview } = React.useMemo(() => noteCardContent(note.body), [note.body]);
+  const fadePreview = preview.length > PREVIEW_FADE_MIN_CHARS || preview.split('\n').length > PREVIEW_FADE_MIN_LINES;
   const menuItems = [{
     id: 'delete',
     label: t('rightSidebar.contextNotesTodo.notes.actions.delete'),
@@ -115,7 +123,7 @@ const NoteCard: React.FC<{
       menuItems={menuItems}
       footer={<NoteMeta note={note} pinned={pinned} />}
     >
-      {rest ? (
+      {preview ? (
         <div
           className="max-h-[4.5lh] overflow-hidden typography-meta text-muted-foreground"
           style={fadePreview ? PREVIEW_FADE_STYLE : undefined}
@@ -123,7 +131,12 @@ const NoteCard: React.FC<{
             if (event.target instanceof Element && event.target.closest('a')) event.stopPropagation();
           }}
         >
-          <SimpleMarkdownRenderer content={notePreviewContent(projectRef, rest)} className="typography-meta" enableFileReferences={false} />
+          <SimpleMarkdownRenderer
+            content={notePreviewContent(projectRef, preview)}
+            extraComponents={noteAssetMarkdownComponents}
+            className="typography-meta"
+            enableFileReferences={false}
+          />
         </div>
       ) : null}
     </KnowledgeCard>

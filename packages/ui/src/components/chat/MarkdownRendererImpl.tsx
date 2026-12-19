@@ -4,6 +4,7 @@ import {
   Streamdown,
   Block,
   type BlockProps,
+  type Components,
   type HighlightResult,
 } from 'streamdown';
 import type { Pluggable } from 'unified';
@@ -129,6 +130,7 @@ export interface MarkdownContentProps {
   svgFences?: boolean;
   literalText?: boolean;
   guestLinks?: readonly GuestLinkRule[] | null;
+  extraComponents?: Components;
 }
 
 export function MarkdownContent({
@@ -163,6 +165,7 @@ export function MarkdownContent({
   svgFences = false,
   literalText = false,
   guestLinks = null,
+  extraComponents,
 }: MarkdownContentProps) {
   const themeSystem = useOptionalThemeSystem();
   const theme = exportTheme ?? themeSystem?.currentTheme ?? getDefaultTheme(
@@ -190,6 +193,10 @@ export function MarkdownContent({
   }, [isVSCode, purpose, preparedHighlights, fileReferences, directory, confirmFile]);
   const plugins = React.useMemo(() => ({ code, math: markdownMath, cjk: getMarkdownCjk(singleTilde), renderers: markdownLanguageRenderers }), [code, singleTilde]);
   const activeGuestLinks = guestLinks && guestLinks.length > 0 && !purpose ? guestLinks : null;
+  const components = React.useMemo(
+    () => (extraComponents ? { ...markdownComponents, ...extraComponents } : markdownComponents),
+    [extraComponents],
+  );
   const processing = React.useMemo(() => {
     const base = getMarkdownProcessingOptions(allowRawHtml, isVSCode, singleTilde);
     const extra: Pluggable[] = [];
@@ -230,7 +237,7 @@ export function MarkdownContent({
     <Streamdown
       {...processing}
       data-oc-streamdown=""
-      components={markdownComponents}
+      components={components}
       plugins={plugins}
       mode={windowed ? 'streaming' : mode}
       isAnimating={isStreaming}

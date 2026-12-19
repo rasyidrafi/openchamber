@@ -208,6 +208,16 @@ const mount = async () => {
   await render();
 };
 
+/** The card's Markdown arrives in a chunk the first frame has not loaded yet. */
+const cardChip = async (noteId: string, href: string) => {
+  for (let attempt = 0; attempt < 50; attempt += 1) {
+    const chip = host.querySelector<HTMLAnchorElement>(`li[data-knowledge-entry-id="${noteId}"] a[href*="${href}"]`);
+    if (chip) return chip;
+    await settle();
+  }
+  throw new Error(`Note chip ${href} never rendered`);
+};
+
 beforeEach(() => {
   TestEventSource.instances = [];
   serverContext = emptyContext();
@@ -612,4 +622,48 @@ test('a failed add puts the text back into its own project, not the one open mea
 
   await render();
   expect(field().value).toBe('Note for this project');
+});
+
+test('a note whose first line holds an attachment titles itself and draws chips, never raw Markdown', async () => {
+  serverContext = {
+    ...emptyContext(),
+    notes: [{
+      id: 'asset-note',
+      body: 'OpenChamber Bots ![shot.png](oc-note-asset://asset-1)\n[report.pdf](oc-note-asset://asset-2)',
+      source: 'selection',
+      pinned: false,
+      createdAt: 1,
+      updatedAt: 1,
+    }],
+  };
+  await mount();
+  const image = await cardChip('asset-note', '/notes/assets/asset-1');
+  const card = image.closest('li');
+  expect(card?.querySelector('.typography-ui-label')?.textContent).toBe('OpenChamber Bots');
+  expect(card?.textContent).not.toContain('oc-note-asset://');
+  expect(image.textContent).toBe('shot.png');
+  expect(image.querySelector('svg use')).not.toBeNull();
+  const file = await cardChip('asset-note', '/notes/assets/asset-2');
+  expect(file.textContent).toBe('report.pdf');
+  expect(file.querySelector('svg use')).not.toBeNull();
+});
+
+test('a note that is only an attachment is titled by its filename, and an external image keeps the chat rendering', async () => {
+  serverContext = {
+    ...emptyContext(),
+    notes: [{
+      id: 'bare-note',
+      body: '![cover.png](oc-note-asset://asset-3)\n![diagram](https://example.com/diagram.png)',
+      source: 'selection',
+      pinned: false,
+      createdAt: 1,
+      updatedAt: 1,
+    }],
+  };
+  await mount();
+  const chip = await cardChip('bare-note', '/notes/assets/asset-3');
+  expect(chip.textContent).toBe('cover.png');
+  expect(chip.closest('li')?.querySelector('.typography-ui-label')?.textContent).toBe('cover.png');
+  const external = await cardChip('bare-note', 'https://example.com/diagram.png');
+  expect(external.querySelector('[data-oc-media-label]')).not.toBeNull();
 });

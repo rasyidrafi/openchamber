@@ -15,6 +15,9 @@ import {
 import { tags } from '@lezer/highlight';
 
 import { AttachedOverlayScrollbar } from '@/components/ui/AttachedOverlayScrollbar';
+import { useOptionalThemeSystem } from '@/contexts/useThemeSystem';
+import { getFileTypeIconHref } from '@/lib/fileTypeIcons';
+import { INTERACTIVE_REFERENCE_CHIP_CLASS, REFERENCE_CHIP_LABEL_CLASS } from '@/lib/messages/inlineMessageLinks';
 import { noteAssetUrl, parseNoteAssetReference } from '@/lib/noteAssets';
 import type { ProjectRef } from '@/lib/projectContextApi';
 
@@ -51,33 +54,43 @@ const inlineCode = Decoration.mark({ class: 'cm-note-inline-code' });
 class NoteAssetWidget extends WidgetType {
   constructor(
     private readonly assetId: string,
-    private readonly alt: string,
-    private readonly projectRef: ProjectRef | null,
+    private readonly label: string,
+    private readonly kind: 'image' | 'file',
+    private readonly url: string | null,
   ) {
     super();
   }
 
   eq(other: WidgetType): boolean {
-    return other instanceof NoteAssetWidget && other.assetId === this.assetId && other.alt === this.alt;
+    return other instanceof NoteAssetWidget
+      && other.assetId === this.assetId
+      && other.label === this.label
+      && other.kind === this.kind
+      && other.url === this.url;
   }
 
   toDOM(): HTMLElement {
     const wrapper = document.createElement('span');
     wrapper.className = 'cm-note-asset';
-    if (this.projectRef) {
-      const image = document.createElement('img');
-      image.className = 'cm-note-asset-image';
-      image.alt = this.alt;
-      image.title = this.alt;
-      image.draggable = false;
-      image.src = noteAssetUrl(this.projectRef, this.assetId);
-      image.addEventListener('error', () => {
-        wrapper.replaceChildren(document.createTextNode(this.alt || this.assetId));
-      });
-      wrapper.append(image);
-    } else {
-      wrapper.textContent = this.alt || this.assetId;
+    if (!this.url) {
+      wrapper.textContent = this.label || this.assetId;
+      return wrapper;
     }
+    if (this.kind === 'file') {
+      wrapper.className = 'cm-note-asset cm-note-asset-file';
+      wrapper.append(noteAssetFileChip(this.url, this.label || this.assetId));
+      return wrapper;
+    }
+    const image = document.createElement('img');
+    image.className = 'cm-note-asset-image';
+    image.alt = this.label;
+    image.title = this.label;
+    image.draggable = false;
+    image.src = this.url;
+    image.addEventListener('error', () => {
+      wrapper.replaceChildren(document.createTextNode(this.label || this.assetId));
+    });
+    wrapper.append(image);
     return wrapper;
   }
 
@@ -86,9 +99,38 @@ class NoteAssetWidget extends WidgetType {
   }
 }
 
-// SAFETY: the widget reads the project this editor was opened for; null renders the asset filename instead of an image.
+const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
+
+const noteAssetFileChip = (href: string, filename: string): HTMLElement => {
+  const link = document.createElement('a');
+  link.setAttribute('href', href);
+  link.setAttribute('target', '_blank');
+  link.setAttribute('rel', 'noopener noreferrer');
+  link.className = INTERACTIVE_REFERENCE_CHIP_CLASS;
+  link.title = filename;
+
+  const icon = document.createElementNS(SVG_NAMESPACE, 'svg');
+  icon.setAttribute('class', 'h-[1.1em] w-[1.1em] shrink-0');
+  icon.setAttribute('aria-hidden', 'true');
+  const use = document.createElementNS(SVG_NAMESPACE, 'use');
+  const iconHref = getFileTypeIconHref(filename, { themeVariant: themeVariantRef.current });
+  use.setAttribute('href', iconHref);
+  icon.append(use);
+
+  const label = document.createElement('span');
+  label.className = REFERENCE_CHIP_LABEL_CLASS;
+  label.textContent = filename;
+
+  link.append(icon, label);
+  return link;
+};
+
+// SAFETY: the widgets read the project this editor was opened for; null renders the asset filename instead of an image.
 const projectRefRef = { current: null as ProjectRef | null };
+// SAFETY: the file chip reads the theme variant the decoration was drawn under; the next decoration pass picks up a switch.
+const themeVariantRef = { current: 'dark' as 'light' | 'dark' };
 const NOTE_ASSET_IMAGE_RE = /^!\[([^\]]*)\]\(\s*(?:<([^>]*)>|([^)\s]+))(?:\s+["'][^)]*)?\)$/;
+const NOTE_ASSET_LINK_RE = /^\[([^\]]*)\]\(\s*(?:<([^>]*)>|([^)\s]+))(?:\s+["'][^)]*)?\)$/;
 
 const activeLines = (view: EditorView): Set<number> => {
   const lines = new Set<number>();
@@ -113,13 +155,20 @@ const buildDecorations = (view: EditorView): DecorationSet => {
       from,
       to,
       enter: (node) => {
-        if (node.name === 'Image' && !isActive(node.from)) {
-          const line = state.doc.lineAt(node.from);
-          const text = state.doc.sliceString(line.from, line.to).trim();
-          const match = NOTE_ASSET_IMAGE_RE.exec(text);
+        if ((node.name === 'Image' || node.name === 'Link') && !isActive(node.from)) {
+          const text = state.doc.sliceString(node.from, node.to);
+          const pattern = node.name === 'Image' ? NOTE_ASSET_IMAGE_RE : NOTE_ASSET_LINK_RE;
+          const match = pattern.exec(text);
           const assetId = match ? parseNoteAssetReference(match[2] ?? match[3]) : null;
           if (match && assetId) {
-            marks.push(Decoration.replace({ widget: new NoteAssetWidget(assetId, match[1] ?? '', projectRefRef.current) }).range(line.from, line.to));
+            const projectRef = projectRefRef.current;
+            const widget = new NoteAssetWidget(
+              assetId,
+              match[1] ?? '',
+              node.name === 'Image' ? 'image' : 'file',
+              projectRef ? noteAssetUrl(projectRef, assetId) : null,
+            );
+            marks.push(Decoration.replace({ widget }).range(node.from, node.to));
             return false;
           }
         }
@@ -234,6 +283,9 @@ export const NoteEditor: React.FC<{
   insertRef?: React.MutableRefObject<((markdown: string) => void) | null>;
 }> = ({ value, onChange, onBlur, ariaLabel, maxLength, projectRef = null, onFiles, insertRef }) => {
   projectRefRef.current = projectRef;
+  const themeSystem = useOptionalThemeSystem();
+  const themeVariant = themeSystem?.currentTheme.metadata.variant === 'light' ? 'light' : 'dark';
+  themeVariantRef.current = themeVariant;
   const hostRef = React.useRef<HTMLDivElement | null>(null);
   const viewRef = React.useRef<EditorView | null>(null);
   const [scroller, setScroller] = React.useState<HTMLElement | null>(null);
@@ -292,7 +344,8 @@ export const NoteEditor: React.FC<{
       insertRef.current = (markdown: string) => {
         const current = view.state.doc.toString();
         const { from, to } = view.state.selection.main;
-        const insert = `${markdown}\n`;
+        const before = current.slice(0, from);
+        const separator = before.length === 0 || before.endsWith('\n\n') ? '' : before.endsWith('\n') ? '\n' : '\n\n';        const insert = `${separator}${markdown}\n`;
         if (current.length - (to - from) + insert.length > maxLength) return;
         view.dispatch({ changes: { from, to, insert }, selection: { anchor: from + insert.length }, scrollIntoView: true });
         view.focus();
