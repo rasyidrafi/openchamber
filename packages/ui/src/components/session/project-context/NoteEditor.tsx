@@ -15,7 +15,8 @@ import {
 import { tags } from '@lezer/highlight';
 
 import { AttachedOverlayScrollbar } from '@/components/ui/AttachedOverlayScrollbar';
-
+import { noteAssetUrl, parseNoteAssetReference } from '@/lib/noteAssets';
+import type { ProjectRef } from '@/lib/projectContextApi';
 
 const HIDDEN_MARKS = new Set(['HeaderMark', 'EmphasisMark', 'CodeMark', 'StrikethroughMark', 'LinkMark', 'URL', 'QuoteMark']);
 
@@ -47,6 +48,48 @@ const codeBlockLine = Decoration.line({ class: 'cm-note-codeblock' });
 const quoteLine = Decoration.line({ class: 'cm-note-quote' });
 const inlineCode = Decoration.mark({ class: 'cm-note-inline-code' });
 
+class NoteAssetWidget extends WidgetType {
+  constructor(
+    private readonly assetId: string,
+    private readonly alt: string,
+    private readonly projectRef: ProjectRef | null,
+  ) {
+    super();
+  }
+
+  eq(other: WidgetType): boolean {
+    return other instanceof NoteAssetWidget && other.assetId === this.assetId && other.alt === this.alt;
+  }
+
+  toDOM(): HTMLElement {
+    const wrapper = document.createElement('span');
+    wrapper.className = 'cm-note-asset';
+    if (this.projectRef) {
+      const image = document.createElement('img');
+      image.className = 'cm-note-asset-image';
+      image.alt = this.alt;
+      image.title = this.alt;
+      image.draggable = false;
+      image.src = noteAssetUrl(this.projectRef, this.assetId);
+      image.addEventListener('error', () => {
+        wrapper.replaceChildren(document.createTextNode(this.alt || this.assetId));
+      });
+      wrapper.append(image);
+    } else {
+      wrapper.textContent = this.alt || this.assetId;
+    }
+    return wrapper;
+  }
+
+  ignoreEvent(): boolean {
+    return true;
+  }
+}
+
+// SAFETY: the widget reads the project this editor was opened for; null renders the asset filename instead of an image.
+const projectRefRef = { current: null as ProjectRef | null };
+const NOTE_ASSET_IMAGE_RE = /^!\[([^\]]*)\]\(\s*(?:<([^>]*)>|([^)\s]+))(?:\s+["'][^)]*)?\)$/;
+
 const activeLines = (view: EditorView): Set<number> => {
   const lines = new Set<number>();
   if (!view.hasFocus) return lines;
@@ -70,6 +113,16 @@ const buildDecorations = (view: EditorView): DecorationSet => {
       from,
       to,
       enter: (node) => {
+        if (node.name === 'Image' && !isActive(node.from)) {
+          const line = state.doc.lineAt(node.from);
+          const text = state.doc.sliceString(line.from, line.to).trim();
+          const match = NOTE_ASSET_IMAGE_RE.exec(text);
+          const assetId = match ? parseNoteAssetReference(match[2] ?? match[3]) : null;
+          if (match && assetId) {
+            marks.push(Decoration.replace({ widget: new NoteAssetWidget(assetId, match[1] ?? '', projectRefRef.current) }).range(line.from, line.to));
+            return false;
+          }
+        }
         const headingClass = HEADING_LINE_CLASS.get(node.name);
         if (headingClass) {
           const line = state.doc.lineAt(node.from);
@@ -166,6 +219,8 @@ const noteTheme = EditorView.theme({
     paddingInlineStart: '0.75em',
   },
   '.cm-placeholder': { color: 'var(--muted-foreground)' },
+  '.cm-note-asset': { display: 'inline-block', verticalAlign: 'bottom' },
+  '.cm-note-asset-image': { display: 'block', maxWidth: '100%', maxHeight: '12rem', width: 'auto', height: 'auto', borderRadius: '0.375rem' },
 });
 
 export const NoteEditor: React.FC<{
@@ -174,14 +229,20 @@ export const NoteEditor: React.FC<{
   onBlur: () => void;
   ariaLabel: string;
   maxLength: number;
-}> = ({ value, onChange, onBlur, ariaLabel, maxLength }) => {
+  projectRef?: ProjectRef | null;
+  onFiles?: (files: File[]) => void;
+  insertRef?: React.MutableRefObject<((markdown: string) => void) | null>;
+}> = ({ value, onChange, onBlur, ariaLabel, maxLength, projectRef = null, onFiles, insertRef }) => {
+  projectRefRef.current = projectRef;
   const hostRef = React.useRef<HTMLDivElement | null>(null);
   const viewRef = React.useRef<EditorView | null>(null);
   const [scroller, setScroller] = React.useState<HTMLElement | null>(null);
   const onChangeRef = React.useRef(onChange);
   const onBlurRef = React.useRef(onBlur);
+  const onFilesRef = React.useRef(onFiles);
   onChangeRef.current = onChange;
   onBlurRef.current = onBlur;
+  onFilesRef.current = onFiles;
 
   React.useEffect(() => {
     const host = hostRef.current;
@@ -207,13 +268,38 @@ export const NoteEditor: React.FC<{
             blur: () => {
               onBlurRef.current();
             },
+            paste: (event) => {
+              const files = Array.from(event.clipboardData?.files ?? []);
+              if (!files.length || !onFilesRef.current) return false;
+              event.preventDefault();
+              onFilesRef.current(files);
+              return true;
+            },
+            drop: (event) => {
+              const files = Array.from(event.dataTransfer?.files ?? []);
+              if (!files.length || !onFilesRef.current) return false;
+              event.preventDefault();
+              onFilesRef.current(files);
+              return true;
+            },
           }),
         ],
       }),
     });
     viewRef.current = view;
     setScroller(view.scrollDOM);
+    if (insertRef) {
+      insertRef.current = (markdown: string) => {
+        const current = view.state.doc.toString();
+        const { from, to } = view.state.selection.main;
+        const insert = `${markdown}\n`;
+        if (current.length - (to - from) + insert.length > maxLength) return;
+        view.dispatch({ changes: { from, to, insert }, selection: { anchor: from + insert.length }, scrollIntoView: true });
+        view.focus();
+      };
+    }
     return () => {
+      if (insertRef) insertRef.current = null;
       viewRef.current = null;
       setScroller(null);
       view.destroy();

@@ -37,12 +37,12 @@ afterAll(async () => {
 
 const BODY = '## Release\n- push the **tag**\n- check `changelog`';
 
-const mountEditor = async (onChange: (value: string) => void = () => {}) => {
+const mountEditor = async (onChange: (value: string) => void = () => {}, value: string = BODY, projectRef: { id: string; path: string } | null = null) => {
   const host = document.createElement('div');
   document.body.append(host);
   const root = createRoot(host);
   await act(async () => root.render(
-    <NoteEditor value={BODY} onChange={onChange} onBlur={() => {}} ariaLabel="Note text" maxLength={3000} />,
+    <NoteEditor value={value} onChange={onChange} onBlur={() => {}} ariaLabel="Note text" maxLength={3000} projectRef={projectRef} />,
   ));
   const editorNode = host.querySelector<HTMLElement>('.cm-editor');
   const view = editorNode ? EditorView.findFromDOM(editorNode) : null;
@@ -71,4 +71,18 @@ test('the line being edited shows its markers; the stored text is untouched Mark
 
   await act(async () => view.dispatch({ changes: { from: view.state.doc.length, insert: '\n- announce' } }));
   expect(saved).toBe(`${BODY}\n- announce`);
+});
+
+test('renders a note asset image as an image, and shows its markdown on its own line', async () => {
+  const assetBody = 'Shot\n![shot.png](oc-note-asset://asset-1)';
+  const { view, content } = await mountEditor(() => {}, assetBody, { id: 'p1', path: '/repo' });
+  const image = document.querySelector('.cm-note-asset-image');
+  expect(image).not.toBeNull();
+  expect(image?.getAttribute('src')).toContain('/notes/assets/asset-1');
+  expect(content()).not.toContain('oc-note-asset://');
+  await act(async () => {
+    view.focus();
+    view.dispatch({ selection: { anchor: assetBody.indexOf('shot.png') } });
+  });
+  expect(content()).toContain('oc-note-asset://asset-1');
 });

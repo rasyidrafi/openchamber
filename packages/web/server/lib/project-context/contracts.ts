@@ -11,6 +11,10 @@ export const PROJECT_PLAN_TITLE_MAX_LENGTH = 160;
 export const PROJECT_PLAN_BODY_MAX_LENGTH = 200_000;
 export const PROJECT_TODO_MAX_ITEMS = 500;
 export const PROJECT_PLAN_MAX_ITEMS = 500;
+export const NOTE_ASSET_MAX_BYTES = 10 * 1024 * 1024;
+export const NOTE_ASSET_MAX_COUNT = 200;
+export const NOTE_ASSET_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
+export const NOTE_ASSET_FILE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]*\.(png|jpg|jpeg|gif|webp|pdf)$/i;
 export const NOTES_TODOS_STORE_LOCAL = 'local';
 export const NOTES_TODOS_STORE_REPOSITORY = 'repository';
 export const MALFORMED_NOTES_TODOS_FILE = 'MALFORMED_NOTES_TODOS_FILE';
@@ -169,6 +173,7 @@ export interface StoredContextInput {
   projectNotes?: unknown;
   projectTodos?: unknown;
   projectPlanFiles?: unknown;
+  noteAssets?: unknown;
 }
 
 export interface NoteOriginInput {
@@ -185,6 +190,15 @@ export interface StorageSwitch {
   enabled: boolean;
   file: string | null;
   commit: () => Promise<void>;
+}
+
+export interface NoteAsset {
+  id: string;
+  noteId: string;
+  filename: string;
+  mime: string;
+  size: number;
+  createdAt: number;
 }
 
 export interface ProjectContextDependencies {

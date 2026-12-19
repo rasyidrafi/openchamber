@@ -472,3 +472,44 @@ export const linkProjectPlanSession = async (
 
 export const shareProjectPlan = (project: ProjectRef, planId: string) => movePlan(project, planId, 'share');
 export const unshareProjectPlan = (project: ProjectRef, planId: string) => movePlan(project, planId, 'unshare');
+
+const noteAssetUploadSchema = z.object({ asset: z.object({ id: z.string(), filename: z.string(), mime: z.string(), size: z.number() }) });
+
+interface NoteAssetUpload {
+  id: string;
+  filename: string;
+  mime: string;
+  size: number;
+}
+
+export const uploadNoteAsset = async (
+  project: ProjectRef,
+  noteId: string,
+  file: File,
+): Promise<NoteAssetUpload> => {
+  const dataUrl = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') resolve(reader.result);
+      else reject(new Error('Failed to read file'));
+    };
+    reader.onerror = () => reject(reader.error ?? new Error('Failed to read file'));
+    reader.readAsDataURL(file);
+  });
+  const response = await runtimeFetch(
+    `${basePath(requireProjectId(project))}/notes/${encodeURIComponent(noteId)}/assets`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ filename: file.name, mimeType: file.type || undefined, dataUrl }),
+    },
+  );
+  if (!response.ok) {
+    throw new Error(await readErrorMessage(response, 'Failed to attach file to note'));
+  }
+  const payload = noteAssetUploadSchema.safeParse(await response.json());
+  if (!payload.success) {
+    throw new Error('Malformed note attachment response');
+  }
+  return payload.data.asset;
+};
