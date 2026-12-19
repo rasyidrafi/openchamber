@@ -5,8 +5,12 @@ import { z } from 'zod';
 import type { Application, RequestHandler, Response } from '../shared/http-contracts.js';
 import type { createProjectContextRuntime } from './runtime.js';
 import type { NoteInput, TodoInput } from './contracts.js';
-import { isBoolean, isNoteSource, isText } from './contracts.js';
+import { isBoolean, isNoteSource, isText, NOTE_ASSET_MAX_BYTES } from './contracts.js';
 import { PLAN_FILE_MAX_BYTES, PLAN_FILE_TOO_LARGE } from './plan-file.js';
+import { INERT_IMAGE_CSP } from '../appearance/project-icon-routes.js';
+import fsPromises from 'node:fs/promises';
+import path from 'node:path';
+import { createNoteAssetStore } from './note-assets.js';
 
 export interface ProjectContextRouteDependencies {
   projectContextRuntime: ReturnType<typeof createProjectContextRuntime>;
@@ -14,6 +18,7 @@ export interface ProjectContextRouteDependencies {
 
 const parseJsonBody = express.json({ limit: '1mb' });
 const parsePlanSave = express.json({ limit: 12 * PLAN_FILE_MAX_BYTES + 1024 });
+const parseAssetBody = express.json({ limit: `${Math.ceil(NOTE_ASSET_MAX_BYTES * 4 / 3 / 1024 / 1024) + 2}mb` });
 const NOTES_TODOS_STORE_TOKEN = /^(local|repository):/;
 const todoTextInput = z.string();
 const sessionIdInput = z.string().nullable();
@@ -66,6 +71,34 @@ const isTodoList = (value: unknown): value is TodoInput[] => (
 
 export const registerProjectContextRoutes = (app: Application, dependencies: ProjectContextRouteDependencies) => {
   const { projectContextRuntime } = dependencies;
+  const assetLocks = new Map<string, Promise<void>>();
+  const withAssetLock = async <T>(projectId: string, run: () => Promise<T>): Promise<T> => {
+    const previous = assetLocks.get(projectId) ?? Promise.resolve();
+    let release = () => {};
+    const next = new Promise<void>((resolve) => { release = resolve; });
+    const chained = previous.finally(() => next);
+    assetLocks.set(projectId, chained);
+    await previous;
+    try { return await run(); } finally { release(); if (assetLocks.get(projectId) === chained) assetLocks.delete(projectId); }
+  };
+  const isMissingFile = (error: unknown): error is { code: 'ENOENT' } => (
+    error !== null && (typeof error === 'object' || typeof error === 'function') && 'code' in error && error.code === 'ENOENT'
+  );
+  const noteAssetRuntime = createNoteAssetStore({
+    fsPromises, path,
+    noteAssetsDirFor: (projectId) => path.join(path.dirname(projectContextRuntime.contextPathFor(projectId)), 'note-assets'),
+    readJson: async (filePath) => {
+      try {
+        const parsed: unknown = JSON.parse(await fsPromises.readFile(filePath, 'utf8'));
+        return { missing: false, value: parsed };
+      } catch (error) { if (isMissingFile(error)) return { missing: true, value: null }; throw error; }
+    },
+    mutationError: (message, status) => Object.assign(new Error(message), { status }),
+    createId: () => globalThis.crypto?.randomUUID?.() ?? `asset_${Date.now()}`,
+    withWriteLock: withAssetLock,
+    noteExists: async (projectId, noteId) => (await projectContextRuntime.readContext(projectId)).notes.some((note) => note.id === noteId),
+    notify: () => undefined,
+  });
   const userOrigin: RequestHandler = (_req, _res, next) => withProjectContextUserOrigin(next);
 
   app.get<unknown, { projectId: string }>('/api/project-context/:projectId', async (req, res) => {
@@ -212,6 +245,7 @@ export const registerProjectContextRoutes = (app: Application, dependencies: Pro
       if (!deleted) {
         return res.status(404).json({ error: 'Note not found' });
       }
+      await noteAssetRuntime?.removeAssetsForNote(req.params.projectId, req.params.noteId).catch(() => undefined);
       return res.json(context);
     } catch (error) {
       return respondWithError(res, routeErrorInput.parse(error), 'Failed to delete note');
@@ -345,4 +379,54 @@ export const registerProjectContextRoutes = (app: Application, dependencies: Pro
       return respondWithError(res, routeErrorInput.parse(error), 'Failed to delete plan');
     }
   });
+
+  app.post<unknown, { projectId: string; noteId: string }>(
+    '/api/project-context/:projectId/notes/:noteId/assets',
+    parseAssetBody,
+    userOrigin,
+    async (req, res) => {
+      const body = req.body;
+      if (!isObjectRecord(body)) {
+        return res.status(400).json({ error: 'Body must be an object' });
+      }
+      if (!isText(body.dataUrl)) {
+        return res.status(400).json({ error: 'dataUrl must be a string' });
+      }
+      if (!isText(body.filename) || !body.filename.trim()) {
+        return res.status(400).json({ error: 'filename must be a string' });
+      }
+      try {
+        const asset = await noteAssetRuntime.saveNoteAsset(req.params.projectId, req.params.noteId, {
+          filename: body.filename,
+          mimeType: body.mimeType,
+          dataUrl: body.dataUrl,
+        });
+        return res.status(201).json({ asset });
+      } catch (error) {
+        return respondWithError(res, routeErrorInput.parse(error), 'Failed to attach file to note');
+      }
+    },
+  );
+
+  app.get<unknown, { projectId: string; assetId: string }>(
+    '/api/project-context/:projectId/notes/assets/:assetId',
+    async (req, res) => {
+      try {
+        const asset = await noteAssetRuntime.readNoteAsset(req.params.projectId, req.params.assetId);
+        if (!asset) {
+          return res.status(404).json({ error: 'Note attachment not found' });
+        }
+        res.setHeader('Content-Security-Policy', INERT_IMAGE_CSP);
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        res.setHeader('Content-Type', asset.mime);
+        if (asset.mime === 'application/pdf') {
+          res.setHeader('Content-Disposition', `attachment; filename="${asset.filename.replace(/["\\\r\n]/g, '_')}"`);
+        }
+        return res.send(asset.data);
+      } catch (error) {
+        return respondWithError(res, routeErrorInput.parse(error), 'Failed to read note attachment');
+      }
+    },
+  );
 };
