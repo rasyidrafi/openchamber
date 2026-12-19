@@ -1895,15 +1895,17 @@ that integration, and adds one OAuth method with id `device` labeled
   with default activation makes this OAuth row active and deactivates an older
   `opendesign` credential.
 - **Provider transform**: when `opendesign` is missing, the plugin adds it with
-  `activation: "enabled"`, package `aisdk:@ai-sdk/openai-compatible`, base URL
+  `activation: "auto"`, package `aisdk:@ai-sdk/openai-compatible`, base URL
   `https://amr-link.open-design.ai/v1`, and the seed model catalog. When it
   exists, the plugin sets `activation` and `integrationID` and fills name,
   package and base URL only when missing, keeping the user's existing settings
   and models while adding any missing seed models. `ConfigProviderPlugin` skips
   adding a key method to an integration that already exists, and the integration
   transform removes any key method present when it runs, so the sign-in-only
-  method list holds whichever plugin loads first. The provider stays enabled
-  before login so it is visible in Providers.
+  method list holds whichever plugin loads first. `auto` matches catalog
+  providers such as Kenari: OpenCode lists the provider and its models only
+  once the integration has a connection, so before sign-in it appears in
+  Connect provider and not in the Providers grid.
 - **Delivery and enterprise**: the plugin is part of the managed config file,
   so it loads on every managed OpenCode launch. An external OpenCode connected
   by URL reads neither the managed file nor its plugin list, so the OpenDesign

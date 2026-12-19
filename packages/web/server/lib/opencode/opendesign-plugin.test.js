@@ -251,7 +251,7 @@ describe('OpenDesign plugin', () => {
       id: 'opendesign',
       name: 'OpenDesign',
       integrationID: 'opendesign',
-      activation: 'enabled',
+      activation: 'auto',
       package: 'aisdk:@ai-sdk/openai-compatible',
       settings: { baseURL: 'https://amr-link.open-design.ai/v1' },
     });
@@ -289,7 +289,7 @@ describe('OpenDesign plugin', () => {
     expect(record.provider).toMatchObject({
       name: 'Custom OpenDesign',
       integrationID: 'opendesign',
-      activation: 'enabled',
+      activation: 'auto',
       package: 'custom-package',
       settings: { baseURL: 'https://custom.example/v1', timeout: 1234 },
     });
@@ -303,7 +303,7 @@ describe('OpenDesign plugin', () => {
     for (const transform of providerTransforms) transform(filled.editor);
     expect(filled.records.get('opendesign').provider).toMatchObject({
       name: 'OpenDesign',
-      activation: 'enabled',
+      activation: 'auto',
       package: 'aisdk:@ai-sdk/openai-compatible',
       settings: { baseURL: 'https://amr-link.open-design.ai/v1' },
     });

@@ -240,7 +240,7 @@ export default {
             id: PROVIDER_ID,
             name: "OpenDesign",
             integrationID: INTEGRATION_ID,
-            activation: "enabled",
+            activation: "auto",
             package: PACKAGE,
             settings: { baseURL: RUNTIME_BASE_URL },
           },
@@ -249,7 +249,7 @@ export default {
         return;
       }
       editor.update(PROVIDER_ID, (provider) => {
-        provider.activation = "enabled";
+        provider.activation = "auto";
         provider.integrationID = INTEGRATION_ID;
         if (!provider.name || provider.name === provider.id) provider.name = "OpenDesign";
         if (!provider.package) provider.package = PACKAGE;
