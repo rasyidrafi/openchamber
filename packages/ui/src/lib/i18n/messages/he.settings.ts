@@ -2071,6 +2071,8 @@ export const settingsDict = {
   'settings.providers.page.actions.tryAgain': 'נסה שוב',
   'settings.providers.page.actions.hide': 'הסתר',
   'settings.providers.page.actions.edit': 'ערוך',
+  'settings.providers.page.models.overrides.info': 'נשמרים רק השדות שאתה משנה. שדות ריקים שומרים על הערכים ש־OpenCode מספק עם הספק הזה, ודגמים חדשים ש־OpenCode יוסיף מאוחר יותר יופיעו כאן אוטומטית.',
+  'settings.providers.page.models.overrides.save': 'שמירת שינויי הדגם',
   'settings.providers.page.actions.disconnect': 'התנתק',
   'settings.providers.page.actions.hideAll': 'הסתר הכול',
   'settings.providers.page.actions.showAll': 'הצג הכול',

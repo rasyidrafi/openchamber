@@ -494,10 +494,14 @@ export const registerOpenCodeRoutes = <Settings extends { opencodeBinary?: unkno
         }
       }
 
+      const modelOverrides = body?.modelOverrides === true;
+      const removedModels = Array.isArray(config?.removedModels)
+        ? config.removedModels.filter((entry: unknown): entry is string => typeof entry === 'string' && entry.length > 0)
+        : [];
       const { getProviderAuth } = await getAuthLibrary();
       const hasStoredAuth = body?.hasCredential === true || Boolean(await getProviderAuth(providerID));
       const keepsStoredHeaders = body?.keepsStoredHeaders === true;
-      const upsertResult = upsertProviderConfig(providerID, config, directory, scope, { hasStoredAuth, keepsStoredHeaders });
+      const upsertResult = upsertProviderConfig(providerID, config, directory, scope, { hasStoredAuth, keepsStoredHeaders, modelOverrides, removedModels });
 
       return res.json({
         ...buildAppliedResponse(

@@ -1933,6 +1933,8 @@ export const settingsDict = {
   'settings.providers.page.actions.tryAgain': 'Yeniden dene',
   'settings.providers.page.actions.hide': 'Gizle',
   'settings.providers.page.actions.edit': 'Düzenle',
+  'settings.providers.page.models.overrides.info': 'Yalnızca değiştirdiğiniz alanlar kaydedilir. Boş alanlar, OpenCode\'un bu sağlayıcıyla birlikte sunduğu değerleri korur ve OpenCode\'un daha sonra eklediği yeni modeller burada otomatik olarak görünür.',
+  'settings.providers.page.models.overrides.save': 'Model değişikliklerini kaydet',
   'settings.providers.page.actions.disconnect': 'Bağlantıyı kes',
   'settings.providers.page.actions.hideAll': 'Tümünü gizle',
   'settings.providers.page.actions.showAll': 'Tümünü göster',

@@ -2082,6 +2082,8 @@ export const settingsDict = {
   'settings.providers.page.actions.tryAgain': '再試行',
   'settings.providers.page.actions.hide': '非表示',
   'settings.providers.page.actions.edit': '編集',
+  'settings.providers.page.models.overrides.info': '変更したフィールドだけが保存されます。空のフィールドは、このプロバイダーと一緒に OpenCode が提供する値を保持し、OpenCode が後で追加する新しいモデルは自動的にここに表示されます。',
+  'settings.providers.page.models.overrides.save': 'モデルの変更を保存',
 
   'settings.providers.page.actions.disconnect': '切断',
   'settings.providers.page.actions.hideAll': 'すべて非表示',

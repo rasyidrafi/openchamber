@@ -2026,6 +2026,8 @@ export const settingsDict = {
   "settings.providers.page.actions.tryAgain": "Повторити спробу",
   "settings.providers.page.actions.hide": "Сховати",
   "settings.providers.page.actions.edit": "Редагувати",
+  "settings.providers.page.models.overrides.info": "Зберігаються лише змінені вами поля. Порожні поля зберігають значення, які OpenCode постачає разом із цим провайдером, а нові моделі, додані OpenCode згодом, автоматично з’являться тут.",
+  "settings.providers.page.models.overrides.save": "Зберегти зміни моделі",
 
   "settings.providers.page.actions.disconnect": "Відключити",
   "settings.providers.page.actions.hideAll": "Сховати все",

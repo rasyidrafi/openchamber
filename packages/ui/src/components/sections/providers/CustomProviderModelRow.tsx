@@ -29,6 +29,8 @@ type Props = {
   onToolsChange: (tools: boolean) => void;
   onImageGenerationChange: (imageGeneration: boolean) => void;
   onRemove?: () => void;
+  idReadOnly?: boolean;
+  catalogValues?: Partial<Record<ModelTextField, string>>;
 };
 
 const PRICE_FIELDS = [
@@ -53,6 +55,8 @@ export const CustomProviderModelRow: React.FC<Props> = ({
   onToolsChange,
   onImageGenerationChange,
   onRemove,
+  idReadOnly = false,
+  catalogValues,
 }) => {
   const { t } = useI18n();
   const editorId = React.useId();
@@ -71,6 +75,10 @@ export const CustomProviderModelRow: React.FC<Props> = ({
 
   const fieldError = (message?: string) => (
     message ? <p className="mt-1 typography-meta text-[var(--status-error)]">{message}</p> : null
+  );
+
+  const placeholderFor = (field: ModelTextField, fallback: string): string => (
+    catalogValues?.[field] ?? fallback
   );
 
   return (
@@ -124,6 +132,8 @@ export const CustomProviderModelRow: React.FC<Props> = ({
                 className="mt-1 h-8 rounded-md px-3 font-mono text-xs"
                 aria-invalid={Boolean(errors?.id)}
                 aria-label={t('settings.providers.page.custom.models.idLabel')}
+                readOnly={idReadOnly}
+                disabled={idReadOnly}
               />
               {fieldError(errors?.id)}
             </div>
@@ -132,7 +142,7 @@ export const CustomProviderModelRow: React.FC<Props> = ({
               <Input
                 value={model.name}
                 onChange={(event) => onChange('name', event.target.value)}
-                placeholder={t('settings.providers.page.custom.models.namePlaceholder')}
+                placeholder={placeholderFor('name', t('settings.providers.page.custom.models.namePlaceholder'))}
                 className="mt-1 h-8 rounded-md px-3"
                 aria-invalid={Boolean(errors?.name)}
                 aria-label={t('settings.providers.page.custom.models.nameLabel')}
@@ -148,7 +158,7 @@ export const CustomProviderModelRow: React.FC<Props> = ({
                 inputMode="numeric"
                 value={model.contextWindow}
                 onChange={(event) => onChange('contextWindow', event.target.value)}
-                placeholder="128000"
+                placeholder={placeholderFor('contextWindow', '128000')}
                 className="mt-1 h-8 rounded-md px-3 font-mono text-xs"
                 aria-invalid={Boolean(errors?.contextWindow)}
                 aria-label={t('settings.providers.page.custom.models.contextWindow')}
@@ -161,7 +171,7 @@ export const CustomProviderModelRow: React.FC<Props> = ({
                 inputMode="numeric"
                 value={model.maxOutputTokens}
                 onChange={(event) => onChange('maxOutputTokens', event.target.value)}
-                placeholder="16384"
+                placeholder={placeholderFor('maxOutputTokens', '16384')}
                 className="mt-1 h-8 rounded-md px-3 font-mono text-xs"
                 aria-invalid={Boolean(errors?.maxOutputTokens)}
                 aria-label={t('settings.providers.page.custom.models.maxOutputTokens')}
@@ -183,6 +193,7 @@ export const CustomProviderModelRow: React.FC<Props> = ({
                     inputMode="decimal"
                     value={model[field]}
                     onChange={(event) => onChange(field, event.target.value)}
+                    placeholder={catalogValues?.[field] ?? ''}
                     className="mt-1 h-8 rounded-md px-3 font-mono text-xs"
                     aria-invalid={Boolean(errors?.[field])}
                     aria-label={t(labelKey)}
@@ -201,7 +212,7 @@ export const CustomProviderModelRow: React.FC<Props> = ({
             <Input
               value={model.variants}
               onChange={(event) => onChange('variants', event.target.value)}
-              placeholder={t('settings.providers.page.custom.models.variantsPlaceholder')}
+              placeholder={placeholderFor('variants', t('settings.providers.page.custom.models.variantsPlaceholder'))}
               className="mt-1 h-8 rounded-md px-3 font-mono text-xs"
               aria-label={t('settings.providers.page.custom.models.variantsLabel')}
             />

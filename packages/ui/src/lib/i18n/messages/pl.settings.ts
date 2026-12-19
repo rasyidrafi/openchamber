@@ -1937,6 +1937,8 @@ export const settingsDict = {
   'settings.providers.page.actions.hideAll': 'Ukryj wszystko',
   'settings.providers.page.actions.open': 'Otwórz',
   'settings.providers.page.actions.edit': 'Edytuj',
+  'settings.providers.page.models.overrides.info': 'Zapisywane są tylko pola, które zmieniasz. Puste pola zachowują wartości dostarczane przez OpenCode wraz z tym dostawcą, a nowe modele dodane później przez OpenCode pojawią się tutaj automatycznie.',
+  'settings.providers.page.models.overrides.save': 'Zapisz zmiany modelu',
 
   'settings.providers.page.actions.saveKey': 'Zapisz klucz',
   'settings.providers.page.actions.saving': 'Zapisywanie...',

@@ -2074,6 +2074,8 @@ export const settingsDict = {
   'settings.providers.page.actions.tryAgain': 'Opnieuw proberen',
   'settings.providers.page.actions.hide': 'Verbergen',
   'settings.providers.page.actions.edit': 'Bewerken',
+  'settings.providers.page.models.overrides.info': 'Alleen de velden die je wijzigt, worden opgeslagen. Lege velden behouden de waarden die OpenCode met deze provider meelevert, en nieuwe modellen die OpenCode later toevoegt, verschijnen hier automatisch.',
+  'settings.providers.page.models.overrides.save': 'Modelwijzigingen opslaan',
   'settings.providers.page.actions.disconnect': 'Verbinding verbreken',
   'settings.providers.page.actions.hideAll': 'Alles verbergen',
   'settings.providers.page.actions.showAll': 'Alles tonen',

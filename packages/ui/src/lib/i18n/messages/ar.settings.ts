@@ -2071,6 +2071,8 @@ export const settingsDict = {
   'settings.providers.page.actions.tryAgain': 'إعادة المحاولة',
   'settings.providers.page.actions.hide': 'إخفاء',
   'settings.providers.page.actions.edit': 'تعديل',
+  'settings.providers.page.models.overrides.info': 'تُحفظ فقط الحقول التي تغيّرها. تبقي الحقول الفارغة القيم التي يأتي بها OpenCode مع هذا المزوّد، وتظهر هنا تلقائيًا النماذج الجديدة التي يضيفها OpenCode لاحقًا.',
+  'settings.providers.page.models.overrides.save': 'حفظ تغييرات النموذج',
   'settings.providers.page.actions.disconnect': 'قطع الاتصال',
   'settings.providers.page.actions.hideAll': 'إخفاء الكل',
   'settings.providers.page.actions.showAll': 'إظهار الكل',

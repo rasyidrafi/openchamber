@@ -1554,6 +1554,12 @@ without a loopback request. It answers 502 when the listener is gone. See
 `PUT /api/provider` — body accepts either spelling: v2 `{ package, settings,
 headers }` or v1 `{ npm, options }`. The stored entry is always a
 `ProviderEntity` under `providers`. Answers `{ providerId, path, config }`.
+With `modelOverrides: true`, the body carries only model fields for a provider
+that already resolves in OpenCode, such as a built-in provider: the server
+merges those fields into that provider's stored entry in the chosen layer,
+creates a minimal entry when none exists, and leaves the provider identity,
+connection settings, unmanaged model fields, and `disabled_providers` alone.
+Model ids not in the catalog become stored custom models under that provider.
 `GET /api/provider/:providerId/source` reports which layers define it.
 
 ## Public exports (config-entity-routes.js)

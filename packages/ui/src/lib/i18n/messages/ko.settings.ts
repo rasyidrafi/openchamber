@@ -2049,6 +2049,8 @@ export const settingsDict = {
   'settings.providers.page.actions.tryAgain': '다시 시도',
   'settings.providers.page.actions.hide': '숨기기',
   'settings.providers.page.actions.edit': '편집',
+  'settings.providers.page.models.overrides.info': '변경한 필드만 저장됩니다. 빈 필드는 이 공급자와 함께 OpenCode가 제공하는 값을 유지하며, OpenCode가 나중에 추가하는 새 모델은 여기에 자동으로 나타납니다.',
+  'settings.providers.page.models.overrides.save': '모델 변경 저장',
 
   'settings.providers.page.actions.disconnect': '연결 해제',
   'settings.providers.page.actions.hideAll': '모두 숨기기',
