@@ -948,7 +948,7 @@ describe('dispatch results runtime', () => {
       expect(runtime.pending()[0]).not.toHaveProperty('silent');
     });
 
-    it('sends a saved check-in to a child that has not moved since the wait', async () => {
+    it('drops a saved check-in instead of sending it to a child that has not moved since the wait', async () => {
       const dataDir = await makeDataDir();
       await fs.writeFile(path.join(dataDir, 'dispatch-results.json'), JSON.stringify({ version: 1, entries: [{
         id: 'dispatch-report', parentSessionId: 'ses_parent', sessionId: 'ses_child', dispatchedAt: 10, follow: true, silent: true,
@@ -959,13 +959,10 @@ describe('dispatch results runtime', () => {
       openCode.state.records.ses_child.push(user(11), assistant('Started verify', 12), idle('succeeded', 13));
       runtime.start();
       emit({ type: 'session.status', properties: { sessionID: 'ses_child', status: { type: 'idle' } } });
-      await vi.waitFor(() => expect(openCode.state.synthetic).toHaveLength(1));
+      await vi.waitFor(() => expect(runtime.pending()[0]).not.toHaveProperty('waiting'));
       await settle();
-      const checkIn = syntheticPosts(openCode).find((post) => post.id === 'msg_000000000002AAAAAAAAAAAAAA');
-      expect(checkIn).toMatchObject({ text: 'You reported waiting', description: 'Status check', metadata: { source: 'openchamber-check-in', reason: 'overdue', parentSessionID: 'ses_parent' }, delivery: 'steer', resume: true });
-      const [posted] = openCode.state.synthetic;
-      expect(posted.sessionID).toBe('ses_child');
-      expect(runtime.pending()[0]).not.toHaveProperty('waiting');
+      expect(syntheticPosts(openCode).find((post) => post.id === 'msg_000000000002AAAAAAAAAAAAAA')).toBeUndefined();
+      expect(openCode.state.synthetic).toEqual([]);
       expect(runtime.pending()[0]).not.toHaveProperty('checkIn');
       expect(runtime.pending()[0]).not.toHaveProperty('silent');
     });

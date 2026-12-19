@@ -168,25 +168,6 @@ const storedLead = (metadata: Metadata) => {
   return { namespace, stored: z.record(z.string(), z.json()).safeParse(namespace.lead).data ?? {} };
 };
 
-const reportSchema = z.object({
-  openchamber: z.object({
-    report: z.object({
-      state: z.enum(['done', 'waiting', 'needs-decision', 'failed']),
-      summary: z.string().catch(''),
-      waitingFor: z.string().optional().catch(undefined),
-      minutes: z.number().finite().positive().optional().catch(undefined),
-      question: z.string().optional().catch(undefined),
-      at: z.number().finite(),
-    }),
-  }),
-});
-
-export type SessionReport = z.infer<typeof reportSchema>['openchamber']['report'];
-
-export const readSessionReport = (session: Session | null | undefined): SessionReport | null => (
-  parseMetadata(reportSchema, session?.metadata).data?.openchamber.report ?? null
-);
-
 export const withDismissedSuggestions = (metadata: Metadata, items: readonly string[]): Metadata => {
   const lead = readLead(metadata);
   if (!lead) return metadata;

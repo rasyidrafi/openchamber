@@ -86,16 +86,9 @@ describe('digest draft', () => {
 });
 
 describe('track state', () => {
-  const report = (state: 'done' | 'waiting' | 'needs-decision' | 'failed') => ({ state, summary: '', waitingFor: 'CI run', minutes: 20, question: undefined, at: 7 });
-
-  test('a child that asks the user or runs now outranks its last report, and an idle one shows what it reported', () => {
-    expect(trackState(report('done'), true, { permission: true, form: false })).toEqual({ kind: 'asksYou', permission: true, form: false });
-    expect(trackState(report('done'), true, null)).toEqual({ kind: 'working' });
-    expect(trackState(report('waiting'), false, null)).toEqual({ kind: 'waiting', waitingFor: 'CI run', at: 7, minutes: 20 });
-    expect(trackState(report('needs-decision'), false, null)).toEqual({ kind: 'needsLead' });
-    expect(trackState(report('failed'), false, null)).toEqual({ kind: 'failed' });
-    expect(trackState(report('done'), false, null)).toEqual({ kind: 'done' });
-    expect(trackState(null, false, null)).toBeNull();
+  test('a child that asks the user outranks running work, and an idle child has no state', () => {
+    expect(trackState(true, { permission: true, form: false })).toEqual({ kind: 'asksYou', permission: true, form: false });
+    expect(trackState(true, null)).toEqual({ kind: 'working' });
+    expect(trackState(false, null)).toBeNull();
   });
-
 });

@@ -220,7 +220,7 @@ with nonzero or unknown usage and no observed interval, not missing minutes.
   Status spans are not durations of inactivity. The adviser may read five
   pages of five records each, with eight calls, nine model steps, 60,000
   supplied characters and a three-minute deadline. A typed submission is the
-  only result. No `report.send`, dispatch follower or ordinary child wake.
+  only result. No dispatch follower or ordinary child wake.
 - The existing OpenCode activity probe reconciles background jobs with
   `experimental.job.updated`. A shell, image, video or Code Mode job keeps
   its owner engaged after idle without adding a running agent. Subagent turns
@@ -258,7 +258,7 @@ page and lets other clients pay only for the digest they already show.
   it creates (a subagent, for one), the lead mark and digest included, so the
   runtime's `session.created` handler clears what a new child copied from its
   parent (`inheritedFromParentPatch`, owned by `openchamber-sessions`) and the
-  `openchamber_report` allow rule it copied (`dropInheritedReportRule`), and the
+  and the
   UI never counts a session with a parent as a lead. A fork drops the
   mark through `sourceOwnedLinksPatch`.
 - The brief is one markdown file per lead in `<data-dir>/leads/<id>.md`,

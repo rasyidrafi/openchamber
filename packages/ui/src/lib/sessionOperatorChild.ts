@@ -15,7 +15,7 @@ const remoteOwnerLinkSchema = z.object({
   }),
 });
 
-const OPERATOR_CHILD_RULES = new Map([['question', 'deny'], ['openchamber_secret', 'deny'], ['openchamber_report', 'allow']]);
+const OPERATOR_CHILD_RULES = new Map([['question', 'deny'], ['openchamber_secret', 'deny']]);
 
 const openchamberSchema = z.object({ openchamber: z.record(z.string(), z.json()) });
 

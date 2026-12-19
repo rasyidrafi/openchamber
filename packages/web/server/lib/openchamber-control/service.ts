@@ -37,7 +37,6 @@ import type { FormValues } from './form-answer.js';
 import type { PageAnswerInput } from './render-page.js';
 import type { ControlInput, PendingRequests, PublicSessionStatus, SessionActionResult, SessionMessagesResult, SessionStatusResult, StoredSessionMetadata } from './contracts.js';
 import type { ControlErrorFields } from './error.js';
-import type { ReportPatch } from './session-report.js';
 import type { createOpenChamberSessionService } from '../openchamber-sessions/routes.js';
 import type { createScheduledTaskService } from '../scheduled-tasks/service.js';
 import type { KnowledgeDependencies } from './project-knowledge.js';
@@ -98,7 +97,7 @@ export interface ControlDependencies {
   scheduledTaskService: ReturnType<typeof createScheduledTaskService>;
   chatsScope?: { root: string } | null;
   chatRoots?: string[];
-  updateSessionMetadata?: ((sessionId: string, update: (metadata: StoredSessionMetadata | undefined) => ReturnType<typeof userStatePatch> | ReportPatch, options: { directory: string }) => Promise<{ changed: boolean }>) | null;
+  updateSessionMetadata?: ((sessionId: string, update: (metadata: StoredSessionMetadata | undefined) => ReturnType<typeof userStatePatch>, options: { directory: string }) => Promise<{ changed: boolean }>) | null;
   isWorktreePinned?: (directory: string) => Promise<boolean>;
   browserControl?: ReturnType<typeof createBrowserControlRouter> | null;
   browserUploads?: ReturnType<typeof createUploadStore> | null;
@@ -404,7 +403,7 @@ export const createOpenChamberControlService = (dependencies: ControlDependencie
     isHiddenSession,
     workMembership,
     assertSessionExists,
-    sessionService, updateSessionMetadata, boundWaits: dispatchResults,
+    sessionService,
   });
 
   const setWorkState = async (input: ControlInput, contextSessionId: string | undefined, state: 'open' | 'done') => {
@@ -1156,7 +1155,7 @@ export const createOpenChamberControlService = (dependencies: ControlDependencie
       if (action === 'session.markDone' || action === 'session.track') {
         return setWorkState(input, options.contextSessionId, action === 'session.track' ? 'open' : 'done');
       }
-      if (action === 'session.list' || action === 'session.archive' || action === 'report.send') return ownSessions.execute(action, input, contextDirectory, options.contextSessionId);
+      if (action === 'session.list' || action === 'session.archive') return ownSessions.execute(action, input, contextDirectory, options.contextSessionId);
       if (action.startsWith('lead.')) {
         if (!leadActions) throw new OpenChamberControlError('Leads are not available on this server', 503);
         return leadActions.execute(action, input, asNonEmptyString(options.contextSessionId), options.contextMessageId);

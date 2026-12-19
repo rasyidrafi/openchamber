@@ -138,12 +138,12 @@ describe('agent tool action allowlist', () => {
     expect(executeAction).toHaveBeenCalledWith(action, input, '/work/project', {});
   });
 
-  it('passes waitingOn of report.send through', async () => {
+  it('refuses report.send: there is no report tool anymore', async () => {
     const { runtime, executeAction } = await createRuntime();
     const input = { action: 'report.send', state: 'waiting', summary: 'Build runs', waitingFor: 'the build', minutes: 5, waitingOn: ['sh_build'] };
     const result = await runtime.execute({ tool: 'openchamber_report', input, sessionID: 'ses_1' });
-    expect(result.ok).toBe(true);
-    expect(executeAction).toHaveBeenCalledWith('report.send', input, undefined, { contextSessionId: 'ses_1' });
+    expect(result.ok).toBe(false);
+    expect(executeAction).not.toHaveBeenCalled();
   });
 
   it('refuses a misspelled field inside target before dispatch', async () => {

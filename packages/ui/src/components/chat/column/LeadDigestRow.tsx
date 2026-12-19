@@ -393,7 +393,6 @@ const Overview = ({ sessionId, directory, owner, onNavigate, state, overview, su
                   key={track.id}
                   track={track}
                   child={track.sessionId ? childrenById.get(track.sessionId) : undefined}
-                  now={now}
                   onOpen={openChild}
                 />
               ))}

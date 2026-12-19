@@ -41,16 +41,15 @@ export const openWatchStore = (directory: string, now: () => number) => {
   const accept = (owner: string, id: string, message: DispatchResultMessage, wake: boolean) => db.transaction(() => {
     const seen = db.get('SELECT deferred FROM watch_events WHERE owner=? AND id=?', [owner, id]);
     if (seen) return seen.deferred === 1 ? 'replay' : 'deliver';
-    const { sessionID, state, status, title, origin, wakesLead } = message.metadata;
+    const { sessionID, state, title, origin, wakesLead } = message.metadata;
     const sub = find(owner, sessionID);
     if (!sub) return 'deliver';
-    const urgent = state !== 'completed' || status === 'needs-decision' || status === 'failed' || wakesLead;
-    const waiting = status === 'waiting';
-    const deferred = !urgent && (waiting || sub.config.mode !== 'immediate');
-    const pending = deferred && (sub.config.mode === 'overview' || (sub.config.mode === 'batch' && !waiting && wake));
+    const urgent = state !== 'completed' || wakesLead;
+    const deferred = !urgent && sub.config.mode !== 'immediate';
+    const pending = deferred && (sub.config.mode === 'overview' || (sub.config.mode === 'batch' && wake));
     insert(owner, {
       id, at: now(), source: 'session', watchId: sub.watchId, sessionId: sessionID,
-      title, machine: origin?.name, machineId: origin?.id, state: status ?? state, text: dispatchResultBody(message.text),
+      title, machine: origin?.name, machineId: origin?.id, state, text: dispatchResultBody(message.text),
     }, deferred, pending);
     return deferred ? 'deferred' : 'deliver';
   });

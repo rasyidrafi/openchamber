@@ -1,4 +1,3 @@
-import { REPORT_TOOL } from '../openchamber-control/actions.js';
 import { OPERATOR_CHILD_KIND } from '../session-lineage.js';
 import type { RemoteOwner } from '../session-lineage.js';
 import { asNonEmptyString } from '../shared/guards.js';
@@ -20,7 +19,7 @@ export const withoutOperatorChildRules = (permissions: SessionCreateInput['permi
   const rules: NonNullable<SessionCreateInput['permissions']> = Array.isArray(permissions) ? permissions : [];
   return rules.filter((rule) => !OPERATOR_CHILD_RULES.some((own) => (
     rule?.action === own.action && rule?.resource === own.resource && rule?.effect === own.effect
-  )) && !(rule?.action === REPORT_TOOL && rule?.effect === 'allow'));
+  )) && !(rule?.action === 'openchamber_report' && rule?.effect === 'allow'));
 };
 
 export const operatorChildMetadata = (parentSessionId: string) => ({ kind: OPERATOR_CHILD_KIND, parentID: parentSessionId });

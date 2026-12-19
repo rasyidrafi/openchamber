@@ -2,7 +2,6 @@ import { asNonEmptyString } from '../shared/guards.js';
 import { readLead } from '../session-lead/metadata.js';
 import { sessionParentId } from '../session-lineage.js';
 import type { createWorkMembership, WorkSession } from '../session-work/membership.js';
-import type { ListedReport } from '../dispatch-results/report.js';
 
 export interface ListedSessionRecord extends WorkSession {
   id: string;
@@ -26,7 +25,6 @@ export interface ListedSession {
   lead?: boolean;
   inWork?: boolean;
   doneSuggested?: boolean;
-  report?: ListedReport;
 }
 
 interface SessionProjection {

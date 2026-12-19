@@ -1,7 +1,6 @@
 import type { IconName } from '@/components/icon/icons';
 import type { I18nKey, I18nParams } from '@/lib/i18n';
 import { readShellCompletion, shellCompletionFailed, type ShellCompletion } from '@/lib/opencode/background-shell';
-import type { DispatchedSessionResult } from '@/lib/opencode/dispatched-session';
 import { readShownSessionResult } from '@/components/chat/lib/timelineRoles';
 import type { Message } from '@/lib/opencode/model';
 import { readPromptOrigin } from '@/lib/opencode/prompt-origin';
@@ -35,15 +34,9 @@ const SUBAGENT_TITLES = {
 
 const SESSION_WAKES = {
     completed: { icon: 'chat-ai-3', titles: ['chat.dispatchedSession.completed', 'chat.dispatchedSession.completedUntitled'] },
-    waiting: { icon: 'time', titles: ['chat.dispatchedSession.waiting', 'chat.dispatchedSession.waitingUntitled'] },
-    needsDecision: { icon: 'question', titles: ['chat.dispatchedSession.needsDecision', 'chat.dispatchedSession.needsDecisionUntitled'] },
     error: { icon: 'error-warning', titles: ['chat.dispatchedSession.failed', 'chat.dispatchedSession.failedUntitled'] },
     cancelled: { icon: 'close-circle', titles: ['chat.dispatchedSession.cancelled', 'chat.dispatchedSession.cancelledUntitled'] },
 } as const satisfies Record<string, { icon: IconName; titles: readonly [I18nKey, I18nKey] }>;
-
-const REPORTED_WAKES = { done: 'completed', waiting: 'waiting', 'needs-decision': 'needsDecision', failed: 'error' } as const;
-
-const sessionWakeFromReportOrTurn = ({ state, status }: DispatchedSessionResult): keyof typeof SESSION_WAKES => (status ? REPORTED_WAKES[status] : state);
 
 const WORKFLOW_TITLES = {
     completed: 'chat.workflow.report.completed',
@@ -65,7 +58,7 @@ export const readWake = (message: Message, t: Translate): Wake | undefined => {
     }
     const session = readShownSessionResult(message);
     if (session) {
-        const kind = sessionWakeFromReportOrTurn(session);
+        const kind = session.state;
         const name = session.title?.trim() ?? '';
         const { icon, titles: [titled, untitled] } = SESSION_WAKES[kind];
         return { icon, failed: kind === 'error', name, title: name ? t(titled, { title: NAME_SLOT }) : t(untitled) };

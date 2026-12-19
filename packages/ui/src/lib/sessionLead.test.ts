@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test';
 import type { Metadata, Session } from '@/lib/opencode/model';
 
 import { derivedLeadAvatar } from './leadAvatar';
-import { getLeadAvatar, getLeadDigest, isLeadSession, leadReplySchema, leadReplyText, readSessionReport, withDismissedSuggestions, withLeadAvatar, withSessionLead } from './sessionLead';
+import { getLeadAvatar, getLeadDigest, isLeadSession, leadReplySchema, leadReplyText,  withDismissedSuggestions, withLeadAvatar, withSessionLead } from './sessionLead';
 
 const lead = (digest: Metadata, dismissed: string[] = [], answered?: string[]): Metadata => {
   const stored: Metadata = { at: 1, digest, dismissed };
@@ -78,13 +78,6 @@ describe('lead digest', () => {
     expect(withDismissedSuggestions({ openchamber: {} }, ['x'])).toEqual({ openchamber: {} });
   });
 
-  test('reads a child\'s own report and ignores one with an unknown state', () => {
-    const child = (report: Metadata) => session({ openchamber: { report } });
-    expect(readSessionReport(child({ state: 'waiting', summary: 'CI', waitingFor: 'CI run', minutes: 20, at: 3 })))
-      .toEqual({ state: 'waiting', summary: 'CI', waitingFor: 'CI run', minutes: 20, question: undefined, at: 3 });
-    expect(readSessionReport(child({ state: 'thinking', summary: '', at: 3 }))).toBeNull();
-    expect(readSessionReport(session({}))).toBeNull();
-  });
 });
 
 describe('lead avatar', () => {

@@ -40,13 +40,12 @@ describe('operator child sessions', () => {
     expect(metadataAfterTakeOver(metadata, 42)).toEqual({ openchamber: { work: { state: 'open', openedAt: 42, openedBy: 'user' } } });
   });
 
-  test('taking a session over gives the question and secret tools back, takes the report tool away and keeps every other rule', () => {
+  test('taking a session over gives the question and secret tools back and keeps every other rule', () => {
     const rules = [
       { action: 'bash', resource: '*', effect: 'ask' as const },
       { action: 'question', resource: '*', effect: 'deny' as const },
       { action: 'question', resource: 'x', effect: 'deny' as const },
       { action: 'openchamber_secret', resource: '*', effect: 'deny' as const },
-      { action: 'openchamber_report', resource: '*', effect: 'allow' as const },
     ];
     expect(permissionsAfterTakeOver(rules)).toEqual([rules[0], rules[2]]);
     expect(permissionsAfterTakeOver(undefined)).toEqual([]);

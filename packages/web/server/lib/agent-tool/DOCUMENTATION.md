@@ -236,12 +236,12 @@ the user can want independently:
   worker (`openchamber.poolId`); ordinary children and workflow agents never
   carry either declaration. `openchamber_usage` gains `usage.watch`, which
   the plugin maps to `watch.start` in quota mode on the control tool.
-- There is no `openchamber_report` tool in this fork. A session another
-  agent runs ends its turn with its regular final answer; the existing
-  dispatch-result delivery (`../dispatch-results/`) returns that answer to
-  the parent and wakes it. The server still accepts `report.send` from a
-  stale plugin, and a saved report wait is cleaned up without asking the
-  child again.
+- There is no `openchamber_report` tool in this fork, and the server does
+  not accept `report.send` either. A session another agent runs ends its
+  turn with its regular final answer; the existing dispatch-result delivery
+  (`../dispatch-results/`) returns that answer to the parent and wakes it.
+  An entry persisted by the report build still loads and is cleaned up
+  without asking the child again.
 
 Both default to on, are toggled in Settings → General → OpenChamber Tools, and take
 effect in the running OpenCode within a couple of seconds: OpenChamber rewrites

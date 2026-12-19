@@ -1,5 +1,5 @@
 import { outcomeBody } from './result-text.js';
-import type { SessionReport } from './report.js';
+import type { SessionReportState } from './report.js';
 import type { measureAssignment } from './assignment.js';
 
 export const DISPATCH_RESULT_SOURCE = 'openchamber-session';
@@ -26,7 +26,7 @@ export interface DispatchResultMessage {
     sessionID: string;
     assignment?: ReturnType<typeof measureAssignment>;
     state: DispatchOutcome['state'];
-    status?: SessionReport['state'] | undefined;
+    status?: SessionReportState | undefined;
     title?: string | undefined;
     origin?: ResultOrigin | undefined;
     chosenByAuto?: true | undefined;
@@ -51,21 +51,19 @@ const ENVELOPE = /^<openchamber-session\b[^>]*>\n([\s\S]*)\n<\/openchamber-sessi
 
 export const dispatchResultBody = (text: string) => ENVELOPE.exec(text)?.[1] ?? text;
 
-export const buildDispatchResultMessage = ({ sessionId, title, outcome, body = outcomeBody(outcome, sessionId), status, origin, chosenByAuto, wakesLead }: {
+export const buildDispatchResultMessage = ({ sessionId, title, outcome, body = outcomeBody(outcome, sessionId), origin, chosenByAuto, wakesLead }: {
   sessionId: string;
   title: string;
   outcome: DispatchOutcome;
   body?: string;
-  status?: SessionReport['state'] | undefined;
   origin?: ResultOrigin | undefined;
   chosenByAuto?: true | undefined;
   wakesLead?: true | undefined;
 }): DispatchResultMessage => {
   const label = title || 'Dispatched session';
   const machine = origin ? ` machine="${escapeAttribute(origin.name)}"` : '';
-  const attributes = `sessionID="${escapeAttribute(sessionId)}" state="${outcome.state}"${status ? ` status="${status}"` : ''} title="${escapeAttribute(label)}"${machine}`;
+  const attributes = `sessionID="${escapeAttribute(sessionId)}" state="${outcome.state}" title="${escapeAttribute(label)}"${machine}`;
   const metadata: DispatchResultMessage['metadata'] = { source: DISPATCH_RESULT_SOURCE, sessionID: sessionId, state: outcome.state };
-  if (status) metadata.status = status;
   if (title) metadata.title = title;
   if (origin) metadata.origin = origin;
   if (chosenByAuto) metadata.chosenByAuto = true;

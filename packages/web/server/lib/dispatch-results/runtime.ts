@@ -7,16 +7,14 @@ import { createSessionActivityProbe } from '../opencode/session-activity.js';
 import { createDispatchResultStore } from './store.js';
 import { combinedOutcome, DELETED_OUTCOME, joinBodies, NOTHING_LEFT_NOTICE, NEXT_TURN_NOTICE, outcomeBody, stillRunningNotice, WAIT_LIMIT_MS } from './result-text.js';
 import { createOwnWork, type OwnWorkSources } from './own-work.js';
-import { createBoundWaitReads } from './bound-wait-reads.js';
 import { archivedEventSchema, deletedEventSchema, dispatchEventSchema, statusEventSchema } from './events.js';
-import { REPORT_STATES, sessionReportMetadataSchema, type SessionReport } from './report.js';
+import { REPORT_STATES } from './report.js';
 import { assignmentSchema, idleRecordSchema, measureAssignment } from './assignment.js';
 import { createStatusDelivery, statusEntryFields } from './status-delivery.js';
 import { buildDispatchResultMessage, createMessageId, DISPATCH_RESULT_SOURCE, type DispatchOutcome, type DispatchResultMessage } from './message.js';
 import { createTakeoverReporter, ownerKeyOf, ownerKeyOfSession, remoteEntryOwnerSchema, takeoverMessage, writeToOutbox, type DispatchOutbox, type RemoteEntryOwner } from './remote-owner.js';
 
 export { buildDispatchResultMessage, createMessageId, escapeAttribute, type DispatchOutcome, type DispatchResultMessage } from './message.js';
-import { BUSY_PARENT_RECHECK_MS, createBusyParentGate } from './busy-parent.js';
 import type { WatchReports } from '../watch/contracts.js';
 
 const FILE_NAME = 'dispatch-results.json';
@@ -123,7 +121,7 @@ export interface DispatchResultsOptions {
 type WatchedSession =
   | { kind: 'running'; title: string; ownerId: string | null; archived: boolean; active: ReadonlySet<string> }
   | { kind: 'deleted' }
-  | { kind: 'ended'; title: string; records: unknown[]; ownerId: string | null; archived: boolean; active: ReadonlySet<string>; report: SessionReport | null; newestIdleId: string | null };
+  | { kind: 'ended'; title: string; records: unknown[]; ownerId: string | null; archived: boolean; active: ReadonlySet<string> };
 
 interface ReadyResult {
   entry: DispatchEntry;
@@ -302,17 +300,10 @@ export function createDispatchResultsRuntime({
         const session = await readRecord(sessionId);
         return session ? { kind: 'running', title: session.title?.trim() ?? '', ownerId: ownerKeyOfSession(session), archived: Boolean(session.time?.archived), active } : null;
       }
-      let page = await readPage();
+      const page = await readPage();
       const session = page && await readRecord(sessionId);
       if (!page || !session) return null;
-      const report = sessionReportMetadataSchema.safeParse(session.metadata).data ?? null;
-      const reportAfterIdleId = report?.afterIdleId;
-      if (reportAfterIdleId && !page.data.some((record) => parsedData(recordIdSchema.safeParse(record))?.id === reportAfterIdleId)) {
-        page = await readPage();
-      }
-      if (!page) return null;
-      const newestIdleId = page.data.map((record) => parsedData(idleRecordSchema.safeParse(record))?.id).find(Boolean) ?? null;
-      return { kind: 'ended', title: session.title?.trim() ?? '', records: page.data, ownerId: ownerKeyOfSession(session), archived: Boolean(session.time?.archived), active, report, newestIdleId };
+      return { kind: 'ended', title: session.title?.trim() ?? '', records: page.data, ownerId: ownerKeyOfSession(session), archived: Boolean(session.time?.archived), active };
     } catch (error) {
       if (hasStatus(error) && error.status === 404) return { kind: 'deleted' };
       return null;
@@ -348,11 +339,6 @@ export function createDispatchResultsRuntime({
     dispatched: (sessionId, active) => [...new Set(Array.from(entries.values())
       .filter((entry) => !entry.remoteOwner && entry.parentSessionId === sessionId && (!entry.follow || active.has(entry.sessionId) || entry.held || entry.watching || entry.waiting))
       .map((entry) => entry.sessionId).concat(watchReports?.pendingChildren(sessionId) ?? []))],
-  });
-
-  const { readWork, boundWait } = createBoundWaitReads({
-    fetchImpl, buildOpenCodeUrl, getOpenCodeAuthHeaders, timeoutMs: FETCH_TIMEOUT_MS, activityProbe,
-    readOwnWork: (sessionId, active) => ownWork.read(sessionId, active), entries: () => entries.values(),
   });
 
   const holdOrNotice = async (entry: DispatchEntry, hasNewTurn: boolean, active: ReadonlySet<string>): Promise<{ hold: number } | { notice: string; watch?: true; blocked?: true }> => {
@@ -397,10 +383,7 @@ export function createDispatchResultsRuntime({
     await persist([entry.id]);
   };
 
-  const statusDelivery = createStatusDelivery({
-    persist,
-    postToChild: async (sessionId, body) => { await openCodeRequest(`/api/session/${encodeURIComponent(sessionId)}/synthetic`, z.unknown(), { method: 'POST', body }); },
-  });
+  const statusDelivery = createStatusDelivery({ persist });
 
   const pendingFor = (sessionId: string) => Array.from(entries.values()).filter((entry) => entry.sessionId === sessionId);
 
@@ -462,11 +445,7 @@ export function createDispatchResultsRuntime({
     return changed;
   };
 
-  const parentIsBusy = createBusyParentGate(activityProbe);
   const sendFollowed = async (entry: DispatchEntry, title: string, records: unknown[]): Promise<'sent' | { hold: number; newTurn: false }> => {
-    if (entry.silent && !entry.remoteOwner && !watchReports?.matches(entry.parentSessionId, entry.sessionId) && await parentIsBusy(entry)) {
-      return { hold: Math.min(waitCheckMs, BUSY_PARENT_RECHECK_MS), newTurn: false };
-    }
     const message = entry.outgoing
       ?? buildDispatchResultMessage({ sessionId: entry.sessionId, title, ...combinedOutcome(turnsAfter(records, entry, entry.targetIdleId), entry, '') });
     if (!message.metadata.assignment && entry.targetIdleId) message.metadata.assignment = measureAssignment(records, entry.targetIdleId);
@@ -518,7 +497,7 @@ export function createDispatchResultsRuntime({
       if (left > 0 && !asks) return Math.min(left, waitCheckMs);
       await mint(entry, title, [], { notice: left > 0 ? '' : NEXT_TURN_NOTICE, blocked: asks });
     }
-    if (entry.outgoing && await sendFollowed(entry, title, []) !== 'sent') return Math.min(waitCheckMs, BUSY_PARENT_RECHECK_MS);
+    if (entry.outgoing && await sendFollowed(entry, title, []) !== 'sent') return waitCheckMs;
     return undefined;
   };
 
@@ -540,14 +519,13 @@ export function createDispatchResultsRuntime({
     if (ticking.has(sessionId)) return arm(sessionId);
     ticking.add(sessionId);
     try {
-      for (const entry of pendingFor(sessionId)) if (entry.outgoing && await sendFollowed(entry, '', []) !== 'sent') arm(sessionId, Math.min(waitCheckMs, BUSY_PARENT_RECHECK_MS));
+      for (const entry of pendingFor(sessionId)) if (entry.outgoing && await sendFollowed(entry, '', []) !== 'sent') arm(sessionId, waitCheckMs);
       const watched = await readWatchedSession(sessionId);
       if (watched === null) return retryLater(sessionId);
       if (watched.kind !== 'deleted') await releaseBeforeDropping(sessionId, watched);
       if (watched.kind !== 'deleted') {
         await persist(reconcileFollowers(sessionId, watched.ownerId));
       }
-      if (watched.kind === 'ended') for (const entry of pendingFor(sessionId)) await statusDelivery.sendSavedCheckIn(entry, watched.report?.at ?? null, watched.newestIdleId);
       let holdMs: number | undefined;
       if (watched.kind === 'running') {
         for (const entry of pendingFor(sessionId)) {
@@ -758,8 +736,6 @@ export function createDispatchResultsRuntime({
     processPayload,
     start,
     stop,
-    readWork,
-    boundWait,
     pending: () => Array.from(entries.values()).sort((left, right) => left.dispatchedAt - right.dispatchedAt),
     flush,
   };

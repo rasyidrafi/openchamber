@@ -23,10 +23,7 @@ export const isTimelineNoticeRole = (role: Message['role']): boolean => NOTICE_R
 
 export const isSkippedTimelineRole = (role: Message['role']): boolean => SKIPPED_ROLES.has(role);
 
-export const readShownSessionResult = (message: Message) => {
-    const result = readDispatchedSessionResult(message);
-    return result?.status === 'waiting' && !result.wakesLead ? undefined : result;
-};
+export const readShownSessionResult = (message: Message) => readDispatchedSessionResult(message);
 
 export const isBackgroundReportEntry = (message: Message): boolean =>
     readSubagentRun(message) !== undefined

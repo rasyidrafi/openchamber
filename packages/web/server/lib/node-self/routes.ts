@@ -57,7 +57,6 @@ const refusedResult = (entry: OutboxEntry): OutboxEntry[] => {
       title: title ?? '',
       outcome: { state: 'error', text: '', errorMessage: AGENTS_OFF.error },
       body: REFUSED_SESSION_NOTICE,
-      status: 'failed',
       chosenByAuto,
     });
     return [{ ...entry, text: notice.text, description: notice.description, metadata: notice.metadata, final: true }];

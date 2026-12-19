@@ -203,9 +203,9 @@ describe('a hub whose agents the owner of this machine turned off', () => {
     const [notice, ...turns] = ended;
     expect(notice).toMatchObject({
       id: 'msg_0000000000000000000001', recipient: { kind: 'session', sessionId: 'ses_parent' }, sessionId: 'ses_child', wake: true, final: true,
-      metadata: { source: 'openchamber-session', sessionID: 'ses_child', state: 'error', status: 'failed', title: 'Child work' },
+      metadata: { source: 'openchamber-session', sessionID: 'ses_child', state: 'error', title: 'Child work' },
     });
-    expect(notice.text).toMatch(/^<openchamber-session sessionID="ses_child" state="error" status="failed" title="Child work">\n/);
+    expect(notice.text).toMatch(/^<openchamber-session sessionID="ses_child" state="error" title="Child work">\n/);
     expect(notice.text).toContain('owner turned off agent tools and workflows');
     expect(turns.map(({ recipient, metadata }) => [recipient.agentKey, metadata.state, metadata.outcome.turn, metadata.outcome.errorMessage]))
       .toEqual([['finished', 'ses_child:'], ['running', 'ses_1:']].map(([key, turn]) => [key, 'error', turn, expect.stringContaining('owner turned off agent tools and workflows')]));

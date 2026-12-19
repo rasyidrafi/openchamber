@@ -55,10 +55,10 @@ describe("timeline roles", () => {
     expect(isSkippedTimelineMessage(result())).toBe(false)
   })
 
-  test("a quiet waiting note stays out of the timeline, one that wakes the lead and other reports show", () => {
+  test("a result stored by the report build still shows in the timeline", () => {
     const withStatus = (status: string, extra: Metadata = {}) => result({ metadata: { source: "openchamber-session", sessionID: "ses_child", state: "completed", status, ...extra } })
-    expect(isBackgroundReportEntry(withStatus("waiting"))).toBe(false)
-    expect(isSkippedTimelineMessage(withStatus("waiting"))).toBe(true)
+    expect(isBackgroundReportEntry(withStatus("waiting"))).toBe(true)
+    expect(isSkippedTimelineMessage(withStatus("waiting"))).toBe(false)
     expect(isSkippedTimelineMessage(withStatus("waiting", { wakesLead: true }))).toBe(false)
     for (const status of ["done", "needs-decision", "failed"]) expect(isSkippedTimelineMessage(withStatus(status))).toBe(false)
   })
@@ -79,12 +79,10 @@ describe("transcript row title", () => {
     return [wake?.title, wake?.failed]
   }
 
-  test("says what the child reported, and falls back to how its turn ended when it reported nothing", () => {
-    expect(titleOf("completed", "waiting", "Fix the toolbar", true)).toEqual(["chat.dispatchedSession.waiting", false])
-    expect(titleOf("completed", "waiting", "Fix the toolbar")).toEqual([undefined, undefined])
-    expect(titleOf("completed", "needs-decision")).toEqual(["chat.dispatchedSession.needsDecisionUntitled", false])
-    expect(titleOf("completed", "failed", "Fix the toolbar")).toEqual(["chat.dispatchedSession.failed", true])
-    expect(titleOf("completed", "done", "Fix the toolbar")).toEqual(["chat.dispatchedSession.completed", false])
+  test("says how the child's turn ended, whatever status a stored result carries", () => {
+    expect(titleOf("completed", "waiting", "Fix the toolbar", true)).toEqual(["chat.dispatchedSession.completed", false])
+    expect(titleOf("completed", "needs-decision")).toEqual(["chat.dispatchedSession.completedUntitled", false])
+    expect(titleOf("completed", "failed", "Fix the toolbar")).toEqual(["chat.dispatchedSession.completed", false])
     expect(titleOf("error", undefined, "Fix the toolbar")).toEqual(["chat.dispatchedSession.failed", true])
     expect(titleOf("completed")).toEqual(["chat.dispatchedSession.completedUntitled", false])
   })

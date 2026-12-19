@@ -27,8 +27,8 @@ afterEach(async () => {
   await rm(directory, { recursive: true, force: true });
 });
 
-const report = (status, text = 'answer') => buildDispatchResultMessage({
-  sessionId: 'ses_child', title: 'Test', status, outcome: { state: 'completed', text, errorMessage: '' },
+const report = (state, text = 'answer') => buildDispatchResultMessage({
+  sessionId: 'ses_child', title: 'Test', outcome: { state, text, errorMessage: '' },
 });
 
 it('signals a committed deferred report once without sending a synthetic message', async () => {
@@ -36,7 +36,7 @@ it('signals a committed deferred report once without sending a synthetic message
   const changes = [];
   runtime = start(undefined, (id) => changes.push([id, runtime.read(id, {}).events[0].id]));
   await runtime.execute(owner, 'watch.start', { mode: 'intervention' });
-  for (const id of ['a', 'a', 'b']) await runtime.reports.accept(owner, id, report(id === 'b' ? 'failed' : 'done'), true);
+  for (const id of ['a', 'a', 'b']) await runtime.reports.accept(owner, id, report(id === 'b' ? 'error' : 'completed'), true);
   expect(changes).toEqual([[owner, 'a']]);
   expect(sent).toEqual([]);
 });
@@ -64,7 +64,7 @@ it('keeps the quota feed separate from scheduled reviews and continues after the
 
 it('retries a frozen batch across restart without consuming the next results or replaying acknowledged input', async () => {
   await runtime.execute(owner, 'watch.start', { mode: 'batch', minutes: 1 });
-  await runtime.reports.accept(owner, 'm1', report('done', 'x'.repeat(20000)), true);
+  await runtime.reports.accept(owner, 'm1', report('completed', 'x'.repeat(20000)), true);
   runtime.stop();
   runtime = start(async (batch) => { sent.push(batch); throw new Error('lost response'); });
   now += 90_000;
@@ -75,10 +75,10 @@ it('retries a frozen batch across restart without consuming the next results or 
     sent.push(batch);
     if (batch.id === sent[0].id) throw Object.assign(new Error(), { status: 409 });
   });
-  await runtime.reports.accept(owner, 'm2', report('done'), true);
+  await runtime.reports.accept(owner, 'm2', report('completed'), true);
   await runtime.reconcile();
   expect(sent[1]).toEqual(sent[0]);
-  expect(await runtime.reports.accept(owner, 'm1', report('done'), true)).toBe(true);
+  expect(await runtime.reports.accept(owner, 'm1', report('completed'), true)).toBe(true);
   now += 60_000;
   await runtime.reconcile();
   expect(sent).toHaveLength(3);
@@ -98,14 +98,14 @@ it('keeps remote waiting notes out of the session and passes interventions throu
       return new Response(null, { status: 409 });
     },
   });
-  for (const [id, status] of ['waiting', 'needs-decision', 'failed', 'waiting'].entries()) {
-    const message = report(status);
+  for (const [id, state] of ['completed', 'completed', 'error', 'completed'].entries()) {
+    const message = report(state);
     if (id === 3) message.metadata.wakesLead = true;
     expect(await deliver({ ...message, id: `msg_${id}`, recipient: { kind: 'session', sessionId: owner }, wake: id !== 0 },
       { id: 'node', name: 'Worker' })).toBe('delivered');
   }
   now += 60_000;
   await runtime.reconcile();
-  expect(sent.map((entry) => entry.metadata.status)).toEqual(['needs-decision', 'failed', 'waiting']);
-  expect(runtime.read(owner, {}).events[0]).toMatchObject({ machine: 'Worker', state: 'waiting' });
+  expect(sent.flatMap((entry) => entry.metadata.state ? [entry.metadata.state] : entry.metadata.count ? ['batch'] : [])).toEqual(['error', 'completed', 'batch']);
+  expect(runtime.read(owner, {}).events[0]).toMatchObject({ machine: 'Worker', state: 'completed' });
 });

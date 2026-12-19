@@ -1,6 +1,5 @@
 import React from 'react';
 
-import { Icon } from '@/components/icon/Icon';
 import { SessionActivityDuration } from '@/components/session/SessionActivityDuration';
 import { SessionActivityIndicator } from '@/components/session/SessionActivityIndicator';
 import { PendingRequestBadges } from '@/components/session/sidebar/sessions/sessionRowMarks';
@@ -10,30 +9,17 @@ import { cn } from '@/lib/utils';
 import { useSessionTurnActivity } from '@/sync/global-session-status';
 import type { LeadChild, TrackState } from './leadTracks';
 
-const MINUTE_MS = 60_000;
-
 const WorkingMark: React.FC<{ sessionId: string }> = ({ sessionId }) => (
   <SessionActivityIndicator state={useSessionTurnActivity(sessionId) ?? 'running'} />
 );
 
-const TrackMark: React.FC<{ sessionId: string; state: TrackState }> = ({ sessionId, state }) => {
-  switch (state.kind) {
-    case 'asksYou':
-      return <PendingRequestBadges hasPermission={state.permission} hasForm={state.form} />;
-    case 'working':
-      return <WorkingMark sessionId={sessionId} />;
-    case 'waiting':
-      return <Icon name="timer" className="h-3 w-3 text-muted-foreground" />;
-    case 'needsLead':
-      return <Icon name="lead" className="h-3 w-3 text-muted-foreground" />;
-    case 'failed':
-      return <Icon name="error-warning" className="h-3 w-3 text-status-error" />;
-    case 'done':
-      return <Icon name="checkbox-circle" className="h-3 w-3 text-status-success" />;
-  }
-};
+const TrackMark: React.FC<{ sessionId: string; state: TrackState }> = ({ sessionId, state }) => (
+  state.kind === 'asksYou'
+    ? <PendingRequestBadges hasPermission={state.permission} hasForm={state.form} />
+    : <WorkingMark sessionId={sessionId} />
+);
 
-const TrackStateText: React.FC<{ sessionId: string; state: TrackState; now: number }> = ({ sessionId, state, now }) => {
+const TrackStateText: React.FC<{ sessionId: string; state: TrackState }> = ({ sessionId, state }) => {
   const { t } = useI18n();
   switch (state.kind) {
     case 'asksYou':
@@ -45,20 +31,6 @@ const TrackStateText: React.FC<{ sessionId: string; state: TrackState; now: numb
           <SessionActivityDuration sessionId={sessionId} running className="typography-micro" />
         </span>
       );
-    case 'waiting': {
-      const elapsed = Math.floor(Math.max(0, now - state.at) / MINUTE_MS);
-      const waiting = state.waitingFor ? t('chat.leadDigest.track.waitingFor', { what: state.waitingFor }) : t('chat.leadDigest.track.waiting');
-      const time = state.minutes === undefined
-        ? t('chat.leadDigest.track.elapsed', { elapsed })
-        : t('chat.leadDigest.track.elapsedOf', { elapsed, minutes: Math.round(state.minutes) });
-      return <span dir="auto" className="truncate">{`${waiting} · ${time}`}</span>;
-    }
-    case 'needsLead':
-      return <span>{t('chat.leadDigest.track.needsLead')}</span>;
-    case 'failed':
-      return <span className="text-status-error">{t('chat.leadDigest.track.failed')}</span>;
-    case 'done':
-      return <span>{t('chat.leadDigest.track.done')}</span>;
   }
 };
 
@@ -67,9 +39,8 @@ const plain = (text: string) => text.replace(/`/g, '');
 export const LeadTrackRow: React.FC<{
   track: LeadTrack;
   child: LeadChild | undefined;
-  now: number;
   onOpen: (child: LeadChild) => void;
-}> = ({ track, child, now, onOpen }) => {
+}> = ({ track, child, onOpen }) => {
   const title = plain(track.title);
   const line = plain(track.line);
   const state = child?.state ?? null;
@@ -84,7 +55,7 @@ export const LeadTrackRow: React.FC<{
       </span>
       {child && state ? (
         <span className="flex max-w-[45%] shrink-0 items-center text-muted-foreground tabular-nums">
-          <TrackStateText sessionId={child.session.id} state={state} now={now} />
+          <TrackStateText sessionId={child.session.id} state={state} />
         </span>
       ) : null}
     </>

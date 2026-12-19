@@ -113,7 +113,6 @@ export const ACTION_PARAMETER_NAMES = new Map(Object.entries({
   'workflow.save': ['script', 'overwrite'],
   'workflow.list': [],
   'workflow.answer': ['answer'],
-  'report.send': ['state', 'summary', 'waitingFor', 'waitingOn', 'minutes', 'question'],
 }));
 
 const DISPATCH_ACTIONS = new Set(['session.create', 'session.send', 'session.fork']);

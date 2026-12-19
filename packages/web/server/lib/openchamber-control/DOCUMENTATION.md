@@ -87,30 +87,9 @@ constructor retains its existing `Object.assign` behavior.
 - `session-listing.js` owns `session.list` and `session.archive`. `mine`
   lists only the sessions the calling session created with `ownWork`
   (`metadata.openchamber.kind === 'operator-child'` with its id as
-  `parentID`), across every project unless scoped, each with its status and,
-  when it stated one, its `report` (`state`, `summary`, `waitingFor`,
-  `minutes`, `question`, `at`; the stored `afterIdleId` is left out), so a lead reads its children's states in one
-  call; a call without a calling session is a `400`. The same module hands
-  `report.send` to `session-report.js`: the `openchamber_report` tool of a
-  session another agent runs. It checks the input (`state` with non-empty
-  `summary`; `waiting` needs `waitingFor` and whole `minutes`
-  from 1 to 1440; `needs-decision` needs `question`; text fields have no
-  character cap because models cannot count characters reliably and burn retries
-  on a hard limit, while silent truncation risks dropping a question or result;
-  brevity is guided in the tool description and the child note), answers a
-  mismatch with
-  a 400 that says what to fix, and refuses with a 403 a session that is not
-  an operator child, also when the link went between the read and the write,
-  and a session with an OpenCode `parentID`: a subagent of a child copies the
-  child's link and permissions, but reports to that child, not to its parent.
-  An accepted report replaces `metadata.openchamber.report` on the calling
-  session through the metadata store, keeping only the fields of the state
-  reported plus `afterIdleId`, the session's newest idle record at the call
-  (`''` when it has none, since a `null` deletes a key in a metadata patch;
-  absent when the records could not be read), which ties the report to the
-  turn it was made in. The metadata broadcast takes it to every client. Dispatch
-  results deliver by it (`../dispatch-results/DOCUMENTATION.md`, *Delivery by
-  status*); the calling session comes from OpenCode, never from the payload. `session.archive` archives only
+  `parentID`), across every project unless scoped, each with its status, so a
+  lead reads its children's states in one call; a call without a calling
+  session is a `400`. `session.archive` archives only
   such a session of the caller (`403` for any other), so an agent never
   archives the user's sessions. Its description states what it can do and
   sets no workflow; when to clean up is the lead rules' call
@@ -501,24 +480,20 @@ constructor retains its existing `Object.assign` behavior.
   The session service creates it with `metadata.openchamber` `{ kind:
   'operator-child', parentID: <caller> }`, session permission rules that
   deny the `question` and `openchamber_secret` tools (OpenCode drops a wholly
-  denied tool from the model's list) and allow `openchamber_report`, which
-  the managed config denies by default. Before any prompt, `create-session.ts`
+  denied tool from the model's list). Before any prompt, `create-session.ts`
   adds a synthetic message with `resume: false` and source
   `openchamber-operator-child`. The note tells the child that the user does
-  not interact with it and to end every turn with `openchamber_report`. For a
-  decision, the child puts the question in its plain-text answer and in a
-  `needs-decision` report. With result delivery active, the report can wake
-  the parent when the child's turn ends, and the parent can reply with
-  `session.send`. A create with a prompt enables result delivery by default
-  unless the caller asks to wait or sets `returnResult: false`. Without result
-  delivery, the child can still file a report in session metadata without
-  waking the parent. A failed note is logged and the session stays: the
+  not interact with it. For a decision, the child puts the question in its
+  plain-text answer and ends its turn. With result delivery active, that
+  answer wakes the parent when the child's turn ends, and the parent can
+  reply with `session.send`. A create with a prompt enables result delivery
+  by default unless the caller asks to wait or sets `returnResult: false`.
+  A failed note is logged and the session stays: the
   refusals below still tell the agent. `sessionParentId` (`../session-lineage.js`) reads
   the link, so the session is a subsession for In work, goals, assist,
   auto-accept lineage and `session.list`, and the UI nests it under the
   caller wherever it lives. `render.page` refuses `awaitAnswer` and
-  `answerLater` in such a session with a 403 that points to the `needs-decision`
-  report. It reads the session record per call; a failed read lets the page wait as
+  `answerLater` in such a session with a 403 that points to its plain-text answer. It reads the session record per call; a failed read lets the page wait as
   before. The user takes a session over only from its sidebar menu or its
   worktree's (`packages/ui/src/sync/session-take-over.ts`): the link goes, the
   `question` rule goes and the session opens in In work. A fork of such a

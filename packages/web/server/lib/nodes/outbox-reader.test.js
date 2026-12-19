@@ -98,7 +98,7 @@ describe('collecting the results a machine holds for this hub', () => {
       id: 'msg_0000000000000000000001', delivery: 'steer', resume: true,
       metadata: { origin: { kind: 'node', id: NODE.id, name: 'island' }, chosenByAuto: true },
     });
-    expect(message.text).toBe('<openchamber-session sessionID="ses_child" state="completed" status="done" title="Fix it" machine="island">\nToolbar fixed\n</openchamber-session>');
+    expect(message.text).toBe('<openchamber-session sessionID="ses_child" state="completed" title="Fix it" machine="island">\nToolbar fixed\n</openchamber-session>');
     expect(await machine.store.list(HUB)).toEqual([]);
   });
 

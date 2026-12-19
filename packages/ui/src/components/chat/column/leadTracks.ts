@@ -1,30 +1,22 @@
 import React from 'react';
 
 import type { Session } from '@/lib/opencode/model';
-import { readSessionReport, type SessionReport } from '@/lib/sessionLead';
 import { useGlobalBlockingRequestsStore } from '@/sync/global-blocking-requests';
 import { useBackgroundWorkSessionIds, useGlobalSessionStatusStore } from '@/sync/global-session-status';
 import { useSessionsByIds } from '@/sync/live-session-hooks';
 
 export type TrackState =
   | { kind: 'asksYou'; permission: boolean; form: boolean }
-  | { kind: 'working' }
-  | { kind: 'waiting'; waitingFor: string | undefined; at: number; minutes: number | undefined }
-  | { kind: 'needsLead' }
-  | { kind: 'failed' }
-  | { kind: 'done' };
+  | { kind: 'working' };
 
 export type LeadChild = { session: Session; state: TrackState | null };
 
 const ASKS_NOTHING = '';
 
-export const trackState = (report: SessionReport | null, working: boolean, asks: { permission: boolean; form: boolean } | null): TrackState | null => {
+export const trackState = (working: boolean, asks: { permission: boolean; form: boolean } | null): TrackState | null => {
   if (asks) return { kind: 'asksYou', ...asks };
   if (working) return { kind: 'working' };
-  if (!report) return null;
-  if (report.state === 'waiting') return { kind: 'waiting', waitingFor: report.waitingFor, at: report.at, minutes: report.minutes };
-  if (report.state === 'needs-decision') return { kind: 'needsLead' };
-  return { kind: report.state };
+  return null;
 };
 
 export function useLeadChildren(sessionIds: readonly string[]): ReadonlyMap<string, LeadChild> {
@@ -49,7 +41,6 @@ export function useLeadChildren(sessionIds: readonly string[]): ReadonlyMap<stri
       children.set(id, {
         session,
         state: trackState(
-          readSessionReport(session),
           runningIds.has(id) || background.has(id),
           ask ? { permission: ask.includes('p'), form: ask.includes('f') } : null,
         ),

@@ -67,8 +67,8 @@ export function LeadResults(props: { overview: OverviewState; sessionId: string;
       case 'done': return t('chat.leadDigest.track.done');
       case 'running': return t('chat.leadDigest.track.working');
       case 'paused': return t('chat.goal.status.paused');
-      case 'waiting': return t('chat.leadDigest.track.waiting');
-      case 'needs-decision': return t('chat.leadDigest.track.needsLead');
+      case 'waiting': return state;
+      case 'needs-decision': return state;
       case 'error':
       case 'failed': return t('chat.leadDigest.track.failed');
       case 'stopped': return t('multirun.overview.status.stopped');

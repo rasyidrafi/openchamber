@@ -152,20 +152,19 @@ const child = (state: LeadChild['state']): LeadChild => ({
   state,
 });
 
-test('a track shows what its child session reports and opens that session, and one without a session is plain text', async () => {
+test('a track shows its child session state and opens that session, and one without a session is plain text', async () => {
   const opened: string[] = [];
-  const minute = 60_000;
   await render(
     <ul>
-      <LeadTrackRow track={{ id: 'relay', title: 'Relay', line: 'tests on CI', sessionId: 'ses_child' }} child={child({ kind: 'waiting', waitingFor: 'CI run', at: 0, minutes: 20 })} now={5 * minute} onOpen={(entry) => opened.push(entry.session.id)} />
-      <LeadTrackRow track={{ id: 'docs', title: 'Docs', line: 'broke the build', sessionId: 'ses_child' }} child={child({ kind: 'failed' })} now={5 * minute} onOpen={() => undefined} />
-      <LeadTrackRow track={{ id: 's-1', title: '', line: 'an old `line`', sessionId: undefined }} child={undefined} now={5 * minute} onOpen={() => undefined} />
+      <LeadTrackRow track={{ id: 'relay', title: 'Relay', line: 'tests on CI', sessionId: 'ses_child' }} child={child({ kind: 'working' })} onOpen={(entry) => opened.push(entry.session.id)} />
+      <LeadTrackRow track={{ id: 'docs', title: 'Docs', line: 'broke the build', sessionId: 'ses_child' }} child={child({ kind: 'asksYou', permission: true, form: false })} onOpen={() => undefined} />
+      <LeadTrackRow track={{ id: 's-1', title: '', line: 'an old `line`', sessionId: undefined }} child={undefined} onOpen={() => undefined} />
     </ul>,
   );
   const rows = Array.from(host.querySelectorAll('[data-lead-track]'));
-  expect(rows[0].textContent).toBe('Relaytests on CIWaiting: CI run · 5 of ~20 min');
-  expect(rows[1].getAttribute('data-lead-track-state')).toBe('failed');
-  expect(rows[1].textContent).toContain('Failed');
+  expect(rows[0].textContent).toBe('Relaytests on CIWorking');
+  expect(rows[1].getAttribute('data-lead-track-state')).toBe('asksYou');
+  expect(rows[1].textContent).toContain('Waiting on you');
   expect(rows[2].textContent).toBe('an old line');
   expect(rows[2].querySelector('button')).toBeNull();
   await click(rows[0].querySelector('button') ?? undefined);

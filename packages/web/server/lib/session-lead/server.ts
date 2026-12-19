@@ -7,7 +7,7 @@ import { createLeadBriefEntry } from './brief-entry.js';
 import { createLeadBriefStore } from './brief-store.js';
 import { createLeadHandover } from './handover.js';
 import { createOpenCodeClient } from '../openchamber-sessions/opencode-client.js';
-import { dropInheritedReportRule, inheritedFromParentPatch } from '../openchamber-sessions/fork-inheritance.js';
+import { inheritedFromParentPatch } from '../openchamber-sessions/fork-inheritance.js';
 import { readLead, type LeadDigest } from './metadata.js';
 import { createDirections } from './directions.js';
 import { createRoster } from './roster.js';
@@ -154,11 +154,7 @@ export const createSessionLeadServer = ({
     runInArchiveQueue,
     clearInherited: async (sessionId, parentId, directory) => {
       const parent = await readSessionMetadata(parentId, { directory });
-      const [cleared] = await Promise.all([
-        updateMetadata(sessionId, inheritedFromParentPatch(parent), directory),
-        dropInheritedReportRule(openCode(directory), sessionId),
-      ]);
-      return cleared;
+      return updateMetadata(sessionId, inheritedFromParentPatch(parent), directory);
     },
   });
 
@@ -333,11 +329,11 @@ export const createSessionLeadServer = ({
     recordReport: (owner: string, id: string, message: DispatchResultMessage) => safely(() => {
       if (!eligible(owner) || !overview.recordReport(owner, id, message)) return;
       if (message.metadata.assignment) directions.reported(owner, id);
-      const { origin, sessionID, title, status } = message.metadata;
+      const { origin, sessionID, title } = message.metadata;
       if (origin) {
         const key = `${origin.id}:${sessionID}`;
         team.forget(key);
-        roster.record(owner, { nodeId: origin.id, sessionId: sessionID, parentSessionId: owner, title, name: origin.name, settled: status !== 'waiting' });
+        roster.record(owner, { nodeId: origin.id, sessionId: sessionID, parentSessionId: owner, title, name: origin.name, settled: true });
       }
       overviewChanged(owner);
     }),

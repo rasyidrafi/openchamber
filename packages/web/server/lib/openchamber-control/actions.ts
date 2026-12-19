@@ -285,16 +285,6 @@ export const OPENCHAMBER_WORKFLOW_ANSWER_ACTIONS = Object.freeze(
   OPENCHAMBER_WORKFLOW_ANSWER_ACTION_DEFINITIONS.map(({ action }) => action),
 );
 
-export const REPORT_TOOL = 'openchamber_report';
-
-export const OPENCHAMBER_REPORT_ACTION_DEFINITIONS = Object.freeze([
-  { action: 'report.send', title: 'Report status', description: 'Only for a session another agent runs: where this session stands as its turn ends. Fields: see parameters. Checked on the spot; a mismatch says what to fix' },
-]);
-
-export const OPENCHAMBER_REPORT_ACTIONS = Object.freeze(
-  OPENCHAMBER_REPORT_ACTION_DEFINITIONS.map(({ action }) => action),
-);
-
 const ACTIONS_BY_TOOL: Readonly<Record<string, readonly string[]>> = Object.freeze({
   openchamber: Object.freeze([
     ...OPENCHAMBER_AGENT_TOOL_ACTIONS.filter((action) => !OPENCHAMBER_COMPACT_LEAD_ACTIONS.includes(action) && !OPENCHAMBER_ALL_POOL_ACTIONS.includes(action)),
@@ -315,7 +305,6 @@ const ACTIONS_BY_TOOL: Readonly<Record<string, readonly string[]>> = Object.free
   openchamber_actions: OPENCHAMBER_PROJECT_ACTIONS_ACTIONS,
   openchamber_workflow: OPENCHAMBER_WORKFLOW_ACTIONS,
   [WORKFLOW_ANSWER_TOOL]: OPENCHAMBER_WORKFLOW_ANSWER_ACTIONS,
-  [REPORT_TOOL]: OPENCHAMBER_REPORT_ACTIONS,
 });
 
 export const AGENT_TOOL_ACTION_TITLES: Readonly<Record<string, string>> = Object.freeze(Object.fromEntries([
@@ -333,7 +322,6 @@ export const AGENT_TOOL_ACTION_TITLES: Readonly<Record<string, string>> = Object
   ...OPENCHAMBER_PROJECT_ACTIONS_ACTION_DEFINITIONS,
   ...OPENCHAMBER_WORKFLOW_ACTION_DEFINITIONS,
   ...OPENCHAMBER_WORKFLOW_ANSWER_ACTION_DEFINITIONS,
-  ...OPENCHAMBER_REPORT_ACTION_DEFINITIONS,
 ].map(({ action, title }) => [action, title])));
 
 const bareName = (action: string) => {
@@ -384,5 +372,4 @@ export const OPENCHAMBER_ALL_ACTIONS = Object.freeze([
   ...OPENCHAMBER_PROJECT_ACTIONS_ACTIONS,
   ...OPENCHAMBER_WORKFLOW_ACTIONS,
   ...OPENCHAMBER_WORKFLOW_ANSWER_ACTIONS,
-  ...OPENCHAMBER_REPORT_ACTIONS,
 ]);

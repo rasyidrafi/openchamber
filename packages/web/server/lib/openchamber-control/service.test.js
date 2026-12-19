@@ -1321,9 +1321,7 @@ describe('OpenChamber control service', () => {
 
       const result = await service.execute('session.list', { mine: true }, '/repo', { contextSessionId: 'ses_lead' });
       expect(result.sessions.map(({ id, status }) => [id, status.type])).toEqual([['mine', 'busy'], ['quiet', 'idle']]);
-      // Each child's own status comes along, so a lead reads its children's states in one call.
-      expect(result.sessions.map((listed) => listed.report)).toEqual([report, undefined]);
-      expect((await service.execute('session.list', {}, '/repo')).sessions.every((listed) => listed.report === undefined)).toBe(true);
+      expect(result.sessions.every((listed) => listed.report === undefined)).toBe(true);
       await expect(service.execute('session.list', { mine: true }, '/repo')).rejects.toMatchObject({ statusCode: 400 });
 
       const { service: archiving, client: archiveClient } = createService({ sessionService: { archive } });
