@@ -148,7 +148,10 @@ function hasMessage(draft: State, sessionID: string | undefined, messageID: stri
   if (!sessionID) return false
   const messages = draft.message[sessionID]
   if (!messages) return false
-  return messages.some((message) => message.id === messageID)
+  for (let index = messages.length - 1; index >= 0; index--) {
+    if (messages[index].id === messageID) return true
+  }
+  return false
 }
 
 const isInboxRole = (message: Message): message is Extract<Message, { role: "user" | "synthetic" }> =>

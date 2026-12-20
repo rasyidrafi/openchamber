@@ -34,6 +34,7 @@ export const useColumnHistory = ({
     isPinned,
     showScrollButton,
     nearContentStart,
+    isRestoringPosition,
     activeTurnChangeRef,
     loadHistoryUntilMessageRef,
 }: {
@@ -55,6 +56,7 @@ export const useColumnHistory = ({
     isPinned: boolean;
     showScrollButton: boolean;
     nearContentStart: boolean;
+    isRestoringPosition: () => boolean;
     activeTurnChangeRef: React.MutableRefObject<(turnId: string | null) => void>;
     loadHistoryUntilMessageRef: React.MutableRefObject<UseChatTimelineControllerResult['loadHistoryUntilMessage']>;
 }) => {
@@ -98,12 +100,12 @@ export const useColumnHistory = ({
     const handleHistoryScroll = timelineController.handleHistoryScroll;
     React.useEffect(() => {
         if (!scrollNode) return;
-        const onScroll = () => handleHistoryScroll();
+        const onScroll = () => handleHistoryScroll(isRestoringPosition());
         scrollNode.addEventListener('scroll', onScroll, { passive: true });
         return () => {
             scrollNode.removeEventListener('scroll', onScroll);
         };
-    }, [handleHistoryScroll, scrollNode]);
+    }, [handleHistoryScroll, isRestoringPosition, scrollNode]);
 
     const resumeToLatestInstant = React.useCallback(() => {
         goToBottom('instant', { takeViewport: true });

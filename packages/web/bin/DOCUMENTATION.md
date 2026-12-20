@@ -30,12 +30,17 @@ and `data` properties remain unchecked until consumed.
 
 ### Why the command table is built from named factory results
 
-The command factories run in their original order, then one object literal
-lists the commands in their original key order. The factories receive the
-serve and stop functions directly instead of copies bound to the command
+The command table lists the commands in their original key order. The factories
+receive the serve and stop functions directly instead of copies bound to the command
 table: neither function reads `this`, and `restart` still reads `stop` and
 `serve` from the table it is called on. Dispatch accepts a command name with
 `in`, so inherited property names reach the same call as before.
+
+### Why `connect-url` loads only on dispatch
+
+The pairing command imports the relay service, which brings Express and
+WebSocket code into the CLI. Loading it on dispatch keeps that work out of
+version checks and help. For `serve`, the web server loads its own dependencies.
 
 ### Why the CLI login-shell probe names two failing dependencies
 

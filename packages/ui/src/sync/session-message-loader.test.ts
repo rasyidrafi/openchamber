@@ -2229,7 +2229,9 @@ describe("SessionMessageLoader before OpenCode is ready", () => {
     const target = { directory: "/promote", sessionID: "session-promote" }
 
     const prefetch = loader.ensure(target, { reason: "prefetch" })
+    expect(inboxReads).toBe(0)
     const open = loader.ensure(target, { reason: "navigation" })
+    expect(inboxReads).toBe(1)
     page.resolve(response([record]))
     await Promise.all([prefetch, open])
 
@@ -2238,6 +2240,63 @@ describe("SessionMessageLoader before OpenCode is ready", () => {
     expect(ids).toContain("inbox_promoted")
     loader.dispose()
     childStores.disposeAll()
+  })
+
+  test("drops a held steer cancelled on another client while prefetch history is in flight", async () => {
+    const target = { directory: "/promote", sessionID: "session-cancel-during-prefetch" }
+    const history = createRecord(target.sessionID, "history")
+    const pending: UserMessage = { id: "pending", sessionID: target.sessionID, role: "user", time: { created: 2 }, pending: true }
+    const page = deferred<MessagePage>()
+    let inbox: InboxFixture[] = [{
+      id: pending.id,
+      sessionID: target.sessionID,
+      time: pending.time,
+      type: "user",
+      payload: { text: "steered", files: [], agents: [] },
+      delivery: "steer",
+    }]
+    const { childStores, loader } = createLoader(() => page.promise, async () => inbox)
+    try {
+      childStores.ensureChild(target.directory, { bootstrap: false }).setState({ message: { [target.sessionID]: [pending] } })
+      const prefetch = loader.prefetch(target)
+      const open = loader.ensure(target, { reason: "navigation" })
+      inbox = []
+      page.resolve(response([history]))
+      await Promise.all([prefetch, open])
+
+      expect(messageIDs(childStores, target)).toEqual([history.info.id])
+    } finally {
+      loader.dispose()
+      childStores.disposeAll()
+    }
+  })
+
+  test("does not publish a promoted inbox or history after the runtime changes", async () => {
+    const target = { directory: "/promote", sessionID: "session-runtime-switch" }
+    const page = deferred<MessagePage>()
+    const inbox = deferred<InboxFixture[]>()
+    const { childStores, loader } = createLoader(() => page.promise, () => inbox.promise)
+    try {
+      const prefetch = loader.prefetch(target)
+      const open = loader.ensure(target, { reason: "navigation" })
+      loader.configure({ runtimeKey: "runtime-b", sdk: { getSessionMessages: async () => response([]) } })
+      page.resolve(response([createRecord(target.sessionID, "old_history")]))
+      inbox.resolve([{
+        id: "old_pending",
+        sessionID: target.sessionID,
+        time: { created: 2 },
+        type: "user",
+        payload: { text: "steered", files: [], agents: [] },
+        delivery: "steer",
+      }])
+      await Promise.all([prefetch, open])
+
+      expect(childStores.getChild(target.directory)?.getState().message[target.sessionID]).toBeUndefined()
+      expect(loader.coversHistory(target)).toBe(false)
+    } finally {
+      loader.dispose()
+      childStores.disposeAll()
+    }
   })
 
   test("upgrades an un-echoed non-pending optimistic message to pending when the inbox still holds it, without re-marking a delivered one", async () => {

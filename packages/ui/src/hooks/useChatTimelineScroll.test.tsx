@@ -10,6 +10,7 @@ import { KeepAlive } from '@/components/ui/KeepAlive';
 import { readSessionScrollPosition, rememberSessionScrollPosition } from '@/components/chat/lib/scroll/sessionScrollMemory';
 import type { MessageViewportAnchor } from '@/components/chat/lib/scroll/messageViewportAnchor';
 import { holdLayoutAnimation } from '@/lib/layoutAnimation';
+import { createTimelineRevealGate, type TimelineRevealGate } from '@/components/chat/timelineRevealGate';
 
 let root: Root;
 let node: HTMLDivElement;
@@ -27,12 +28,18 @@ let lastRowBottom: number | null;
 let working: boolean;
 let dom: Window;
 let alignAnchor: (anchor: MessageViewportAnchor) => 'aligned' | 'moved' | 'missing';
+let unreadEntry: boolean;
+let revealGate: TimelineRevealGate | undefined;
 const descriptors = new Map<string, PropertyDescriptor | undefined>();
 
 function Harness() {
     scroll = useChatTimelineScroll({
         currentSessionId: 'session', currentSessionKey: 'runtime\n/repo\nsession', composerOverlayHeight: 0,
-        messageListRef: { current: { alignViewportAnchor: (anchor) => alignAnchor(anchor) } }, sessionIsWorking: working,
+        messageListRef: { current: {
+            alignViewportAnchor: (anchor) => alignAnchor(anchor),
+            unreadReplyStart: () => unreadEntry ? { anchor: { messageId: 'unread' }, index: 0 } : null,
+        } }, sessionIsWorking: working,
+        revealGate,
         checkLinkedMessage,
         loadHistoryUntilMessage: (messageId, options) => {
             loads += 1;
@@ -56,6 +63,7 @@ function Harness() {
             scrollToEnd: () => { writes += 1; }, scrollToOffset: ({ offset }) => { listOffsets.push(offset); }, scrollToIndex: () => {},
         };
         registerList(list);
+        if (unreadEntry) scroll.onTimelineDataChange();
         return () => registerList(null);
     }, [registerList]);
     return null;
@@ -74,6 +82,8 @@ beforeEach(() => {
     dom = new Window({ url: 'https://app.test' });
     frames = new Map(); subscribers = new Set(); writes = 0; listOffsets = []; loads = 0; missing = 0; checkLinkedMessage = undefined; contentLength = 2000; lastRowBottom = null; working = true; alignAnchor = () => 'missing';
     loadLinkedHistory = async () => false;
+    unreadEntry = false;
+    revealGate = undefined;
     let nextFrame = 0;
     const request = (callback: FrameRequestCallback) => { frames.set(++nextFrame, callback); return nextFrame; };
     const cancel = (id: number) => { frames.delete(id); };
@@ -128,6 +138,28 @@ test('growth while following pins the end in the same call, before and after an 
     node.scrollTop = 100;
     act(() => scroll.onTimelineDataChange());
     expect(node.scrollTop).toBe(1500);
+});
+
+test('the first rows land on unread without scrolling to the end first and release reveal on alignment', async () => {
+    unreadEntry = true;
+    working = false;
+    lastRowBottom = 2000;
+    revealGate = createTimelineRevealGate();
+    const starts: number[] = [];
+    alignAnchor = () => {
+        starts.push(node.scrollTop);
+        if (node.scrollTop === 50) return 'aligned';
+        node.scrollTop = 50;
+        return 'moved';
+    };
+
+    await render('visible');
+
+    expect(starts).toEqual([0]);
+    expect(node.scrollTop).toBe(50);
+    expect(revealGate.holds).toBe(1);
+    await frame();
+    expect(revealGate.holds).toBe(0);
 });
 
 for (const leaving of ['first reading position', 'changed reading position', 'end'] as const) {

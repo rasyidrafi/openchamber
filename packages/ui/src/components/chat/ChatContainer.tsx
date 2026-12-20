@@ -218,6 +218,7 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
         onManualNavigation,
         takeViewport,
         restoreSnapshot,
+        isRestoringPosition,
         onTimelineDataChange,
         goToBottom,
         scrollToBottomOnSend,
@@ -268,6 +269,7 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
         isPinned,
         showScrollButton,
         nearContentStart,
+        isRestoringPosition,
         activeTurnChangeRef,
         loadHistoryUntilMessageRef,
     });

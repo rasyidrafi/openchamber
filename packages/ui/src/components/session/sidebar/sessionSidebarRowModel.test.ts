@@ -932,9 +932,21 @@ describe('buildSessionSidebarRowModel', () => {
     const kept = buildSessionSidebarRowModel(input).rows.find((row) => row.kind === 'show-control' && row.containerKey === containerKey);
     expect(kept?.kind === 'show-control' ? [kept.currentCount, kept.hiddenNodes.some((hidden) => hidden.session.id === 'child-11')] : null).toEqual([7, false]);
     // A child holding the open session deeper down stays listed the same way.
-    children[12]!.children = [node('grandchild')];
+    const changedChildren = children.map((child) => child.session.id === 'child-12'
+      ? { ...child, children: [node('grandchild')] }
+      : child);
+    input.sections = [project([group([node('parent', changedChildren), node('next')])])];
+    input.authoritativeSections = input.sections;
     input.openNestedSessionId = 'grandchild';
     expect(layout()).toEqual(['parent', ...batch(0, 7), 'child-12', 'show:more:1', 'next']);
+    const model = buildSessionSidebarRowModel(input);
+    const descendantsOf = (id: string) => {
+      const range = model.selectionEntries.find((entry) => entry.id === id)?.descendantRange;
+      return range && model.selectionDescendantIds.slice(range[0], range[1]);
+    };
+    expect(descendantsOf('parent')).toEqual([...batch(0, 13), 'grandchild', ...batch(13, 16)]);
+    expect(descendantsOf('child-12')).toEqual(['grandchild']);
+    expect(descendantsOf('child-0')).toBeUndefined();
   });
 
   test('in work sits under Chats and above the projects', () => {

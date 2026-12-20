@@ -1129,6 +1129,10 @@ flight. Blocked inbox reads do not delay this prepend. Foreground initial
 loads read the inbox alongside history and use that one answer for both
 seeding and settling pending candidates; a cancelled ID cannot be seeded by
 an older read. Failed inbox reads leave pending records alone.
+Promoting an in-flight prefetch starts the inbox read immediately unless the
+loader already holds a pending prompt or an optimistic send. In that case it
+reads the inbox after history so a cancellation missed during the prefetch
+does not leave the prompt on screen.
 
 ### Global session list
 
