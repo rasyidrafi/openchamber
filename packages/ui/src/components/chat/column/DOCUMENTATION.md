@@ -43,7 +43,7 @@ The column binds one shown session to its transcript, composer, navigation, load
 - Loading older history releases live follow before prepending so content growth cannot pull the reader back to the end. Short, non-scrollable histories remain manually pageable, and hash navigation releases follow while its handler owns positioning.
 - Linked-message probing precedes history traversal to avoid paging through a session for a nonexistent target. Only a 404 establishes absence; other failures leave existence unknown.
 - Work-status readouts follow a draft's pending worktree or directory override so they describe where the draft runs. Pinned columns leave app-wide work-status flags to the main chat, which clears them on unmount so the header can restore its own readouts.
-- Every lead has a single strip below the header, even without children or a digest. Open overview opens the context panel on web and desktop, or the Overview tab in the mobile workspace drawer. Mini Chat, VS Code and the main window with a detached panel use a dialog. Only open questions in the lead's own digest count toward its badge. Chat and Activity at the end select the transcript view. The strip never expands. The Subagents tab keeps individual tasks and reports accessible.
+- Every lead has a single strip below the header, even without children or a digest. Open overview opens the context panel on web and desktop, or the Overview tab in the mobile workspace drawer. Mini Chat, VS Code and the main window with a detached panel use a dialog. Only open questions in the lead's own digest count toward its badge. Chat and Activity at the end select the transcript view. The strip never expands. A click on a row in the Subagents tab opens that session.
 - The Lead Conversation projection keeps compaction records at their original positions with their lifecycle, summary, model attribution and failure fields intact. Compaction does not change whether subsequent assistant work belongs to the human or background run, and unpublished background replies remain filtered.
 - Overview starts with question cards, suggestions, tracks and news. The title opens the question's background and option effects. A pick and a note travel together, and a note alone is an answer. Decided cards fold with Change until sent. Drafts live outside the panel, keyed by runtime and session, so closing it or looking at an agent keeps the user's work.
 - `useOverview` reads `lead.overview` only while visible and sends the active UI
@@ -140,9 +140,9 @@ The directory can settle after opening, so caching by the full key can retain a 
 
 The context marks only the main transcript. A table reads the nearest chat scroller that contains it, so a retained timeline cannot borrow the active session's viewport through a shared ref.
 
-### Why keep a fixed history header and not toggle its slot
+### Why history availability sets the header height
 
-The load-older button toggles inside a permanently reserved header. Changing the height above the rows shifts an end-pinned transcript during sends and reverts.
+Complete histories need only 16 px above the first row. While older messages remain, the header keeps 48 px even when the button is offscreen. Resizing it at the button's scroll threshold would move the reader back across that threshold.
 
 ### Why reserve composer space in the footer and not add list overlay height
 
