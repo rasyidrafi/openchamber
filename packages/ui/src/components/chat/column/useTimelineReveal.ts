@@ -38,7 +38,7 @@ export const useTimelineReveal = ({
             finished = true;
             if (timer !== null) window.clearTimeout(timer);
             const startedAt = performance.now();
-            let lastHeight = -1;
+            let lastHeight = scrollRef.current?.scrollHeight ?? -1;
             let stableFrames = 0;
             const settle = () => {
                 frame = null;

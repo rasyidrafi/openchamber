@@ -627,6 +627,18 @@ describe("streaming parts", () => {
     expect(draft.part.msg_a[0]).toMatchObject({ text: "hello world" })
   })
 
+  test("a waiting inbox row does not hide the owner of a streamed part", () => {
+    const owner = assistant()
+    const waiting: Message = { id: "queued", sessionID: owner.sessionID, role: "user", time: { created: 20 }, pending: true }
+    const messages = [owner, waiting]
+    const draft = state({ message: { ses_1: messages } })
+    const part = textPart("started")
+
+    expect(apply(draft, { type: "message.part.updated", properties: { sessionID: owner.sessionID, part } })).toBe(true)
+    expect(draft.part.msg_a[0]).toBe(part)
+    expect(draft.message.ses_1).toBe(messages)
+  })
+
   test("the ended snapshot keeps the start the stream began with", () => {
     const draft = state()
     apply(draft, { type: "message.part.updated", properties: { sessionID: "ses_1", part: textPart("", undefined, 2000) } })

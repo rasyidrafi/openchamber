@@ -10,7 +10,6 @@ import { createLiveFollow, type LiveFollow } from '@/components/chat/lib/scroll/
 import { holdPosition } from '@/components/chat/lib/scroll/positionHold';
 import { retireScrollContent } from '@/components/chat/lib/scroll/retireScrollContent';
 import {
-    highlightLinkedMessage,
     messageFocusTarget,
     unreadStartTarget,
     takeLateUnreadTarget,
@@ -31,7 +30,6 @@ import {
     releaseMessageFocusOutside,
     settleMessageFocus,
     subscribeMessageFocus,
-    markMessageFocusShown,
 } from '@/lib/router/messageFocus';
 import { isMobileSurfaceRuntime } from '@/lib/runtimeSurface';
 import type { TimelineRevealGate } from '@/components/chat/timelineRevealGate';
@@ -118,6 +116,7 @@ interface UseChatTimelineScrollResult {
     goToBottom: (mode?: 'instant' | 'smooth', options?: { takeViewport: true }) => void;
     scrollToBottomOnSend: () => void;
     restoreSnapshot: () => Promise<boolean>;
+    isRestoringPosition: () => boolean;
 }
 
 const SHOW_SCROLL_BUTTON_DELAY_MS = 150;
@@ -247,6 +246,7 @@ export const useChatTimelineScroll = ({
 
     const listSessionKeyRef = React.useRef<string | null>(null);
     const restoreRef = React.useRef<{ cancel: () => void } | null>(null);
+    const isRestoringPosition = React.useCallback(() => restoreRef.current !== null, []);
     const restoredEntryKeyRef = React.useRef<string | null>(null);
     const handledEntryRef = React.useRef<{ key: string; node: WeakRef<HTMLDivElement> } | null>(null);
     const linkServedRef = React.useRef<{ key: string; serial: number } | null>(null);
@@ -375,17 +375,11 @@ export const useChatTimelineScroll = ({
         restoreRef.current?.cancel();
         const restore = holdPosition({
             node,
-            messageId: anchor.messageId,
+            target,
             first,
             align: () => messageListRef.current?.alignViewportAnchor(anchor) ?? 'missing',
             isCurrent: () => scrollRef.current === node,
-            waitForRow: target.kind === 'link',
-            onSettled: () => {
-                releaseReveal?.();
-                if (target.kind !== 'link') return;
-                highlightLinkedMessage(node, anchor.messageId);
-                markMessageFocusShown(target.request);
-            },
+            releaseReveal,
             onInput: () => settleLinkTarget(target),
             onLost: () => reportMissing(target),
             onFinish: () => {
@@ -689,8 +683,9 @@ export const useChatTimelineScroll = ({
         if (widthResizingRef.current) return;
         const node = scrollRef.current;
         const key = currentSessionKeyRef.current;
-        const unread = node && lateUnreadRef.current ? takeLateUnreadTarget(lateUnreadRef, { key, generation: userGenerationRef.current, running: sessionIsWorkingRef.current }, messageListRef.current?.unreadReplyStart?.(), listRef.current?.getState(), node, listFooterSizeRef.current) : null;
-        if (unread && node && key && showPositionTarget(unread, node, key, null, null)) return;
+        if (!node || !key || handledEntryRef.current?.key !== key || handledEntryRef.current.node.deref() !== node) return;
+        const unread = lateUnreadRef.current ? takeLateUnreadTarget(lateUnreadRef, { key, generation: userGenerationRef.current, running: sessionIsWorkingRef.current }, messageListRef.current?.unreadReplyStart?.(), listRef.current?.getState(), node, listFooterSizeRef.current) : null;
+        if (unread && showPositionTarget(unread, node, key, null, null)) return;
         revealWaitingPage();
         if (!isLiveFollowActive()) offerEndIfLeftBehind();
         else if (modeRef.current === 'following-end') followEnd();
@@ -1049,5 +1044,6 @@ export const useChatTimelineScroll = ({
         goToBottom,
         scrollToBottomOnSend,
         restoreSnapshot,
+        isRestoringPosition,
     };
 };

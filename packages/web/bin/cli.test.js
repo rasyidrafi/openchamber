@@ -1936,7 +1936,7 @@ describe('startup command lingering output', () => {
   });
 });
 
-describe('schedule errors at the CLI entrypoint', () => {
+describe('errors at the CLI entrypoint', () => {
   const cliPath = fileURLToPath(new URL('./cli.js', import.meta.url));
 
   // Runs the real entrypoint as a script would: piped output, own data dir, explicit port.
@@ -1950,6 +1950,19 @@ describe('schedule errors at the CLI entrypoint', () => {
     child.stdout.on('data', (chunk) => { stdout += chunk; });
     child.stderr.on('data', (chunk) => { stderr += chunk; });
     child.on('close', (code) => resolve({ code, stdout, stderr }));
+  });
+
+  it('reports an invalid pairing URL in JSON without starting a server', async () => {
+    await withTempOpenChamberDataDir(async (dir) => {
+      const result = await runCli(['connect-url', '--server', 'ftp://localhost', '--json'], dir);
+      expect(result.code).toBe(EXIT_CODE.USAGE_ERROR);
+      expect(JSON.parse(result.stdout)).toEqual({
+        status: 'error',
+        error: { message: 'Invalid --server URL. Use an http:// or https:// URL.' },
+      });
+      expect(result.stderr).toBe('');
+      expect(fs.readdirSync(dir)).toEqual([]);
+    });
   });
 
   const withControlServer = async (fn) => {

@@ -39,7 +39,7 @@ import { sessionCommand } from './lib/commands-session.js';
 import { modelsCommand } from './lib/commands-models.js';
 import { projectsCommand } from './lib/commands-projects.js';
 import { createUpdateCommand } from './lib/commands-update.js';
-import { createConnectUrlCommand } from './lib/commands-connect-url.js';
+import type { ConnectUrlOptions } from './lib/commands-connect-url.js';
 import { createHostCommand } from './lib/commands-host.js';
 import { showConnectUrlHelp, showHostHelp, showStartupHelp } from './lib/cli-help.js';
 import { createLifecycleCommands } from './lib/commands-lifecycle.js';
@@ -225,9 +225,10 @@ const tunnelCommand = createTunnelCommand({
   ensureTunnelProfilesMigrated,
 });
 
-const connectUrlCommand = createConnectUrlCommand({
-  serveCommand,
-});
+async function connectUrlCommand(options?: ConnectUrlOptions) {
+  const { createConnectUrlCommand } = await import('./lib/commands-connect-url.js');
+  return createConnectUrlCommand({ serveCommand })(options);
+}
 
 const hostCommand = createHostCommand({ serveCommand, checkOpenCode: () => checkOpenCodeCLI(() => undefined) });
 

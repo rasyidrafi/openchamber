@@ -55,7 +55,7 @@ export interface UseChatTimelineControllerResult {
     resumeToBottomInstant: () => Promise<void>;
     scrollToTurn: (turnId: string, options?: { behavior?: ScrollBehavior }) => Promise<boolean>;
     scrollToMessage: (messageId: string, options?: { behavior?: ScrollBehavior }) => Promise<boolean>;
-    handleHistoryScroll: () => void;
+    handleHistoryScroll: (restoringPosition?: boolean) => void;
     captureViewportAnchor: () => ViewportAnchor | null;
     restoreViewportAnchor: (anchor: ViewportAnchor) => boolean;
     handleActiveTurnChange: (turnId: string | null) => void;
@@ -654,13 +654,13 @@ export const useChatTimelineController = ({
         return false;
     }, [fetchOlderHistory, messageListRef, waitForNextRenderCommitOrTimeout]);
 
-    const handleHistoryScroll = React.useCallback(() => {
+    const handleHistoryScroll = React.useCallback((restoringPosition = false) => {
         if (isMobileSurfaceRuntime()) return;
         const container = scrollRef.current;
         if (!container) return;
         const previousTop = lastHistoryScrollTopRef.current;
         lastHistoryScrollTopRef.current = container.scrollTop;
-        if (previousTop === null || container.scrollTop >= previousTop || historyInteractionRef.current) return;
+        if (restoringPosition || previousTop === null || container.scrollTop >= previousTop || historyInteractionRef.current) return;
         if (isPinnedRef.current) return;
         if (container.scrollTop >= resolveHistoryScrollThreshold(container.clientHeight)) return;
         if (!historySignalsRef.current.canLoadEarlier) return;

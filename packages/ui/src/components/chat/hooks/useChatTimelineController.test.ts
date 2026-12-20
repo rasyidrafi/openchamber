@@ -393,9 +393,13 @@ describe('useChatTimelineController identity lifecycle', () => {
             dom.restore();
         }
     });
-    test('one history action delegates one batch even when rendering has no new user turn', async () => {
+    test('restoring near the beginning does not page; subsequent reader scroll requests one batch', async () => {
         const dom = installMinimalDom();
         const root = createRoot(dom.container);
+        const browser = new Window();
+        Object.defineProperty(globalThis, 'document', { configurable: true, writable: true, value: browser.document });
+        const scroller = document.createElement('div');
+        Object.defineProperties(scroller, { scrollHeight: { value: 2000 }, clientHeight: { value: 500 } });
         const pending = deferred();
         const user: Message = { id: 'user', sessionID: 'session', role: 'user', time: { created: 100 } };
         const older: Message = {
@@ -405,7 +409,7 @@ describe('useChatTimelineController identity lifecycle', () => {
         let messages: ChatMessageEntry[] = [{ info: user, parts: [] }];
         let calls = 0;
         let controller!: UseChatTimelineControllerResult;
-        const scrollRef = { current: null };
+        const scrollRef = { current: scroller };
         const messageListRef = { current: null };
         const Harness = () => {
             controller = useChatTimelineController({
@@ -419,22 +423,30 @@ describe('useChatTimelineController identity lifecycle', () => {
         };
         try {
             await act(async () => root.render(React.createElement(Harness)));
-            let first!: Promise<void>;
             let duplicate!: Promise<void>;
             act(() => {
-                first = controller.loadEarlier({ userInitiated: true });
+                scroller.scrollTop = 1200;
+                controller.handleHistoryScroll();
+                scroller.scrollTop = 150;
+                controller.handleHistoryScroll(true);
+            });
+            expect(calls).toBe(0);
+            act(() => {
+                scroller.scrollTop = 100;
+                controller.handleHistoryScroll();
                 duplicate = controller.loadEarlier({ userInitiated: true });
             });
             expect(calls).toBe(1);
             await act(async () => { pending.resolve(); await Promise.resolve(); });
             messages = [{ info: older, parts: [] }, ...messages];
             act(() => root.render(React.createElement(Harness)));
-            await act(async () => { await Promise.all([first, duplicate]); });
+            await act(async () => { await duplicate; });
             expect(calls).toBe(1);
             expect(controller.isLoadingOlder).toBe(false);
         } finally {
             await act(async () => root.unmount());
             dom.restore();
+            await browser.happyDOM.close();
         }
     });
 

@@ -9,6 +9,7 @@ import {
   dropShadowsOutsidePage,
   idsOutsideInbox,
   inboxCandidateIDs,
+  isPendingInboxMessage,
   isUndelivered,
   retireDeliveredShadows,
   withoutEchoedOptimisticRecords,
@@ -347,15 +348,13 @@ export class SessionMessageLoader {
     if (entry.inflight) {
       const promoting = options?.reason !== "prefetch" && entry.snapshot.loadingKind === "prefetch"
       if (!promoting) return entry.inflight
+      const history = entry.inflight
       this.patchEntry(entry, { loadingKind: "initial" })
-      const generation = entry.snapshot.generation
-      const sdkEpoch = this.sdkEpoch
-      const inflight = entry.inflight
-      return inflight.then(async () => {
-        if (this.disposed || this.sdkEpoch !== sdkEpoch || entry.snapshot.generation !== generation) return
-        if (this.childStores.getChild(normalized.directory) !== store || entry.inboxSeeded) return
-        await this.reconcilePrefetchedInbox(normalized, entry, store)
-      })
+      if (entry.inboxSeeded) return history
+      const held = store.getState().message[normalized.sessionID]
+      const needsLaterInbox = entry.optimistic.size > 0 || held?.some(isPendingInboxMessage)
+      const inbox = this.reconcilePrefetchedInbox(normalized, entry, store, needsLaterInbox ? history : undefined)
+      return Promise.all([history, inbox]).then(() => undefined)
     }
     if (options?.force) this.bumpGeneration(entry)
     const kind: SessionMessageLoadKind = options?.reason === "prefetch" ? "prefetch" : "initial"
@@ -728,6 +727,14 @@ export class SessionMessageLoader {
     for (const listener of entry.listeners) listener()
   }
 
+  private captureLoadOwner(target: SessionMessageTarget, entry: LoaderEntry, store: { getState: () => DirectoryStore }) {
+    const generation = entry.snapshot.generation
+    const sdkEpoch = this.sdkEpoch
+    return () => !this.disposed && this.sdkEpoch === sdkEpoch
+      && entry.snapshot.generation === generation
+      && this.childStores.getChild(target.directory) === store
+  }
+
   private startLoad(
     target: SessionMessageTarget,
     entry: LoaderEntry,
@@ -735,18 +742,11 @@ export class SessionMessageLoader {
     kind: SessionMessageLoadKind,
     run: (isCurrent: () => boolean, performance: LoadPerformanceDetails) => Promise<void>,
   ): Promise<void> {
-    const generation = entry.snapshot.generation
-    const sdkEpoch = this.sdkEpoch
+    const isCurrent = this.captureLoadOwner(target, entry, store)
     const finishPerformanceEvent = startSessionLoadPerformanceEvent({
       operation: kind === "prefetch" ? "session-prefetch" : `session-messages.${kind}`,
       caller: kind,
     })
-    const isCurrent = () => (
-      !this.disposed
-      && this.sdkEpoch === sdkEpoch
-      && entry.snapshot.generation === generation
-      && this.childStores.getChild(target.directory) === store
-    )
     const performance = { retryCount: 0, recordCount: 0 }
     this.patchEntry(entry, { status: "loading", loadingKind: kind, error: null })
     let loadPromise: Promise<void>
@@ -853,15 +853,13 @@ export class SessionMessageLoader {
     target: SessionMessageTarget,
     entry: LoaderEntry,
     store: { getState: () => DirectoryStore; setState: DirectoryStoreSetter },
+    afterHistory?: Promise<void>,
   ): Promise<void> {
-    const generation = entry.snapshot.generation
-    const sdkEpoch = this.sdkEpoch
-    const isCurrent = () => (
-      !this.disposed
-      && this.sdkEpoch === sdkEpoch
-      && entry.snapshot.generation === generation
-      && this.childStores.getChild(target.directory) === store
-    )
+    const isCurrent = this.captureLoadOwner(target, entry, store)
+    if (afterHistory) {
+      await afterHistory
+      if (!isCurrent() || entry.inboxSeeded) return
+    }
     const candidates = inboxCandidateIDs(store.getState().message[target.sessionID] ?? [], entry.optimistic)
     const items = await readOpeningInbox(target.sessionID, entry, store, isCurrent, () => this.readInbox(target))
     const settled = idsOutsideInbox(candidates, items)
