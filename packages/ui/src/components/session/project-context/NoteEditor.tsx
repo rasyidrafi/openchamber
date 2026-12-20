@@ -19,7 +19,7 @@ import { useOptionalThemeSystem } from '@/contexts/useThemeSystem';
 import { getFileTypeIconHref } from '@/lib/fileTypeIcons';
 import { INTERACTIVE_REFERENCE_CHIP_CLASS, REFERENCE_CHIP_LABEL_CLASS } from '@/lib/messages/inlineMessageLinks';
 import { assetUrl, parseAssetReference } from '@/lib/noteAssets';
-import type { ProjectAttachment, ProjectRef } from '@/lib/projectContextApi';
+import type { ProjectRef } from '@/lib/projectContextApi';
 
 
 const HIDDEN_MARKS = new Set(['HeaderMark', 'EmphasisMark', 'CodeMark', 'StrikethroughMark', 'LinkMark', 'URL', 'QuoteMark']);
@@ -56,7 +56,6 @@ class NoteAssetWidget extends WidgetType {
   constructor(
     private readonly assetId: string,
     private readonly label: string,
-    private readonly kind: 'image' | 'file',
     private readonly url: string | null,
   ) {
     super();
@@ -66,7 +65,6 @@ class NoteAssetWidget extends WidgetType {
     return other instanceof NoteAssetWidget
       && other.assetId === this.assetId
       && other.label === this.label
-      && other.kind === this.kind
       && other.url === this.url;
   }
 
@@ -77,32 +75,18 @@ class NoteAssetWidget extends WidgetType {
       wrapper.textContent = this.label || this.assetId;
       return wrapper;
     }
-    if (this.kind === 'file') {
-      wrapper.className = 'cm-note-asset cm-note-asset-file';
-      wrapper.append(noteAssetFileChip(this.url, this.label || this.assetId));
-      return wrapper;
-    }
-    const image = document.createElement('img');
-    image.className = 'cm-note-asset-image';
-    image.alt = this.label;
-    image.title = this.label;
-    image.draggable = false;
-    image.src = this.url;
-    image.addEventListener('error', () => {
-      wrapper.replaceChildren(document.createTextNode(this.label || this.assetId));
-    });
-    wrapper.append(image);
+    wrapper.append(noteAssetChip(this.url, this.label || this.assetId));
     return wrapper;
   }
 
   ignoreEvent(): boolean {
-    return true;
+    return false;
   }
 }
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 
-const noteAssetFileChip = (href: string, filename: string): HTMLElement => {
+const noteAssetChip = (href: string, filename: string): HTMLElement => {
   const link = document.createElement('a');
   link.setAttribute('href', href);
   link.setAttribute('target', '_blank');
@@ -126,10 +110,8 @@ const noteAssetFileChip = (href: string, filename: string): HTMLElement => {
   return link;
 };
 
-// SAFETY: the widgets read the project this editor was opened for; null renders the asset filename instead of an image.
+// SAFETY: the widgets read the project this editor was opened for; null renders the asset filename instead of a chip.
 const projectRefRef = { current: null as ProjectRef | null };
-// SAFETY: the widgets read the attachments of the note this editor was opened for; an empty list renders the asset filename instead of a chip.
-const attachmentsRef = { current: [] as ProjectAttachment[] };
 // SAFETY: the file chip reads the theme variant the decoration was drawn under; the next decoration pass picks up a switch.
 const themeVariantRef = { current: 'dark' as 'light' | 'dark' };
 const NOTE_ASSET_IMAGE_RE = /^!\[([^\]]*)\]\(\s*(?:<([^>]*)>|([^)\s]+))(?:\s+["'][^)]*)?\)$/;
@@ -165,14 +147,9 @@ const buildDecorations = (view: EditorView): DecorationSet => {
           const assetId = match ? parseAssetReference(match[2] ?? match[3]) : null;
           if (match && assetId) {
             const projectRef = projectRefRef.current;
-            const known = attrsByIdInEditor(assetId);
-            const kind = known
-              ? (known.mime.startsWith('image/') ? 'image' : 'file')
-              : (node.name === 'Image' ? 'image' : 'file');
             const widget = new NoteAssetWidget(
               assetId,
               match[1] ?? '',
-              kind,
               projectRef ? assetUrl(projectRef, assetId) : null,
             );
             marks.push(Decoration.replace({ widget }).range(node.from, node.to));
@@ -233,8 +210,6 @@ const livePreview = ViewPlugin.fromClass(class {
   }
 }, { decorations: (plugin) => plugin.decorations });
 
-const attrsByIdInEditor = (assetId: string) => attachmentsRef.current.find((entry) => entry.id === assetId) ?? null;
-
 const noteHighlight = HighlightStyle.define([
   { tag: tags.heading, fontWeight: '600' },
   { tag: tags.strong, fontWeight: '600' },
@@ -278,7 +253,6 @@ const noteTheme = EditorView.theme({
   },
   '.cm-placeholder': { color: 'var(--muted-foreground)' },
   '.cm-note-asset': { display: 'inline-block', verticalAlign: 'bottom' },
-  '.cm-note-asset-image': { display: 'block', maxWidth: '100%', maxHeight: '12rem', width: 'auto', height: 'auto', borderRadius: '0.375rem' },
 });
 
 export const NoteEditor: React.FC<{
@@ -288,12 +262,10 @@ export const NoteEditor: React.FC<{
   ariaLabel: string;
   maxLength: number;
   projectRef?: ProjectRef | null;
-  attachments?: ProjectAttachment[];
   onFiles?: (files: File[]) => void;
   insertRef?: React.MutableRefObject<((markdown: string) => void) | null>;
-}> = ({ value, onChange, onBlur, ariaLabel, maxLength, projectRef = null, attachments, onFiles, insertRef }) => {
+}> = ({ value, onChange, onBlur, ariaLabel, maxLength, projectRef = null, onFiles, insertRef }) => {
   projectRefRef.current = projectRef;
-  attachmentsRef.current = attachments ?? [];
   const themeSystem = useOptionalThemeSystem();
   const themeVariant = themeSystem?.currentTheme.metadata.variant === 'light' ? 'light' : 'dark';
   themeVariantRef.current = themeVariant;
@@ -328,6 +300,15 @@ export const NoteEditor: React.FC<{
             if (update.docChanged) onChangeRef.current(update.state.doc.toString());
           }),
           EditorView.domEventHandlers({
+            click: (event) => {
+              const target = event.target instanceof Element ? event.target.closest<HTMLElement>('.cm-note-asset a') : null;
+              if (!target) return false;
+              const href = target.getAttribute('href');
+              if (!href) return false;
+              event.preventDefault();
+              window.open(href, '_blank', 'noopener,noreferrer');
+              return true;
+            },
             blur: () => {
               onBlurRef.current();
             },

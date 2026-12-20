@@ -78,12 +78,13 @@ test('the line being edited shows its markers; the stored text is untouched Mark
   expect(saved).toBe(`${BODY}\n- announce`);
 });
 
-test('renders a note asset image as an image, and shows its markdown on its own line', async () => {
+test('renders a note asset image as a chip, like the list, and shows its markdown on its own line', async () => {
   const assetBody = 'Shot\n![shot.png](oc-note-asset://asset-1)';
-  const { view, content } = await mountEditor(() => {}, assetBody, { id: 'p1', path: '/repo' });
-  const image = document.querySelector('.cm-note-asset-image');
-  expect(image).not.toBeNull();
-  expect(image?.getAttribute('src')).toContain('/notes/assets/asset-1');
+  const { host, view, content } = await mountEditor(() => {}, assetBody, { id: 'p1', path: '/repo' });
+  expect(host.querySelector('.cm-note-asset-image')).toBeNull();
+  const chip = host.querySelector('.cm-note-asset a');
+  expect(chip?.getAttribute('href')).toContain('/notes/assets/asset-1');
+  expect(chip?.textContent).toBe('shot.png');
   expect(content()).not.toContain('oc-note-asset://');
   await act(async () => {
     view.focus();
@@ -92,16 +93,52 @@ test('renders a note asset image as an image, and shows its markdown on its own 
   expect(content()).toContain('oc-note-asset://asset-1');
 });
 
-test('an attachment written into a line of text draws as a thumbnail, and a file as a chip', async () => {
+test('an attachment written into a line of text draws as a chip, for images and files alike', async () => {
   const body = 'OpenChamber Bots ![shot.png](oc-note-asset://asset-1) and [report.pdf](oc-note-asset://asset-2)';
   const { host, content } = await mountEditor(() => {}, body, { id: 'p1', path: '/repo' });
   expect(content()).not.toContain('oc-note-asset://');
   expect(content()).toContain('OpenChamber Bots');
-  expect(host.querySelector('.cm-note-asset-image')?.getAttribute('src')).toContain('/notes/assets/asset-1');
-  const chip = host.querySelector('.cm-note-asset-file a');
+  expect(host.querySelector('.cm-note-asset-image')).toBeNull();
+  const chips = host.querySelectorAll('.cm-note-asset a');
+  expect(chips[0]?.getAttribute('href')).toContain('/notes/assets/asset-1');
+  expect(chips[0]?.textContent).toBe('shot.png');
+  const chip = chips[1];
   expect(chip?.getAttribute('href')).toContain('/notes/assets/asset-2');
   expect(chip?.textContent).toBe('report.pdf');
   expect(chip?.querySelector('svg use')).not.toBeNull();
+});
+
+test('clicking an asset chip opens the asset instead of moving the cursor onto its line', async () => {
+  const body = 'OpenChamber Bots ![shot.png](oc-note-asset://asset-1)';
+  const { host, view, content } = await mountEditor(() => {}, body, { id: 'p1', path: '/repo' });
+  const chip = host.querySelector<HTMLElement>('.cm-note-asset a');
+  expect(chip).not.toBeNull();
+
+  const opened: string[] = [];
+  const originalOpen = browser.window.open.bind(browser.window);
+  // SAFETY: happy-dom's Window.open accepts a narrower signature than the DOM lib type; the stub only records the URL and opens nothing.
+  browser.window.open = ((url?: string | URL | null) => {
+    opened.push(String(url ?? ''));
+    return null;
+  }) as typeof browser.window.open;
+  try {
+    if (!chip) throw new Error('Asset chip missing');
+    await act(async () => {
+      chip.click();
+    });
+  } finally {
+    browser.window.open = originalOpen;
+  }
+  expect(opened[0]).toContain('/notes/assets/asset-1');
+  expect(view.hasFocus).toBe(false);
+  expect(content()).not.toContain('oc-note-asset://');
+
+  await act(async () => {
+    view.focus();
+    view.dispatch({ selection: { anchor: body.indexOf('Bots') } });
+  });
+  expect(content()).toContain('OpenChamber Bots');
+  expect(view.hasFocus).toBe(true);
 });
 
 test('an attachment starts its own block, so the line the card reads as the title stays clean', async () => {

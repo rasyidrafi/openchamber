@@ -485,10 +485,10 @@ preview, whose title becomes the filename when the line held nothing else. The
 preview rewrites either scheme (including legacy `oc-note-asset://`) to the
 authenticated asset URL, because the shared renderer keeps only addresses it can
 classify, and `NoteAssetMarkdown.tsx` draws those as the composer's attachment
-chip, which opens the asset. In the editor an asset draws where it is written,
-a thumbnail for an image and a chip for a file, with the kind taken from the
-attachment metadata when the server sent it; only the line under the cursor shows
-its Markdown. An inserted attachment starts its own block, so the first line
+chip, which opens the asset. In the editor an asset draws where it is written as
+that same chip, for an image and a file alike; a rendered image broke the line
+it sat in, so the detail view matches the list instead of drawing the picture.
+Only the line under the cursor shows its Markdown. An inserted attachment starts its own block, so the first line
 stays a title. Uploads send raw bytes with an `x-filename` header. Personal
 plans get the same attach button and preview rendering in PlanView; shared plans
 have no attach control, because their folder is the team's plain markdown.

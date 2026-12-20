@@ -315,7 +315,6 @@ const NoteView: React.FC<{
           ariaLabel={t('rightSidebar.contextNotesTodo.notes.editorLabel')}
           maxLength={PROJECT_NOTE_BODY_MAX_LENGTH}
           projectRef={projectRef}
-          attachments={note.attachments}
           onFiles={(files) => void attachFiles(files)}
           insertRef={insertRef}
         />
