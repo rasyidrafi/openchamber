@@ -2680,6 +2680,7 @@ export const dict = {
   'chat.chatInput.worktreeQuick': "Worktree rapido",
   'chat.chatInput.worktreeCustom': "Nuovo worktree…",
   'chat.chatInput.drop.insertMention': "Rilascia per inserire come menzione",
+  'chat.chatInput.drop.referenceSession': 'Rilascia per fare riferimento alla sessione',
   'chat.chatInput.drop.attachFiles': "Rilascia qui i file per allegarli",
   'chat.chatInput.fileFallback': "file",
   'chat.toolOutputDialog.image.previousAria': "Immagine precedente",

@@ -2806,6 +2806,7 @@ export const dict = {
   'chat.chatInput.worktreeQuick': 'Hızlı worktree',
   'chat.chatInput.worktreeCustom': 'Yeni worktree…',
   'chat.chatInput.drop.insertMention': 'Mention olarak eklemek için bırak',
+  'chat.chatInput.drop.referenceSession': 'Oturuma atıfta bulunmak için bırak',
   'chat.chatInput.drop.attachFiles': 'Dosyaları eklemek için buraya bırak',
   'chat.chatInput.fileFallback': 'dosya',
   'chat.toolOutputDialog.image.previousAria': 'Önceki görsel',

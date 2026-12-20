@@ -2077,8 +2077,8 @@ goes as its own context part (`sessionReferences.ts`, kinds `session` and
   selections for 50 ms after release. Focus alone can leave the editor without a caret.
   A link at the end gets a trailing space so the next letter cannot merge into
   it.
-  While the drag crosses the composer it shows the same drop overlay as an
-  internal mention drag, and takes no drop while it shows no session or
+  The drop overlay uses the session chip’s chat icon and a session reference
+  label. The composer takes no drop while it shows no session or
   draft, or in VS Code, where session links stay inert.
 - The text decides what is sent: each linked session or message once, in the
   order it appears; one deleted from the text is not sent. A link not read yet

@@ -2977,6 +2977,7 @@ export const dict = {
   'chat.chatInput.worktreeQuick': 'Quick worktree',
   'chat.chatInput.worktreeCustom': 'New worktree…',
   'chat.chatInput.drop.insertMention': 'Drop to insert as mention',
+  'chat.chatInput.drop.referenceSession': 'Drop to reference session',
   'chat.chatInput.drop.attachFiles': 'Drop files here to attach',
   'chat.chatInput.fileFallback': 'file',
   'chat.toolOutputDialog.image.previousAria': 'Previous image',

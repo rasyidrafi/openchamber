@@ -2686,6 +2686,7 @@ export const dict = {
   'chat.chatInput.worktreeQuick': 'Schneller Worktree',
   'chat.chatInput.worktreeCustom': 'Neuer Worktree…',
   'chat.chatInput.drop.insertMention': 'Hier ablegen, um als Erwähnung einzufügen',
+  'chat.chatInput.drop.referenceSession': 'Hier ablegen, um auf die Sitzung zu verweisen',
   'chat.chatInput.drop.attachFiles': 'Dateien hier ablegen, um sie anzuhängen',
   'chat.chatInput.fileFallback': 'Datei',
   'chat.toolOutputDialog.image.previousAria': 'Vorheriges Bild',

@@ -2943,6 +2943,7 @@ export const dict: Record<I18nKey, string> = {
   'chat.chatInput.worktreeQuick': '快速工作树',
   'chat.chatInput.worktreeCustom': '新建工作树…',
   'chat.chatInput.drop.insertMention': '释放以插入为提及',
+  'chat.chatInput.drop.referenceSession': '释放以引用会话',
   'chat.chatInput.drop.attachFiles': '将文件拖放到此处以附加',
   'chat.chatInput.fileFallback': '文件',
   'chat.toolOutputDialog.image.previousAria': '上一张图片',

@@ -1630,6 +1630,7 @@ export const dict: Record<I18nKey, string> = {
   'chat.chatInput.draftPicker.noBranchesFound': 'Nie znaleziono gałęzi ani worktree.',
   'chat.chatInput.drop.attachFiles': 'Drop files here to attach',
   'chat.chatInput.drop.insertMention': 'Drop to insert as mention',
+  'chat.chatInput.drop.referenceSession': 'Upuść, aby wstawić odnośnik do sesji',
   'chat.chatInput.fileFallback': 'file',
   'chat.chatInput.placeholder.chat': 'Planuj, buduj lub pytaj. @ aby wspomnieć, $ dla umiejętności, / dla poleceń',
   'chat.chatInput.placeholder.chatCompact': 'Planuj, buduj lub pytaj',

@@ -2925,6 +2925,7 @@ export const dict: LocaleDictionary = {
   "chat.chatInput.worktreeQuick": "Worktree rápido",
   "chat.chatInput.worktreeCustom": "Novo worktree…",
   "chat.chatInput.drop.insertMention": "Solta para inserir como mención",
+  "chat.chatInput.drop.referenceSession": "Solta para facer referencia á sesión",
   "chat.chatInput.drop.attachFiles": "Solta aquí os ficheiros para anexalos",
   "chat.chatInput.fileFallback": "ficheiro",
   "chat.toolOutputDialog.image.previousAria": "Imaxe anterior",

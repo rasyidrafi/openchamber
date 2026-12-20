@@ -402,18 +402,23 @@ export function renderComposerForm({
                         <div className="absolute inset-0 z-50 flex items-center justify-center bg-background/90 rounded-xl">
                             <div className="text-center">
                                 <div className="inline-flex justify-center">
-                                    <button
-                                        type="button"
-                                        className={iconButtonBaseClass}
-                                        onClick={() => handlePickLocalFiles()}
-                                        title={t('chat.chatInput.actions.attachFiles')}
-                                        aria-label={t('chat.chatInput.actions.attachFiles')}
-                                    >
-                                        <Icon name="attachment-2" className={cn(iconSizeClass, 'text-current')} />
-                                    </button>
+                                    {isSessionDragOver ? (
+                                        <Icon name="chat-3" className={cn(iconSizeClass, 'text-foreground')} />
+                                    ) : (
+                                        <button
+                                            type="button"
+                                            className={iconButtonBaseClass}
+                                            onClick={() => handlePickLocalFiles()}
+                                            title={t('chat.chatInput.actions.attachFiles')}
+                                            aria-label={t('chat.chatInput.actions.attachFiles')}
+                                        >
+                                            <Icon name="attachment-2" className={cn(iconSizeClass, 'text-current')} />
+                                        </button>
+                                    )}
                                 </div>
                                 <p className="mt-2 typography-ui-label text-muted-foreground">
-                                    {isInternalDrag || isSessionDragOver ? t('chat.chatInput.drop.insertMention') : t('chat.chatInput.drop.attachFiles')}
+                                    {isSessionDragOver ? t('chat.chatInput.drop.referenceSession')
+                                        : isInternalDrag ? t('chat.chatInput.drop.insertMention') : t('chat.chatInput.drop.attachFiles')}
                                 </p>
                             </div>
                         </div>

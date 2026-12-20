@@ -2978,6 +2978,7 @@ export const dict: LocaleDictionary = {
   'chat.chatInput.worktreeQuick': 'Snelle worktree',
   'chat.chatInput.worktreeCustom': 'Nieuwe worktree…',
   'chat.chatInput.drop.insertMention': 'Sleep om als vermelding in te voegen',
+  'chat.chatInput.drop.referenceSession': 'Laat los om naar de sessie te verwijzen',
   'chat.chatInput.drop.attachFiles': 'Sleep bestanden hierheen om ze toe te voegen',
   'chat.chatInput.fileFallback': 'bestand',
   'chat.toolOutputDialog.image.previousAria': 'Vorige afbeelding',

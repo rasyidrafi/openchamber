@@ -2954,6 +2954,7 @@ export const dict: Record<I18nKey, string> = {
   'chat.chatInput.worktreeQuick': '快速 worktree',
   'chat.chatInput.worktreeCustom': '新增 worktree…',
   'chat.chatInput.drop.insertMention': '放開以插入為提及',
+  'chat.chatInput.drop.referenceSession': '放開以引用工作階段',
   'chat.chatInput.drop.attachFiles': '將檔案拖放至此處以附加',
   'chat.chatInput.fileFallback': '檔案',
   'chat.toolOutputDialog.image.previousAria': '上一張圖片',

@@ -2837,6 +2837,7 @@ export const dict: Record<I18nKey, string> = {
   'chat.chatInput.worktreeQuick': 'شجرة عمل سريعة',
   'chat.chatInput.worktreeCustom': 'شجرة عمل جديدة…',
   'chat.chatInput.drop.insertMention': 'أفلِت للإدراج كإشارة',
+  'chat.chatInput.drop.referenceSession': 'أفلِت للإشارة إلى الجلسة',
   'chat.chatInput.drop.attachFiles': 'أفلِت الملفات هنا لإرفاقها',
   'chat.chatInput.fileFallback': 'ملف',
   'chat.toolOutputDialog.image.previousAria': 'الصورة السابقة',

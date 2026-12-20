@@ -2933,6 +2933,7 @@ export const dict: Record<I18nKey, string> = {
   "chat.chatInput.worktreeQuick": "Швидкий worktree",
   "chat.chatInput.worktreeCustom": "Новий worktree…",
   "chat.chatInput.drop.insertMention": "Відпустіть, щоб вставити як згадку",
+  "chat.chatInput.drop.referenceSession": "Відпустіть, щоб додати посилання на сеанс",
   "chat.chatInput.drop.attachFiles": "Перетягніть файли сюди, щоб прикріпити",
   "chat.chatInput.fileFallback": "файл",
   "chat.toolOutputDialog.image.previousAria": "Попереднє зображення",

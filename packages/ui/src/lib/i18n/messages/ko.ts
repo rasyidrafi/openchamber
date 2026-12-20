@@ -2977,6 +2977,7 @@ export const dict: Record<I18nKey, string> = {
   'chat.chatInput.worktreeQuick': '빠른 worktree',
   'chat.chatInput.worktreeCustom': '새 worktree…',
   'chat.chatInput.drop.insertMention': '여기에 놓아 멘션으로 추가',
+  'chat.chatInput.drop.referenceSession': '여기에 놓아 세션 참조',
   'chat.chatInput.drop.attachFiles': '여기에 놓아 파일 첨부',
   'chat.chatInput.fileFallback': '파일',
   'chat.toolOutputDialog.image.previousAria': '이전 이미지',

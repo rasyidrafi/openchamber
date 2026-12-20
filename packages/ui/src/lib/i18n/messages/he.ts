@@ -2836,6 +2836,7 @@ export const dict = {
   'chat.chatInput.worktreeQuick': 'עץ עבודה מהיר',
   'chat.chatInput.worktreeCustom': 'עץ עבודה חדש…',
   'chat.chatInput.drop.insertMention': 'שחרר כדי להוסיף כאזכור',
+  'chat.chatInput.drop.referenceSession': 'שחרר כדי להוסיף הפניה לשיחה',
   'chat.chatInput.drop.attachFiles': 'שחרר קבצים כאן כדי לצרף',
   'chat.chatInput.fileFallback': 'קובץ',
   'chat.toolOutputDialog.image.previousAria': 'התמונה הקודמת',

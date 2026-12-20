@@ -2976,6 +2976,7 @@ export const dict: Record<I18nKey, string> = {
   'chat.chatInput.worktreeQuick': 'クイックワークツリー',
   'chat.chatInput.worktreeCustom': '新しいワークツリー…',
   'chat.chatInput.drop.insertMention': 'ドロップしてメンションとして挿入',
+  'chat.chatInput.drop.referenceSession': 'ドロップしてセッションを参照',
   'chat.chatInput.drop.attachFiles': 'ここにファイルをドロップして添付',
   'chat.chatInput.fileFallback': 'ファイル',
   'chat.toolOutputDialog.image.previousAria': '前の画像',
