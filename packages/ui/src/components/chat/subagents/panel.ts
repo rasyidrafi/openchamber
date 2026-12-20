@@ -1,8 +1,7 @@
 import React from 'react';
 
-import type { Session } from '@/lib/opencode/model';
 import { isLeadSession } from '@/lib/sessionLead';
-import { isWorkflowAgentSession } from '@/lib/sessionWorkflowMetadata';
+import { isSubagentPanelMember } from '@/lib/sessionWorkflowMetadata';
 import type { WorkflowRun } from '@/lib/workflows/model';
 import { useWorkflowRunsStore } from '@/lib/workflows/store';
 import { useGlobalSessionsStore } from '@/stores/useGlobalSessionsStore';
@@ -20,10 +19,6 @@ const workflowAgentIdsOf = (runs: readonly WorkflowRun[]): ReadonlySet<string> =
   new Set(runs.flatMap((run) => run.agents.flatMap((agent) => (agent.sessionId ? [agent.sessionId] : []))))
 );
 
-const isSubagentOf = (candidate: Session, sessionId: string, workflowAgentIds: ReadonlySet<string>): boolean => (
-  candidate.parentID === sessionId && !workflowAgentIds.has(candidate.id) && !isWorkflowAgentSession(candidate)
-);
-
 const hasLiveSubagent = (
   childStores: ChildStoreManager,
   sessionId: string | null,
@@ -31,7 +26,7 @@ const hasLiveSubagent = (
 ): boolean => {
   if (!sessionId) return false;
   for (const store of childStores.children.values()) {
-    if (store.getState().session.some((candidate) => (candidate.id === sessionId && isLeadSession(candidate)) || isSubagentOf(candidate, sessionId, workflowAgentIds))) {
+    if (store.getState().session.some((candidate) => (candidate.id === sessionId && isLeadSession(candidate)) || isSubagentPanelMember(candidate, sessionId, workflowAgentIds))) {
       return true;
     }
   }
@@ -49,7 +44,7 @@ const hasListedSubagent = (
   if (!childIds) return false;
   for (const id of childIds) {
     const child = state.entityById.get(id);
-    if (child && isSubagentOf(child, sessionId, workflowAgentIds)) return true;
+    if (child && isSubagentPanelMember(child, sessionId, workflowAgentIds)) return true;
   }
   return false;
 };
