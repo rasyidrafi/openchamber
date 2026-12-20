@@ -6,6 +6,7 @@ import {
   applyGlobalSessionStatusSnapshot,
   getDirectoryOwnedSessionIds,
   hasActiveSubagent,
+  readOpenTurnSessionIds,
   setSessionParentResolver,
   useGlobalSessionStatusStore,
   replaceGlobalSessionStatusById,
@@ -572,6 +573,17 @@ describe("a child session's background work keeps its ancestor's turn open", () 
   beforeEach(() => {
     resetBackgroundShells()
     setSessionParentResolver((sessionId) => (sessionId === "child" ? "parent" : undefined))
+  })
+
+  test("archive protection includes the owners and ancestors of live turns and waits, not idle children", () => {
+    const parents = new Map([["child", "parent"], ["parent", "root"], ["idle", "parent"], ["pr", "parent"], ["extension", "parent"]])
+    setSessionParentResolver((id) => parents.get(id))
+    applyGlobalSessionStatusEvents("/repo", [busy("child")])
+    applyPrWatches(1, "pr", [{ sessionID: "pr", directory: "/repo", url: "https://example.test/pr/1", number: 1, title: "PR", status: "pending", startedAt: 1 }])
+    applyExtensionWaits(1, "extension", [{ waitId: "timer-1", sessionID: "extension", directory: "/repo", source: "timer", extension: "OpenChamber", title: "Timer", label: null, args: { minutes: 30 }, startedAt: 1, status: "waiting" }])
+    expect([...readOpenTurnSessionIds()].sort()).toEqual(["child", "extension", "parent", "pr", "root"])
+    expect(readOpenTurnSessionIds().has("idle")).toBe(false)
+    setSessionParentResolver(() => undefined)
   })
 
   test("the parent's timer holds through an idle child's background command and settles when the command ends", () => {

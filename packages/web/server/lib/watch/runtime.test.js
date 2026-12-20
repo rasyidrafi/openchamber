@@ -6,6 +6,8 @@ import { buildDispatchResultMessage } from '../dispatch-results/message.js';
 import { createResultDelivery } from '../nodes/result-delivery.js';
 import { openOrchestrator } from '../orchestrator/database.js';
 import { createWatchRuntime } from './runtime.js';
+import { createArchiveStore } from '../openchamber-sessions/archive-store.js';
+import { createArchiveRuntimeBindings, createOpenCodeSessionArchive, createSessionArchive } from '../openchamber-sessions/session-archive.js';
 
 const owner = 'ses_parent';
 let directory;
@@ -36,6 +38,37 @@ afterEach(async () => {
 
 const report = (status, text = 'answer', sessionId = 'ses_child') => buildDispatchResultMessage({
   sessionId, title: 'Test', status, outcome: { state: 'completed', text, errorMessage: '' },
+});
+
+it('blocks archive for quota watch owners and their ancestors until stopped, but not for report watches', async () => {
+  runtime.stop();
+  runtime = createWatchRuntime({
+    dataDir: directory, now: () => now, archiveState: async () => 'active', lead,
+    send: async () => {}, recordReport: () => {},
+    readUsage: async () => ({ ok: true, fetchedAt: now, usage: { windows: { day: { remainingPercent: 80 } } } }),
+  });
+  const prWatch = { load: async () => {}, snapshot: () => ({ watches: [] }) };
+  const extensionWaits = { load: async () => {}, snapshot: () => ({ waits: [] }) };
+  const client = {
+    session: { active: async () => ({}), get: async ({ sessionID }) => ({ parentID: sessionID === 'ses_quota' ? owner : undefined }), update: async () => {} },
+    experimental: { job: { list: async () => [] } },
+  };
+  await runtime.execute('ses_routine', 'watch.start', { mode: 'batch', minutes: 1 });
+  const { watchId } = await runtime.execute('ses_quota', 'watch.start', { mode: 'quota', providerId: 'p', window: 'day', minutes: 1, remainingPercent: 50 });
+  runtime.stop();
+  const database = openOrchestrator(directory);
+  database.run('INSERT INTO watch_subscriptions(owner,id,due,payload) VALUES(?,?,?,?)', ['ses_broken', 'broken', null, '{']);
+  database.run('INSERT INTO watch_subscriptions(owner,id,due,payload) VALUES(?,?,?,?)', ['ses_bad_schema', 'bad-schema', null, '{"config":{"mode":"quota"}}']);
+  database.close();
+  runtime = start();
+  const { readWaitingSessionIds } = createArchiveRuntimeBindings(prWatch, extensionWaits, runtime, { noteArchiveChange() {} }, { processPayload() {} });
+  const archive = createSessionArchive({ store: createArchiveStore({ dataDir: directory }), openCode: createOpenCodeSessionArchive({ clientFor: () => client, readWaitingSessionIds }) });
+  expect(await archive.archive(['ses_quota', owner, 'ses_routine', 'ses_broken', 'ses_bad_schema'], 1700)).toEqual({
+    archived: ['ses_routine', 'ses_broken', 'ses_bad_schema'].map((id) => ({ id, archivedAt: 1700 })),
+    failedIds: ['ses_quota', owner],
+  });
+  await runtime.execute('ses_quota', 'watch.stop', { watchId });
+  expect(await archive.archive(['ses_quota', owner], 1800)).toEqual({ archived: [{ id: 'ses_quota', archivedAt: 1800 }, { id: owner, archivedAt: 1800 }], failedIds: [] });
 });
 
 it('signals a committed deferred report once without sending a synthetic message', async () => {

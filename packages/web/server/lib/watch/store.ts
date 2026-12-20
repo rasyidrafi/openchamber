@@ -187,6 +187,8 @@ export const openWatchStore = (directory: string, now: () => number) => {
   });
   return {
     subscriptions, read, readQuota, replace, advance, accept, flush, due, forget, archive,
+    quotaWaitOwners: () => db.all("SELECT owner,payload FROM watch_subscriptions WHERE CASE WHEN json_valid(payload) THEN json_extract(payload, '$.config.mode') = 'quota' ELSE 0 END")
+      .flatMap((row) => readable(subscriptionSchema, row.payload).length ? [z.string().parse(row.owner)] : []),
     hasDelivery: (id: string) => Boolean(db.get('SELECT 1 FROM watch_deliveries WHERE id=?', [id])),
     matches: (owner: string, child: string) => Boolean(find(owner, child)),
     pendingChildren: (owner: string) => db.all('SELECT DISTINCT child FROM watch_events WHERE owner=? AND pending=1', [owner]).map((r) => String(r.child)),

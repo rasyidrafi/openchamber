@@ -587,7 +587,7 @@ describe('sleep compaction', () => {
         },
         readArchivedAt: async () => live.archived ?? null,
         remove: async () => 'removed',
-        stopShells: () => {},
+        readBusyIds: async () => new Set(),
       },
     });
     const queued = Promise.withResolvers();

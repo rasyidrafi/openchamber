@@ -230,6 +230,7 @@ import { createSessionDirectoryCanonicalizer, relocateSessionsFromDriveTargets }
 import { createLimitFailover } from './lib/limit-failover/wiring.js';
 import { prepareInstanceDir } from './lib/opencode/instance-dir.js';
 import { createOpenChamberSessionService, type SessionCreatedEvent } from './lib/openchamber-sessions/routes.js';
+import { createArchiveRuntimeBindings } from './lib/openchamber-sessions/session-archive.js';
 import { createSessionMetadataStore, createOpenCodeSessionMetadata, type MetadataDecider, type MetadataReadOptions, type SessionMetadata } from './lib/openchamber-sessions/session-metadata-store.js';
 import { createUnreadBaseline } from './lib/openchamber-sessions/unread-baseline.js';
 import { createTurnDurationRecorder } from './lib/openchamber-sessions/turn-duration.js';
@@ -1976,10 +1977,7 @@ const scheduledTaskService = createScheduledTaskService({
 });
 const openChamberSessionService = createOpenChamberSessionService({
   getSessionDirectoryCanonicalizer,
-  onSessionArchived: (sessionID, archivedAt) => {
-    sessionIndexRuntime.noteArchiveChange(sessionID);
-    extensionSessionEvents.processPayload({ type: 'openchamber:session-archived', properties: { sessionID, archivedAt } });
-  },
+  ...createArchiveRuntimeBindings(prWatchRuntime, extensionWaitsRuntime, watchRuntime, sessionIndexRuntime, extensionSessionEvents),
   chatsScope: scheduledChatsScope,
   readSettingsFromDiskMigrated,
   sanitizeProjects: sanitizeProjectList,

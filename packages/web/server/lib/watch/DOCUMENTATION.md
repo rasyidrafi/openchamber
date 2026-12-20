@@ -55,6 +55,7 @@ workflow triggers or pool notifications.
   activity, original admission decisions and outstanding sends. Activity survives
   a stop, replacement or archive. Session deletion removes it. Stopping or
   replacing a schedule releases pending results together. Archive stops subscriptions and cancels queued wakes.
+- A quota subscription protects its owner and ancestors from OpenChamber archive requests until it stops. The archive check reads quota owners directly from the subscription table, including after restart. Ordinary report subscriptions do not block archive.
 - An event's owner and original message ID determine replay behavior. A remote
   outbox acknowledgement or local cursor advance follows a committed admission.
   The scheduler freezes a batch with its message ID and clears the due time in

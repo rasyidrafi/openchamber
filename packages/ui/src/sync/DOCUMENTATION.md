@@ -91,6 +91,8 @@ A browser WebSocket cannot send an Authorization header, so its query token must
 
 ### Why archive batches exclude linked sessions and not every bulk selection
 
+Archive checks open turns, including background work and descendants, before hiding rows. A skipped session counts as unarchived for callers that require a complete batch, such as worktree removal. Linked cleanup waits for server confirmation so a refused archive cannot remove a link or fork.
+
 Ordinary sessions archive together per directory with one request and one reconciliation per store, avoiding a round trip and subscriber publication for every session. Review and BTW links require changes to a second session, so they retain the individual path; unknown records do too. An unsupported or unreadable batch answer falls back to individual requests without claiming empty success.
 
 ### Why metadata writes send operations and not whole stale records

@@ -134,6 +134,7 @@ export const createWatchRuntime = ({ dataDir, now = Date.now, archiveState, send
     return running;
   };
   const subscriptions = (owner: string) => existing()?.subscriptions(owner) ?? [];
+  const quotaWaitOwners = () => existing()?.quotaWaitOwners() ?? [];
   const readQuota = (owner: string, afterSeq: number) => existing()?.readQuota(owner, afterSeq) ?? [];
   const read = (owner: string, input: WatchQuery, descending = false) => existing()?.read(owner, input, descending)
     ?? { subscriptions: [], events: [], cursor: null, hasMore: false };
@@ -178,5 +179,5 @@ export const createWatchRuntime = ({ dataDir, now = Date.now, archiveState, send
       console.warn('[watch] could not clear session subscriptions', failure(controlErrorFields(error)) ?? 'unavailable');
     }
   };
-  return { subscriptions, reports, execute, registerRoutes, read, readQuota, reconcile, stop, remove };
+  return { subscriptions, quotaWaitOwners, reports, execute, registerRoutes, read, readQuota, reconcile, stop, remove };
 };
