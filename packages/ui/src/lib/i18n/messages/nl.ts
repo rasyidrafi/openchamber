@@ -31,6 +31,8 @@ import { secretRequestI18n } from './secret-request.i18n';
 import { folderGoneI18n } from './folder-gone.i18n';
 import { questionsInChatI18n } from './questions-in-chat.i18n';
 import { sessionNoticesI18n } from './session-notices.i18n';
+import { sessionArchivedI18n } from './session-archived.i18n';
+import { btwAddToChatI18n } from './btw-add-to-chat.i18n';
 import { settingsHintsI18n } from './settings-hints.i18n';
 import { usageStatsI18n } from './usage-stats.i18n';
 import { webSearchI18n } from './websearch.i18n';
@@ -273,6 +275,8 @@ export const dict: LocaleDictionary = {
   ...folderGoneI18n.nl,
   ...questionsInChatI18n.nl,
   ...sessionNoticesI18n.nl,
+  ...sessionArchivedI18n.nl,
+  ...btwAddToChatI18n['nl'],
   ...settingsHintsI18n.nl,
   ...usageStatsI18n.nl,
   ...webSearchI18n.nl,
@@ -2041,6 +2045,10 @@ export const dict: LocaleDictionary = {
   'planView.actions.sendToNewWorktreeSession': 'Naar nieuwe worktree-sessie sturen',
   'planView.actions.runOnSeveralModels': 'Op meerdere modellen uitvoeren',
   'planView.actions.copyPlanContents': 'Inhoud van plan kopiëren',
+  'planView.actions.attachFiles': 'Bestanden bijvoegen',
+  'planView.attachUnsupported': 'Alleen afbeeldingen en pdf-bestanden kunnen worden bijgevoegd. {name} is overgeslagen.',
+  'planView.attachTooLarge': '{name} is groter dan 10 MB en is overgeslagen.',
+  'planView.attachFailed': '{name} kon niet aan dit plan worden bijgevoegd',
   'planView.state.loading': 'Laden...',
   'diffView.binary.unavailable': 'De inhoud van dit bestand kan niet worden getoond.',
   'diffView.state.whitespaceOnly': 'In dit bestand is alleen witruimte gewijzigd.',
@@ -2192,6 +2200,9 @@ export const dict: LocaleDictionary = {
   'rightSidebar.contextNotesTodo.notes.addAria': 'Notitie toevoegen',
   'rightSidebar.contextNotesTodo.notes.actions.expand': 'Notitie uitvouwen',
   'rightSidebar.contextNotesTodo.notes.actions.delete': 'Notitie verwijderen',
+  'rightSidebar.contextNotesTodo.notes.attachUnsupported': 'Alleen afbeeldingen en PDF-bestanden kunnen worden bijgevoegd. {name} is overgeslagen.',
+  'rightSidebar.contextNotesTodo.notes.attachTooLarge': '{name} is groter dan 10 MB en is overgeslagen.',
+  'rightSidebar.contextNotesTodo.notes.attachFailed': '{name} bijvoegen aan deze notitie is mislukt',
   'rightSidebar.contextNotesTodo.notes.source.selection': 'Uit chat',
   'rightSidebar.contextNotesTodo.notes.source.agent': 'Uit agent',
   'rightSidebar.contextNotesTodo.search.noResults': 'Niets komt overeen met "{query}".',
@@ -2977,6 +2988,7 @@ export const dict: LocaleDictionary = {
   'chat.chatInput.worktreeQuick': 'Snelle worktree',
   'chat.chatInput.worktreeCustom': 'Nieuwe worktree…',
   'chat.chatInput.drop.insertMention': 'Sleep om als vermelding in te voegen',
+  'chat.chatInput.drop.referenceSession': 'Laat los om naar de sessie te verwijzen',
   'chat.chatInput.drop.attachFiles': 'Sleep bestanden hierheen om ze toe te voegen',
   'chat.chatInput.fileFallback': 'bestand',
   'chat.toolOutputDialog.image.previousAria': 'Vorige afbeelding',
@@ -3818,6 +3830,7 @@ export const dict: LocaleDictionary = {
   'quota.window.monthlyCredits': 'Maandelijkse credits',
   'quota.window.purchasedCredits': 'Gekochte credits',
   'quota.window.freeCredits': 'Gratis credits',
+  'quota.window.free': 'Gratis limiet',
   'quota.window.billingCycle': 'Factuurcyclus',
   'quota.window.auto': 'Auto',
   'quota.window.api': 'API',

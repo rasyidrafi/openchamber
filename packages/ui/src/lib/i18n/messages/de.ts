@@ -30,6 +30,8 @@ import { secretRequestI18n } from './secret-request.i18n';
 import { folderGoneI18n } from './folder-gone.i18n';
 import { questionsInChatI18n } from './questions-in-chat.i18n';
 import { sessionNoticesI18n } from './session-notices.i18n';
+import { sessionArchivedI18n } from './session-archived.i18n';
+import { btwAddToChatI18n } from './btw-add-to-chat.i18n';
 import { settingsHintsI18n } from './settings-hints.i18n';
 import { usageStatsI18n } from './usage-stats.i18n';
 import { webSearchI18n } from './websearch.i18n';
@@ -272,6 +274,8 @@ export const dict = {
   ...folderGoneI18n.de,
   ...questionsInChatI18n.de,
   ...sessionNoticesI18n.de,
+  ...sessionArchivedI18n.de,
+  ...btwAddToChatI18n['de'],
   ...settingsHintsI18n.de,
   ...usageStatsI18n.de,
   ...webSearchI18n.de,
@@ -1778,6 +1782,10 @@ export const dict = {
   'planView.actions.sendToNewWorktreeSession': 'An neue Worktree-Sitzung senden',
   'planView.actions.runOnSeveralModels': 'Auf mehreren Modellen ausführen',
   'planView.actions.copyPlanContents': 'Plan-Inhalt kopieren',
+  'planView.actions.attachFiles': 'Dateien anhängen',
+  'planView.attachUnsupported': 'Nur Bilder und PDF-Dateien können angehängt werden. {name} wurde übersprungen.',
+  'planView.attachTooLarge': '{name} ist größer als 10 MB und wurde übersprungen.',
+  'planView.attachFailed': '{name} konnte nicht an diesen Plan angehängt werden',
   'planView.state.loading': 'Wird geladen...',
   'diffView.binary.unavailable': 'Der Inhalt dieser Datei kann nicht angezeigt werden.',
   'diffView.state.whitespaceOnly': 'In dieser Datei wurden nur Leerzeichen geändert.',
@@ -1929,6 +1937,9 @@ export const dict = {
   'rightSidebar.contextNotesTodo.notes.addAria': 'Notiz hinzufügen',
   'rightSidebar.contextNotesTodo.notes.actions.expand': 'Notiz aufklappen',
   'rightSidebar.contextNotesTodo.notes.actions.delete': 'Notiz löschen',
+  'rightSidebar.contextNotesTodo.notes.attachUnsupported': 'Nur Bilder und PDF-Dateien können angehängt werden. {name} wurde übersprungen.',
+  'rightSidebar.contextNotesTodo.notes.attachTooLarge': '{name} ist größer als 10 MB und wurde übersprungen.',
+  'rightSidebar.contextNotesTodo.notes.attachFailed': '{name} konnte nicht an diese Notiz angehängt werden',
   'rightSidebar.contextNotesTodo.notes.source.selection': 'Aus dem Chat',
   'rightSidebar.contextNotesTodo.notes.source.agent': 'Vom Agenten',
   'rightSidebar.contextNotesTodo.search.noResults': 'Nichts passt zu "{query}".',
@@ -2682,6 +2693,7 @@ export const dict = {
   'chat.chatInput.worktreeQuick': 'Schneller Worktree',
   'chat.chatInput.worktreeCustom': 'Neuer Worktree…',
   'chat.chatInput.drop.insertMention': 'Hier ablegen, um als Erwähnung einzufügen',
+  'chat.chatInput.drop.referenceSession': 'Hier ablegen, um auf die Sitzung zu verweisen',
   'chat.chatInput.drop.attachFiles': 'Dateien hier ablegen, um sie anzuhängen',
   'chat.chatInput.fileFallback': 'Datei',
   'chat.toolOutputDialog.image.previousAria': 'Vorheriges Bild',
@@ -3518,6 +3530,7 @@ export const dict = {
   'quota.window.monthlyCredits': 'Monatliche Credits',
   'quota.window.purchasedCredits': 'Gekaufte Credits',
   'quota.window.freeCredits': 'Kostenlose Credits',
+  'quota.window.free': 'Kostenloses Kontingent',
   'quota.window.billingCycle': 'Abrechnungszyklus',
   'quota.window.auto': 'Automatisch',
   'quota.window.api': 'API',

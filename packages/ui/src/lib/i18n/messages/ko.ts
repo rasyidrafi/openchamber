@@ -31,6 +31,8 @@ import { secretRequestI18n } from './secret-request.i18n';
 import { folderGoneI18n } from './folder-gone.i18n';
 import { questionsInChatI18n } from './questions-in-chat.i18n';
 import { sessionNoticesI18n } from './session-notices.i18n';
+import { sessionArchivedI18n } from './session-archived.i18n';
+import { btwAddToChatI18n } from './btw-add-to-chat.i18n';
 import { settingsHintsI18n } from './settings-hints.i18n';
 import { usageStatsI18n } from './usage-stats.i18n';
 import { webSearchI18n } from './websearch.i18n';
@@ -273,6 +275,8 @@ export const dict: Record<I18nKey, string> = {
   ...folderGoneI18n.ko,
   ...questionsInChatI18n.ko,
   ...sessionNoticesI18n.ko,
+  ...sessionArchivedI18n.ko,
+  ...btwAddToChatI18n['ko'],
   ...settingsHintsI18n.ko,
   ...usageStatsI18n.ko,
   ...webSearchI18n.ko,
@@ -2045,6 +2049,10 @@ export const dict: Record<I18nKey, string> = {
   'planView.actions.sendToNewWorktreeSession': '새 워크트리 세션으로 보내기',
   'planView.actions.runOnSeveralModels': '여러 모델에서 실행',
   'planView.actions.copyPlanContents': '플랜 내용 복사',
+  'planView.actions.attachFiles': '파일 첨부',
+  'planView.attachUnsupported': '이미지와 PDF 파일만 첨부할 수 있습니다. {name} 파일을 건너뛰었습니다.',
+  'planView.attachTooLarge': '{name} 파일은 10MB보다 커서 건너뛰었습니다.',
+  'planView.attachFailed': '{name} 파일을 이 계획에 첨부하지 못했습니다',
   'planView.state.loading': '로드 중…',
   'diffView.binary.unavailable': '이 파일의 콘텐츠는 볼 수 없습니다.',
   'diffView.state.whitespaceOnly': '이 파일에서는 공백만 변경되었습니다.',
@@ -2196,6 +2204,9 @@ export const dict: Record<I18nKey, string> = {
   'rightSidebar.contextNotesTodo.notes.addAria': '노트 추가',
   'rightSidebar.contextNotesTodo.notes.actions.expand': '노트 펼치기',
   'rightSidebar.contextNotesTodo.notes.actions.delete': '노트 삭제',
+  'rightSidebar.contextNotesTodo.notes.attachUnsupported': '이미지와 PDF 파일만 첨부할 수 있습니다. {name}은(는) 건너뛰었습니다.',
+  'rightSidebar.contextNotesTodo.notes.attachTooLarge': '{name}은(는) 10MB보다 커서 건너뛰었습니다.',
+  'rightSidebar.contextNotesTodo.notes.attachFailed': '{name}을(를) 이 노트에 첨부하지 못했습니다',
   'rightSidebar.contextNotesTodo.notes.source.selection': '채팅에서',
   'rightSidebar.contextNotesTodo.notes.source.agent': '에이전트에서',
   'rightSidebar.contextNotesTodo.search.noResults': '"{query}"과(와) 일치하는 항목이 없습니다.',
@@ -2976,6 +2987,7 @@ export const dict: Record<I18nKey, string> = {
   'chat.chatInput.worktreeQuick': '빠른 worktree',
   'chat.chatInput.worktreeCustom': '새 worktree…',
   'chat.chatInput.drop.insertMention': '여기에 놓아 멘션으로 추가',
+  'chat.chatInput.drop.referenceSession': '여기에 놓아 세션 참조',
   'chat.chatInput.drop.attachFiles': '여기에 놓아 파일 첨부',
   'chat.chatInput.fileFallback': '파일',
   'chat.toolOutputDialog.image.previousAria': '이전 이미지',
@@ -3817,6 +3829,7 @@ export const dict: Record<I18nKey, string> = {
   'quota.window.monthlyCredits': '월간 크레딧',
   'quota.window.purchasedCredits': '구매한 크레딧',
   'quota.window.freeCredits': '무료 크레딧',
+  'quota.window.free': '무료 한도',
   'quota.window.billingCycle': '결제 주기',
   'quota.window.auto': '자동',
   'quota.window.api': 'API',

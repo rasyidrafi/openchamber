@@ -31,6 +31,8 @@ import { secretRequestI18n } from './secret-request.i18n';
 import { folderGoneI18n } from './folder-gone.i18n';
 import { questionsInChatI18n } from './questions-in-chat.i18n';
 import { sessionNoticesI18n } from './session-notices.i18n';
+import { sessionArchivedI18n } from './session-archived.i18n';
+import { btwAddToChatI18n } from './btw-add-to-chat.i18n';
 import { settingsHintsI18n } from './settings-hints.i18n';
 import { usageStatsI18n } from './usage-stats.i18n';
 import { webSearchI18n } from './websearch.i18n';
@@ -283,6 +285,8 @@ export const dict: Record<I18nKey, string> = {
   ...folderGoneI18n.es,
   ...questionsInChatI18n.es,
   ...sessionNoticesI18n.es,
+  ...sessionArchivedI18n.es,
+  ...btwAddToChatI18n['es'],
   ...settingsHintsI18n.es,
   ...usageStatsI18n.es,
   ...webSearchI18n.es,
@@ -2001,6 +2005,10 @@ export const dict: Record<I18nKey, string> = {
   "planView.actions.sendToNewWorktreeSession": "Enviar a nueva sesión de worktree",
   "planView.actions.runOnSeveralModels": "Ejecutar en varios modelos",
   "planView.actions.copyPlanContents": "Copiar contenido del plan",
+  "planView.attachFailed": "No se pudo adjuntar {name} a este plan",
+  "planView.attachTooLarge": "{name} supera los 10 MB y se omitió.",
+  "planView.attachUnsupported": "Solo se pueden adjuntar imágenes y archivos PDF. {name} se omitió.",
+  "planView.actions.attachFiles": "Adjuntar archivos",
   "planView.state.loading": "Cargando...",
   "diffView.binary.unavailable": "El contenido de este archivo no puede visualizarse.",
   "diffView.state.whitespaceOnly": "En este archivo solo cambiaron espacios en blanco.",
@@ -2177,6 +2185,9 @@ export const dict: Record<I18nKey, string> = {
   "rightSidebar.contextNotesTodo.notes.addAria": "Añadir nota",
   "rightSidebar.contextNotesTodo.notes.actions.expand": "Expandir nota",
   "rightSidebar.contextNotesTodo.notes.actions.delete": "Eliminar nota",
+  "rightSidebar.contextNotesTodo.notes.attachUnsupported": "Solo se pueden adjuntar imágenes y archivos PDF. {name} se omitió.",
+  "rightSidebar.contextNotesTodo.notes.attachTooLarge": "{name} supera los 10 MB y se omitió.",
+  "rightSidebar.contextNotesTodo.notes.attachFailed": "No se pudo adjuntar {name} a esta nota",
   "rightSidebar.contextNotesTodo.notes.source.selection": "Del chat",
   "rightSidebar.contextNotesTodo.notes.source.agent": "Del agente",
   "rightSidebar.contextNotesTodo.search.noResults": "Nada coincide con \"{query}\".",
@@ -2932,6 +2943,7 @@ export const dict: Record<I18nKey, string> = {
   "chat.chatInput.worktreeQuick": "Worktree rápido",
   "chat.chatInput.worktreeCustom": "Nuevo worktree…",
   "chat.chatInput.drop.insertMention": "Suelta para insertar como mención",
+  "chat.chatInput.drop.referenceSession": "Suelta para hacer referencia a la sesión",
   "chat.chatInput.drop.attachFiles": "Suelta archivos aquí para adjuntar",
   "chat.chatInput.fileFallback": "archivo",
   "chat.toolOutputDialog.image.previousAria": "Imagen anterior",
@@ -3808,6 +3820,7 @@ export const dict: Record<I18nKey, string> = {
   "quota.window.monthlyCredits": "Créditos mensuales",
   "quota.window.purchasedCredits": "Créditos comprados",
   "quota.window.freeCredits": "Créditos gratuitos",
+  "quota.window.free": "Asignación gratuita",
   "quota.window.billingCycle": "Ciclo de facturación",
   "quota.window.auto": "Automático",
   "quota.window.api": "API",

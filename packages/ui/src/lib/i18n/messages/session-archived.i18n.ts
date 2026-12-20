@@ -1,0 +1,105 @@
+/** The archived-session row at the top of the composer — merged into each locale's main dictionary. */
+export const sessionArchivedI18n = {
+  en: {
+    'chat.archived.text': 'This session is archived',
+    'chat.archived.parentText': 'This session is archived with its parent session, {title}',
+    'chat.archived.parentUnknownText': 'This session is archived with its parent session',
+    'chat.archived.action': 'Restore',
+  },
+  nl: {
+    'chat.archived.text': 'Deze sessie is gearchiveerd',
+    'chat.archived.parentText': 'Deze sessie is gearchiveerd met de bovenliggende sessie {title}',
+    'chat.archived.parentUnknownText': 'Deze sessie is gearchiveerd met de bovenliggende sessie',
+    'chat.archived.action': 'Herstellen',
+  },
+  de: {
+    'chat.archived.text': 'Diese Sitzung ist archiviert',
+    'chat.archived.parentText': 'Diese Sitzung ist zusammen mit ihrer übergeordneten Sitzung archiviert, {title}',
+    'chat.archived.parentUnknownText': 'Diese Sitzung ist zusammen mit ihrer übergeordneten Sitzung archiviert',
+    'chat.archived.action': 'Wiederherstellen',
+  },
+  es: {
+    'chat.archived.text': 'Esta sesión está archivada',
+    'chat.archived.parentText': 'Esta sesión está archivada junto con su sesión principal, {title}',
+    'chat.archived.parentUnknownText': 'Esta sesión está archivada junto con su sesión principal',
+    'chat.archived.action': 'Restaurar',
+  },
+  fr: {
+    'chat.archived.text': 'Cette session est archivée',
+    'chat.archived.parentText': 'Cette session est archivée avec sa session parente, {title}',
+    'chat.archived.parentUnknownText': 'Cette session est archivée avec sa session parente',
+    'chat.archived.action': 'Restaurer',
+  },
+  ja: {
+    'chat.archived.text': 'このセッションはアーカイブされています',
+    'chat.archived.parentText': 'このセッションは親セッション「{title}」と一緒にアーカイブされています',
+    'chat.archived.parentUnknownText': 'このセッションは親セッションと一緒にアーカイブされています',
+    'chat.archived.action': '復元',
+  },
+  ko: {
+    'chat.archived.text': '이 세션은 보관됨',
+    'chat.archived.parentText': '이 세션은 상위 세션 {title}과 함께 보관됨',
+    'chat.archived.parentUnknownText': '이 세션은 상위 세션과 함께 보관됨',
+    'chat.archived.action': '복원',
+  },
+  pl: {
+    'chat.archived.text': 'Ta sesja jest zarchiwizowana',
+    'chat.archived.parentText': 'Ta sesja jest zarchiwizowana wraz z sesją nadrzędną {title}',
+    'chat.archived.parentUnknownText': 'Ta sesja jest zarchiwizowana wraz z sesją nadrzędną',
+    'chat.archived.action': 'Przywróć',
+  },
+  'pt-BR': {
+    'chat.archived.text': 'Esta sessão está arquivada',
+    'chat.archived.parentText': 'Esta sessão foi arquivada junto com a sessão pai, {title}',
+    'chat.archived.parentUnknownText': 'Esta sessão foi arquivada junto com a sessão pai',
+    'chat.archived.action': 'Restaurar',
+  },
+  tr: {
+    'chat.archived.text': 'Bu oturum arşivlendi',
+    'chat.archived.parentText': 'Bu oturum, üst oturumu {title} ile birlikte arşivlendi',
+    'chat.archived.parentUnknownText': 'Bu oturum, üst oturumu ile birlikte arşivlendi',
+    'chat.archived.action': 'Geri yükle',
+  },
+  uk: {
+    'chat.archived.text': 'Цю сесію архівовано',
+    'chat.archived.parentText': 'Цю сесію архівовано разом із батьківською сесією {title}',
+    'chat.archived.parentUnknownText': 'Цю сесію архівовано разом із батьківською сесією',
+    'chat.archived.action': 'Відновити',
+  },
+  'zh-CN': {
+    'chat.archived.text': '此会话已归档',
+    'chat.archived.parentText': '此会话已随其父会话 {title} 一并归档',
+    'chat.archived.parentUnknownText': '此会话已随其父会话一并归档',
+    'chat.archived.action': '还原',
+  },
+  'zh-TW': {
+    'chat.archived.text': '此工作階段已封存',
+    'chat.archived.parentText': '此工作階段已隨其父工作階段 {title} 一併封存',
+    'chat.archived.parentUnknownText': '此工作階段已隨其父工作階段一併封存',
+    'chat.archived.action': '還原',
+  },
+  ar: {
+    'chat.archived.text': 'هذه الجلسة مؤرشفة',
+    'chat.archived.parentText': 'هذه الجلسة مؤرشفة مع جلستها الأم، {title}',
+    'chat.archived.parentUnknownText': 'هذه الجلسة مؤرشفة مع جلستها الأم',
+    'chat.archived.action': 'استعادة',
+  },
+  he: {
+    'chat.archived.text': 'הסשן הזה בארכיון',
+    'chat.archived.parentText': 'הסשן הזה נמצא בארכיון יחד עם סשן האב שלו, {title}',
+    'chat.archived.parentUnknownText': 'הסשן הזה נמצא בארכיון יחד עם סשן האב שלו',
+    'chat.archived.action': 'שחזר',
+  },
+  it: {
+    'chat.archived.text': 'Questa sessione è archiviata',
+    'chat.archived.parentText': 'Questa sessione è archiviata insieme alla sessione padre, {title}',
+    'chat.archived.parentUnknownText': 'Questa sessione è archiviata insieme alla sessione padre',
+    'chat.archived.action': 'Ripristina',
+  },
+  gl: {
+    'chat.archived.text': 'Esta sesión está arquivada',
+    'chat.archived.parentText': 'Esta sesión está arquivada xunto coa sesión pai, {title}',
+    'chat.archived.parentUnknownText': 'Esta sesión está arquivada xunto coa sesión pai',
+    'chat.archived.action': 'Restaurar',
+  },
+};

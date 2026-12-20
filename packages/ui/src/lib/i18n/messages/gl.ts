@@ -31,6 +31,8 @@ import { secretRequestI18n } from './secret-request.i18n';
 import { folderGoneI18n } from './folder-gone.i18n';
 import { questionsInChatI18n } from './questions-in-chat.i18n';
 import { sessionNoticesI18n } from './session-notices.i18n';
+import { sessionArchivedI18n } from './session-archived.i18n';
+import { btwAddToChatI18n } from './btw-add-to-chat.i18n';
 import { settingsHintsI18n } from './settings-hints.i18n';
 import { usageStatsI18n } from './usage-stats.i18n';
 import { webSearchI18n } from './websearch.i18n';
@@ -285,6 +287,8 @@ export const dict: LocaleDictionary = {
   ...folderGoneI18n.gl,
   ...questionsInChatI18n.gl,
   ...sessionNoticesI18n.gl,
+  ...sessionArchivedI18n.gl,
+  ...btwAddToChatI18n['gl'],
   ...settingsHintsI18n.gl,
   ...usageStatsI18n.gl,
   ...webSearchI18n.gl,
@@ -2001,6 +2005,10 @@ export const dict: LocaleDictionary = {
   "planView.actions.sendToNewWorktreeSession": "Enviar a unha nova sesión de worktree",
   "planView.actions.runOnSeveralModels": "Executar en varios modelos",
   "planView.actions.copyPlanContents": "Copiar o contido do plan",
+  "planView.attachFailed": "Non se puido adxuntar {name} a este plan",
+  "planView.attachTooLarge": "{name} supera os 10 MB e omitiuse.",
+  "planView.attachUnsupported": "Só se poden adxuntar imaxes e ficheiros PDF. Omitiuse {name}.",
+  "planView.actions.attachFiles": "Adxuntar ficheiros",
   "planView.state.loading": "Cargando...",
   "diffView.binary.unavailable": "O contido deste ficheiro non se pode visualizar.",
   "diffView.state.whitespaceOnly": "Neste ficheiro só cambiaron espazos en branco.",
@@ -2177,6 +2185,9 @@ export const dict: LocaleDictionary = {
   "rightSidebar.contextNotesTodo.notes.addAria": "Engadir nota",
   "rightSidebar.contextNotesTodo.notes.actions.expand": "Expandir a nota",
   "rightSidebar.contextNotesTodo.notes.actions.delete": "Eliminar a nota",
+  "rightSidebar.contextNotesTodo.notes.attachUnsupported": "Só se poden adjuntar imaxes e ficheiros PDF. {name} omitiuse.",
+  "rightSidebar.contextNotesTodo.notes.attachTooLarge": "{name} supera os 10 MB e omitiuse.",
+  "rightSidebar.contextNotesTodo.notes.attachFailed": "Non se puido adjuntar {name} a esta nota",
   "rightSidebar.contextNotesTodo.notes.source.selection": "Do chat",
   "rightSidebar.contextNotesTodo.notes.source.agent": "Do axente",
   "rightSidebar.contextNotesTodo.search.noResults": "Nada coincide con \"{query}\".",
@@ -2924,6 +2935,7 @@ export const dict: LocaleDictionary = {
   "chat.chatInput.worktreeQuick": "Worktree rápido",
   "chat.chatInput.worktreeCustom": "Novo worktree…",
   "chat.chatInput.drop.insertMention": "Solta para inserir como mención",
+  "chat.chatInput.drop.referenceSession": "Solta para facer referencia á sesión",
   "chat.chatInput.drop.attachFiles": "Solta aquí os ficheiros para anexalos",
   "chat.chatInput.fileFallback": "ficheiro",
   "chat.toolOutputDialog.image.previousAria": "Imaxe anterior",
@@ -3800,6 +3812,7 @@ export const dict: LocaleDictionary = {
   "quota.window.monthlyCredits": "Créditos mensuais",
   "quota.window.purchasedCredits": "Créditos comprados",
   "quota.window.freeCredits": "Créditos gratuítos",
+  "quota.window.free": "Franquía gratuíta",
   "quota.window.billingCycle": "Ciclo de facturación",
   "quota.window.auto": "Automático",
   "quota.window.api": "API",

@@ -30,6 +30,8 @@ import { secretRequestI18n } from './secret-request.i18n';
 import { folderGoneI18n } from './folder-gone.i18n';
 import { questionsInChatI18n } from './questions-in-chat.i18n';
 import { sessionNoticesI18n } from './session-notices.i18n';
+import { sessionArchivedI18n } from './session-archived.i18n';
+import { btwAddToChatI18n } from './btw-add-to-chat.i18n';
 import { settingsHintsI18n } from './settings-hints.i18n';
 import { usageStatsI18n } from './usage-stats.i18n';
 import { webSearchI18n } from './websearch.i18n';
@@ -272,6 +274,8 @@ export const dict = {
   ...folderGoneI18n.en,
   ...questionsInChatI18n.en,
   ...sessionNoticesI18n.en,
+  ...sessionArchivedI18n.en,
+  ...btwAddToChatI18n['en'],
   ...settingsHintsI18n.en,
   ...usageStatsI18n.en,
   ...webSearchI18n.en,
@@ -2045,6 +2049,10 @@ export const dict = {
   'planView.actions.sendToNewWorktreeSession': 'Send to new worktree session',
   'planView.actions.runOnSeveralModels': 'Run on several models',
   'planView.actions.copyPlanContents': 'Copy plan contents',
+  'planView.actions.attachFiles': 'Attach files',
+  'planView.attachUnsupported': 'Only images and PDF files can be attached. {name} was skipped.',
+  'planView.attachTooLarge': '{name} is larger than 10 MB and was skipped.',
+  'planView.attachFailed': 'Failed to attach {name} to this plan',
   'planView.state.loading': 'Loading...',
   'diffView.binary.unavailable': 'Content of this file cannot be viewed.',
   'diffView.state.whitespaceOnly': 'Only whitespace changed in this file.',
@@ -2196,6 +2204,9 @@ export const dict = {
   'rightSidebar.contextNotesTodo.notes.addAria': 'Add note',
   'rightSidebar.contextNotesTodo.notes.actions.expand': 'Expand note',
   'rightSidebar.contextNotesTodo.notes.actions.delete': 'Delete note',
+  'rightSidebar.contextNotesTodo.notes.attachUnsupported': 'Only images and PDF files can be attached. {name} was skipped.',
+  'rightSidebar.contextNotesTodo.notes.attachTooLarge': '{name} is larger than 10 MB and was skipped.',
+  'rightSidebar.contextNotesTodo.notes.attachFailed': 'Failed to attach {name} to this note',
   'rightSidebar.contextNotesTodo.notes.source.selection': 'From chat',
   'rightSidebar.contextNotesTodo.notes.source.agent': 'From agent',
   'rightSidebar.contextNotesTodo.search.noResults': 'Nothing matches "{query}".',
@@ -2976,6 +2987,7 @@ export const dict = {
   'chat.chatInput.worktreeQuick': 'Quick worktree',
   'chat.chatInput.worktreeCustom': 'New worktree…',
   'chat.chatInput.drop.insertMention': 'Drop to insert as mention',
+  'chat.chatInput.drop.referenceSession': 'Drop to reference session',
   'chat.chatInput.drop.attachFiles': 'Drop files here to attach',
   'chat.chatInput.fileFallback': 'file',
   'chat.toolOutputDialog.image.previousAria': 'Previous image',
@@ -3817,6 +3829,7 @@ export const dict = {
   'quota.window.monthlyCredits': 'Monthly Credits',
   'quota.window.purchasedCredits': 'Purchased Credits',
   'quota.window.freeCredits': 'Free Credits',
+  'quota.window.free': 'Free Allowance',
   'quota.window.billingCycle': 'Billing Cycle',
   'quota.window.auto': 'Auto',
   'quota.window.api': 'API',

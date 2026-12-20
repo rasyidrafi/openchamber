@@ -31,6 +31,8 @@ import { secretRequestI18n } from './secret-request.i18n';
 import { folderGoneI18n } from './folder-gone.i18n';
 import { questionsInChatI18n } from './questions-in-chat.i18n';
 import { sessionNoticesI18n } from './session-notices.i18n';
+import { sessionArchivedI18n } from './session-archived.i18n';
+import { btwAddToChatI18n } from './btw-add-to-chat.i18n';
 import { settingsHintsI18n } from './settings-hints.i18n';
 import { usageStatsI18n } from './usage-stats.i18n';
 import { webSearchI18n } from './websearch.i18n';
@@ -283,6 +285,8 @@ export const dict: Record<I18nKey, string> = {
   ...folderGoneI18n.uk,
   ...questionsInChatI18n.uk,
   ...sessionNoticesI18n.uk,
+  ...sessionArchivedI18n.uk,
+  ...btwAddToChatI18n['uk'],
   ...settingsHintsI18n.uk,
   ...usageStatsI18n.uk,
   ...webSearchI18n.uk,
@@ -2001,6 +2005,10 @@ export const dict: Record<I18nKey, string> = {
   "planView.actions.sendToNewWorktreeSession": "Надіслати до нової сесії в worktree",
   "planView.actions.runOnSeveralModels": "Запустити на кількох моделях",
   "planView.actions.copyPlanContents": "Скопіювати вміст плану",
+  "planView.attachFailed": "Не вдалося прикріпити {name} до цього плану",
+  "planView.attachTooLarge": "Розмір {name} перевищує 10 МБ, файл пропущено.",
+  "planView.attachUnsupported": "Можна прикріплювати лише зображення та файли PDF. {name} пропущено.",
+  "planView.actions.attachFiles": "Прикріпити файли",
   "planView.state.loading": "Завантаження...",
   "diffView.binary.unavailable": "Вміст цього файлу не можна переглянути.",
   "diffView.state.whitespaceOnly": "У цьому файлі змінилися лише пробіли.",
@@ -2177,6 +2185,9 @@ export const dict: Record<I18nKey, string> = {
   "rightSidebar.contextNotesTodo.notes.addAria": "Додати нотатку",
   "rightSidebar.contextNotesTodo.notes.actions.expand": "Розгорнути нотатку",
   "rightSidebar.contextNotesTodo.notes.actions.delete": "Видалити нотатку",
+  "rightSidebar.contextNotesTodo.notes.attachUnsupported": "Додавати можна лише зображення та файли PDF. {name} пропущено.",
+  "rightSidebar.contextNotesTodo.notes.attachTooLarge": "{name} більший за 10 МБ, тому пропущено.",
+  "rightSidebar.contextNotesTodo.notes.attachFailed": "Не вдалося додати {name} до цієї нотатки",
   "rightSidebar.contextNotesTodo.notes.source.selection": "З чату",
   "rightSidebar.contextNotesTodo.notes.source.agent": "Від агента",
   "rightSidebar.contextNotesTodo.search.noResults": "Нічого не знайдено за запитом «{query}».",
@@ -2932,6 +2943,7 @@ export const dict: Record<I18nKey, string> = {
   "chat.chatInput.worktreeQuick": "Швидкий worktree",
   "chat.chatInput.worktreeCustom": "Новий worktree…",
   "chat.chatInput.drop.insertMention": "Відпустіть, щоб вставити як згадку",
+  "chat.chatInput.drop.referenceSession": "Відпустіть, щоб додати посилання на сеанс",
   "chat.chatInput.drop.attachFiles": "Перетягніть файли сюди, щоб прикріпити",
   "chat.chatInput.fileFallback": "файл",
   "chat.toolOutputDialog.image.previousAria": "Попереднє зображення",
@@ -3808,6 +3820,7 @@ export const dict: Record<I18nKey, string> = {
   "quota.window.monthlyCredits": "Місячні кредити",
   "quota.window.purchasedCredits": "Придбані кредити",
   "quota.window.freeCredits": "Безкоштовні кредити",
+  "quota.window.free": "Безкоштовний ліміт",
   "quota.window.billingCycle": "Платіжний цикл",
   "quota.window.auto": "Авто",
   "quota.window.api": "API",

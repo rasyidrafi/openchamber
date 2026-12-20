@@ -31,6 +31,8 @@ import { secretRequestI18n } from './secret-request.i18n';
 import { folderGoneI18n } from './folder-gone.i18n';
 import { questionsInChatI18n } from './questions-in-chat.i18n';
 import { sessionNoticesI18n } from './session-notices.i18n';
+import { sessionArchivedI18n } from './session-archived.i18n';
+import { btwAddToChatI18n } from './btw-add-to-chat.i18n';
 import { settingsHintsI18n } from './settings-hints.i18n';
 import { usageStatsI18n } from './usage-stats.i18n';
 import { webSearchI18n } from './websearch.i18n';
@@ -273,6 +275,8 @@ export const dict: LocaleDictionary = {
   ...folderGoneI18n.fr,
   ...questionsInChatI18n.fr,
   ...sessionNoticesI18n.fr,
+  ...sessionArchivedI18n.fr,
+  ...btwAddToChatI18n['fr'],
   ...settingsHintsI18n.fr,
   ...usageStatsI18n.fr,
   ...webSearchI18n.fr,
@@ -1798,6 +1802,10 @@ export const dict: LocaleDictionary = {
   'planView.actions.sendToNewWorktreeSession': 'Envoyer à une nouvelle session Worktree',
   'planView.actions.runOnSeveralModels': 'Exécuter sur plusieurs modèles',
   'planView.actions.copyPlanContents': 'Copier le contenu du plan',
+  'planView.actions.attachFiles': 'Joindre des fichiers',
+  'planView.attachUnsupported': 'Seules les images et les fichiers PDF peuvent être joints. {name} a été ignoré.',
+  'planView.attachTooLarge': '{name} dépasse 10 Mo et a été ignoré.',
+  'planView.attachFailed': 'Impossible de joindre {name} à ce plan',
   'planView.state.loading': 'Chargement...',
   'diffView.binary.unavailable': 'Le contenu de ce fichier ne peut pas être visualisé.',
   'diffView.state.whitespaceOnly': 'Seuls les espacements ont changé dans ce fichier.',
@@ -1949,6 +1957,9 @@ export const dict: LocaleDictionary = {
   'rightSidebar.contextNotesTodo.notes.addAria': 'Ajouter une note',
   'rightSidebar.contextNotesTodo.notes.actions.expand': 'Développer la note',
   'rightSidebar.contextNotesTodo.notes.actions.delete': 'Supprimer la note',
+  'rightSidebar.contextNotesTodo.notes.attachUnsupported': 'Seules les images et les fichiers PDF peuvent être joints. {name} a été ignoré.',
+  'rightSidebar.contextNotesTodo.notes.attachTooLarge': '{name} dépasse 10 Mo et a été ignoré.',
+  'rightSidebar.contextNotesTodo.notes.attachFailed': 'Échec de la pièce jointe de {name} à cette note',
   'rightSidebar.contextNotesTodo.notes.source.selection': 'Depuis le chat',
   'rightSidebar.contextNotesTodo.notes.source.agent': 'Depuis l\'agent',
   'rightSidebar.contextNotesTodo.search.noResults': 'Aucun résultat pour "{query}".',
@@ -2670,6 +2681,7 @@ export const dict: LocaleDictionary = {
   'chat.chatInput.worktreeQuick': 'Worktree rapide',
   'chat.chatInput.worktreeCustom': 'Nouveau worktree…',
   'chat.chatInput.drop.insertMention': 'Déposer pour insérer comme mention',
+  'chat.chatInput.drop.referenceSession': 'Déposer pour faire référence à la session',
   'chat.chatInput.drop.attachFiles': 'Déposez les fichiers ici pour les joindre',
   'chat.chatInput.fileFallback': 'fichier',
   'chat.toolOutputDialog.image.previousAria': 'Image précédente',
@@ -3482,6 +3494,7 @@ export const dict: LocaleDictionary = {
   'quota.window.monthlyCredits': 'Crédits mensuels',
   'quota.window.purchasedCredits': 'Crédits achetés',
   'quota.window.freeCredits': 'Crédits gratuits',
+  'quota.window.free': 'Quota gratuit',
   'quota.window.billingCycle': 'Cycle de facturation',
   'quota.window.auto': 'Auto',
   'quota.window.api': 'API',

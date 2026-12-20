@@ -31,6 +31,8 @@ import { secretRequestI18n } from './secret-request.i18n';
 import { folderGoneI18n } from './folder-gone.i18n';
 import { questionsInChatI18n } from './questions-in-chat.i18n';
 import { sessionNoticesI18n } from './session-notices.i18n';
+import { sessionArchivedI18n } from './session-archived.i18n';
+import { btwAddToChatI18n } from './btw-add-to-chat.i18n';
 import { settingsHintsI18n } from './settings-hints.i18n';
 import { usageStatsI18n } from './usage-stats.i18n';
 import { webSearchI18n } from './websearch.i18n';
@@ -1912,6 +1914,10 @@ export const dict: Record<I18nKey, string> = {
   'planView.actions.sendToNewWorktreeSession': 'إرسال إلى جلسة جديدة في شجرة عمل (worktree)',
   'planView.actions.runOnSeveralModels': 'التشغيل على عدة نماذج',
   'planView.actions.copyPlanContents': 'نسخ محتويات الخطة',
+  'planView.actions.attachFiles': 'إرفاق الملفات',
+  'planView.attachUnsupported': 'لا يمكن إرفاق سوى الصور وملفات PDF. تم تخطي {name}.',
+  'planView.attachTooLarge': 'حجم {name} أكبر من 10 ميغابايت، فتم تخطيه.',
+  'planView.attachFailed': 'تعذر إرفاق {name} بهذه الخطة',
   'planView.state.loading': 'جارٍ التحميل…',
   'diffView.binary.unavailable': 'لا يمكن عرض محتوى هذا الملف.',
   'diffView.state.whitespaceOnly': 'تغيّرت المسافات البيضاء فقط في هذا الملف.',
@@ -2056,6 +2062,9 @@ export const dict: Record<I18nKey, string> = {
   'rightSidebar.contextNotesTodo.notes.addAria': 'إضافة ملاحظة',
   'rightSidebar.contextNotesTodo.notes.actions.expand': 'توسيع الملاحظة',
   'rightSidebar.contextNotesTodo.notes.actions.delete': 'حذف الملاحظة',
+  'rightSidebar.contextNotesTodo.notes.attachUnsupported': 'يمكن إرفاق الصور وملفات PDF فقط. تم تخطي {name}.',
+  'rightSidebar.contextNotesTodo.notes.attachTooLarge': '{name} أكبر من 10 ميغابايت وتم تخطيه.',
+  'rightSidebar.contextNotesTodo.notes.attachFailed': 'فشل إرفاق {name} بهذه الملاحظة',
   'rightSidebar.contextNotesTodo.notes.source.selection': 'من المحادثة',
   'rightSidebar.contextNotesTodo.notes.source.agent': 'من الوكيل',
   'rightSidebar.contextNotesTodo.search.noResults': "لا شيء يطابق \"{query}\".",
@@ -2836,6 +2845,7 @@ export const dict: Record<I18nKey, string> = {
   'chat.chatInput.worktreeQuick': 'شجرة عمل سريعة',
   'chat.chatInput.worktreeCustom': 'شجرة عمل جديدة…',
   'chat.chatInput.drop.insertMention': 'أفلِت للإدراج كإشارة',
+  'chat.chatInput.drop.referenceSession': 'أفلِت للإشارة إلى الجلسة',
   'chat.chatInput.drop.attachFiles': 'أفلِت الملفات هنا لإرفاقها',
   'chat.chatInput.fileFallback': 'ملف',
   'chat.toolOutputDialog.image.previousAria': 'الصورة السابقة',
@@ -3680,6 +3690,7 @@ export const dict: Record<I18nKey, string> = {
   'quota.window.monthlyCredits': 'الأرصدة الشهرية',
   'quota.window.purchasedCredits': 'الأرصدة المشتراة',
   'quota.window.freeCredits': 'الأرصدة المجانية',
+  'quota.window.free': 'السماح المجاني',
   'quota.window.billingCycle': 'دورة الفوترة',
   'quota.window.auto': 'تلقائي',
   'quota.window.api': 'API',
@@ -4128,6 +4139,8 @@ export const dict: Record<I18nKey, string> = {
   ...folderGoneI18n.ar,
   ...questionsInChatI18n.ar,
   ...sessionNoticesI18n.ar,
+  ...sessionArchivedI18n.ar,
+  ...btwAddToChatI18n['ar'],
   ...settingsHintsI18n.ar,
   ...usageStatsI18n.ar,
   ...webSearchI18n.ar,
