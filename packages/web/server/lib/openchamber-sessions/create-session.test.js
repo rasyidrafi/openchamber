@@ -31,6 +31,8 @@ describe('createSession', () => {
     expect(note.text).toContain('The user does not interact with this session');
     expect(note.text).toContain('openui-lang');
     expect(note.text).toContain('End every turn by calling openchamber_report');
+    expect(note.text).toContain('with state and summary');
+    expect(note.text).toContain('estimate defaults to 20 minutes');
     expect(note.text).toContain('ask your parent agent');
     expect(note.text).toContain('call openchamber_report with state "needs-decision" and the question, then end your turn');
     expect(note.text).toMatch(/^- needs-decision: .+ With result delivery active, the report can wake the parent agent when your turn ends/m);

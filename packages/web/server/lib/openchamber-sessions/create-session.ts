@@ -13,13 +13,13 @@ export const OPERATOR_CHILD_RULES = [
 ];
 
 export const OPERATOR_CHILD_STATUS_NOTE = [
-  `End every turn by calling ${REPORT_TOOL}. With result delivery active, the owner may batch routine results. Decisions and failures bypass batching.`,
+  `End every turn by calling ${REPORT_TOOL} with state and summary. With result delivery active, the owner may batch routine results. Decisions and failures bypass batching.`,
   '- done: the assignment is finished; what was done and the proof that it works. A finished step or a subagent\'s interim note is progress, and the wait you reported still stands.',
-  '- waiting: only when something you started will wake you (a background shell command, a subagent, wait.start). Name it and say how many minutes it should take. When what you reported waiting for before has come or is no longer needed, add waitOver: true; otherwise that wait goes on with its first estimate, also across a question and its answer.',
+  '- waiting: only when something you started will wake you (a background shell command, a subagent, wait.start). Name it in the summary. The estimate defaults to 20 minutes; set minutes if another estimate fits. When what you reported waiting for before has come or is no longer needed, add waitOver: true; otherwise that wait goes on with its first estimate, also across a question and its answer.',
   'Woken with nothing new while what you wait for still runs: end the turn at once, with no report and no other tool. Your wait stands, and every turn rereads your whole context.',
   'Run several builds or checks as one background command that exits when all have ended, so they wake you once. Ask a subagent to answer once, when its work is finished.',
   'At twice your first estimate stop polling: find out why it takes so long and report needs-decision or failed with the cause.',
-  '- needs-decision: put the question in plain text in the report. With result delivery active, the report can wake the parent agent when your turn ends so it can reply.',
+  '- needs-decision: put the question in plain text in the summary. With result delivery active, the report can wake the parent agent when your turn ends so it can reply.',
   '- failed: what stopped you.',
   'Keep the report brief and to the point; put full details in your answer.',
   'A dev server or another process you keep for later is not something you wait for. Report your status while it runs and stop it when you no longer need it.',

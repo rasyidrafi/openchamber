@@ -93,6 +93,12 @@ const getToolIconName = (toolName: string): IconName => {
     if (tool === 'openchamber') {
         return 'openchamber';
     }
+    if (tool === 'openchamber_lead') {
+        return 'lead';
+    }
+    if (tool === 'openchamber_pool') {
+        return 'team';
+    }
     if (tool === 'linear' || tool.startsWith('linear_')) {
         return 'linear';
     }

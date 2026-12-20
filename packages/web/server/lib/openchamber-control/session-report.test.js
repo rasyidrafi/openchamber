@@ -90,6 +90,15 @@ describe('openchamber_report', () => {
     expect(sessions.ses_child.metadata.openchamber.report).toMatchObject({ state: 'waiting', summary, waitingFor, minutes: 5 });
   });
 
+  it('defaults waiting and decision details to the full summary', async () => {
+    const { report, sessions } = setup();
+    const summary = 'x'.repeat(1_200);
+    await report({ state: 'waiting', summary }, 'ses_child');
+    expect(sessions.ses_child.metadata.openchamber.report).toMatchObject({ state: 'waiting', summary, waitingFor: summary, minutes: 20 });
+    await report({ state: 'needs-decision', summary }, 'ses_child');
+    expect(sessions.ses_child.metadata.openchamber.report).toMatchObject({ state: 'needs-decision', summary, question: summary });
+  });
+
   describe('a wait bound to what it waits on', () => {
     const build = { kind: 'shell', id: 'sh_build', label: 'bun run build', file: '/data/shell/sh_build.out', directory: '/repo' };
     const review = { kind: 'subagent', id: 'ses_review', label: 'review', alias: 'job_review' };
@@ -132,11 +141,8 @@ describe('openchamber_report', () => {
     await refused({ summary: 'Done' }, 'state is required: one of done, waiting, needs-decision, failed');
     await refused({ state: 'finished', summary: 'Done' }, 'state is required');
     await refused({ state: 'done' }, 'summary is required');
-    await refused({ state: 'waiting', summary: 'Verify is running' }, 'waiting needs waitingFor');
-    await refused({ state: 'waiting', summary: 'Verify is running', waitingFor: 'bun run verify' }, 'waiting needs waitingFor');
     await refused({ state: 'waiting', summary: 'Verify is running', waitingFor: 'bun run verify', minutes: 0 }, 'a whole number from 1 to 1440');
     await refused({ state: 'waiting', summary: 'Verify is running', waitingFor: 'bun run verify', minutes: 1.5 }, 'a whole number from 1 to 1440');
-    await refused({ state: 'needs-decision', summary: 'Two ways' }, 'needs-decision needs question');
     await refused({ state: 'done' }, 'Fix it and call openchamber_report again');
     expect(writes).toEqual([]);
   });

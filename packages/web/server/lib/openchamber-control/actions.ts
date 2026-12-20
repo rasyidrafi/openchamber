@@ -159,6 +159,10 @@ export const OPENCHAMBER_USAGE_ACTIONS = Object.freeze(
   OPENCHAMBER_USAGE_ACTION_DEFINITIONS.map(({ action }) => action),
 );
 
+const OPENCHAMBER_COMPACT_LEAD_ACTIONS = Object.freeze(OPENCHAMBER_AGENT_TOOL_ACTIONS.filter((action) => action.startsWith('lead.')));
+const OPENCHAMBER_ALL_POOL_ACTIONS = Object.freeze(poolActions.map(({ action }) => action));
+export const OPENCHAMBER_COMPACT_POOL_ACTIONS = Object.freeze(OPENCHAMBER_ALL_POOL_ACTIONS.filter((action) => action !== 'pool.result'));
+
 export const OPENCHAMBER_TERMINAL_ACTION_DEFINITIONS = Object.freeze([
   { action: 'terminal.list', title: 'List terminals', description: "This folder's terminal panels: sessionId, cwd, status, createdAt, mode and purpose, without their output; directory lists another folder's" },
   { action: 'terminal.read', title: 'Read a terminal', description: 'The output a terminal from terminal.list printed, as plain text end-aligned to a line; maxBytes caps it, truncated says older output was dropped and retainedBytes how much this server still holds' },
@@ -217,7 +221,7 @@ export const CONTROL_ONLY_PARAMETER_PROPERTIES = Object.freeze({
   pool: { type: 'object', description: 'Pool inputs as described by the action', additionalProperties: true },
   url: { type: 'string', description: 'session.unlink: the address of the link to remove' },
   identifier: { type: 'string', description: 'session.unlink: the identifier of the link to remove, when no url' },
-  source: { type: 'string', description: 'wait.start: "timer", "script", "pr", or <extension>/<wait> as wait.list names it' },
+  source: { type: 'string', description: 'wait.start: "timer", "script", "pr", or a source listed by wait.start without source, such as <extension>/<wait>' },
   args: { type: 'object', description: 'wait.start: the arguments the source\'s params list, such as { "minutes": 10 } or { "url": "https://github.com/o/r/pull/1" }' },
   waitId: { type: 'string', description: 'wait.stop: the wait to stop; without it every wait of this session' },
   brief: { type: 'string', description: "lead.brief: the brief's free text as markdown: the user's goal and agreed outcomes in their words, and rules. The strands stay; together at most 12000 characters" },
@@ -294,7 +298,12 @@ export const OPENCHAMBER_REPORT_ACTIONS = Object.freeze(
 );
 
 const ACTIONS_BY_TOOL: Readonly<Record<string, readonly string[]>> = Object.freeze({
-  openchamber: OPENCHAMBER_AGENT_TOOL_ACTIONS,
+  openchamber: Object.freeze([
+    ...OPENCHAMBER_AGENT_TOOL_ACTIONS.filter((action) => !OPENCHAMBER_COMPACT_LEAD_ACTIONS.includes(action) && !OPENCHAMBER_ALL_POOL_ACTIONS.includes(action)),
+    ...['session.workState', 'session.track', 'session.markDone', 'session.unlink', 'folder.list', 'wait.list'].filter((action) => !OPENCHAMBER_AGENT_TOOL_ACTIONS.includes(action)),
+  ]),
+  openchamber_lead: OPENCHAMBER_COMPACT_LEAD_ACTIONS,
+  openchamber_pool: OPENCHAMBER_COMPACT_POOL_ACTIONS,
   openchamber_schedule: OPENCHAMBER_SCHEDULE_ACTIONS,
   openchamber_web: OPENCHAMBER_WEB_ACTIONS,
   openchamber_memory: OPENCHAMBER_MEMORY_ACTIONS,
