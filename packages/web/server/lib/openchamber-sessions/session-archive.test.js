@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createArchiveStore } from './archive-store.js';
 import { createOpenCodeClient } from './opencode-client.js';
-import { createOpenCodeSessionArchive, createSessionArchive } from './session-archive.js';
+import { createArchiveRuntimeBindings, createOpenCodeSessionArchive, createSessionArchive } from './session-archive.js';
 
 const tempDirs = [];
 
@@ -49,11 +49,43 @@ const fakeOpenCode = ({ failures = {}, archived = {} } = {}) => {
       delete state[id];
       return 'removed';
     }),
-    stopShells: vi.fn(),
+    readBusyIds: vi.fn(async () => new Set()),
   };
 };
 
 describe('session archive', () => {
+  it('protects waiting sessions and their ancestors, while allowing unrelated sessions and restore', async () => {
+    const parent = { ses_pr: 'ses_parent', ses_extension: 'ses_parent', ses_busy: 'ses_parent', ses_parent: 'ses_root', ses_idle: 'ses_parent' };
+    const client = {
+      session: {
+        active: vi.fn(async () => ({ ses_busy: { type: 'busy' } })),
+        get: vi.fn(async ({ sessionID }) => ({ parentID: parent[sessionID] })),
+        update: vi.fn(async () => {}),
+      },
+      experimental: { job: { list: vi.fn(async () => []) } },
+    };
+    const prWatch = { load: vi.fn(async () => {}), snapshot: () => ({ watches: [{ sessionID: 'ses_pr' }] }) };
+    const extensionWaits = { load: vi.fn(async () => {}), snapshot: () => ({ waits: [{ sessionID: 'ses_extension' }] }) };
+    const watch = { quotaWaitOwners: vi.fn(() => []) };
+    const noteArchiveChange = vi.fn();
+    const processPayload = vi.fn();
+    const { readWaitingSessionIds, onSessionArchived } = createArchiveRuntimeBindings(prWatch, extensionWaits, watch, { noteArchiveChange }, { processPayload });
+    const openCode = createOpenCodeSessionArchive({ clientFor: () => client, readWaitingSessionIds });
+    const archive = createSessionArchive({ store: makeStore(), openCode });
+
+    expect(await archive.archive(['ses_pr', 'ses_extension', 'ses_busy', 'ses_parent', 'ses_root', 'ses_idle'], 1700)).toEqual({
+      archived: [{ id: 'ses_idle', archivedAt: 1700 }],
+      failedIds: ['ses_pr', 'ses_extension', 'ses_busy', 'ses_parent', 'ses_root'],
+    });
+    expect(await archive.unarchive(['ses_pr'])).toEqual({ restored: [{ id: 'ses_pr', archivedAt: null }], failedIds: [] });
+    onSessionArchived('ses_idle', 1700);
+    expect(noteArchiveChange).toHaveBeenCalledWith('ses_idle');
+    expect(processPayload).toHaveBeenCalledWith({ type: 'openchamber:session-archived', properties: { sessionID: 'ses_idle', archivedAt: 1700 } });
+    extensionWaits.load.mockRejectedValueOnce(new Error('wait store unavailable'));
+    expect(await archive.archive(['ses_idle'], 1700)).toEqual({ archived: [], failedIds: ['ses_idle'] });
+    watch.quotaWaitOwners.mockImplementationOnce(() => { throw new Error('watch store unavailable'); });
+    expect(await archive.archive(['ses_idle'], 1700)).toEqual({ archived: [], failedIds: ['ses_idle'] });
+  });
   it('keeps batch indices and calls for sparse id arrays', async () => {
     const ids = new Array(3);
     ids[0] = 'ses_a';
@@ -67,14 +99,16 @@ describe('session archive', () => {
     expect(openCode.setArchived.mock.calls).toEqual([['ses_a', true], [undefined, true], ['ses_c', true]]);
   });
 
-  it('stops the background commands of each session it archived, and of none it restores', async () => {
-    const openCode = fakeOpenCode({ failures: { ses_down: 'Unavailable' } });
+  it('skips busy sessions, fails closed on an unavailable status and always allows restore', async () => {
+    const openCode = fakeOpenCode();
+    openCode.readBusyIds.mockResolvedValueOnce(new Set(['ses_busy'])).mockRejectedValueOnce(new Error('offline'));
     const archive = createSessionArchive({ store: makeStore(), openCode });
 
-    await archive.archive(['ses_a', 'ses_down', 'ses_b'], 1700);
+    expect(await archive.archive(['ses_a', 'ses_busy'], 1700)).toEqual({ archived: [{ id: 'ses_a', archivedAt: 1700 }], failedIds: ['ses_busy'] });
+    expect(await archive.archive(['ses_a'], 1800)).toEqual({ archived: [], failedIds: ['ses_a'] });
     await archive.unarchive(['ses_a']);
 
-    expect(openCode.stopShells.mock.calls).toEqual([['ses_a'], ['ses_b']]);
+    expect(openCode.log).toEqual([['set', 'ses_a', true], ['set', 'ses_a', false]]);
   });
 
   it.each([NaN, Infinity, 900, '900', {}, null])('keeps the number-only archive predicate for %j', async (value) => {

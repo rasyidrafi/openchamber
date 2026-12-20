@@ -6,7 +6,37 @@ import type { Application, Response } from '../shared/http-contracts.js';
 import { hasMessage, hasTag } from './contracts.js';
 import type { createArchiveStore } from './archive-store.js';
 import type { SessionClient } from './opencode-client-contract.js';
-import { createArchivedSessionShellStop } from './archived-session-shells.js';
+import { sessionWalkParentId } from '../session-lineage.js';
+import { isRunningJob } from '../opencode/session-activity.js';
+import type { createPrWatchRuntime } from '../pr-watch/runtime.js';
+import type { createExtensionWaitsRuntime } from '../extension-waits/runtime.js';
+import type { createWatchRuntime } from '../watch/runtime.js';
+
+export interface SessionArchiveDependencies {
+  onSessionArchived?: ((sessionID: string, archivedAt: number | null) => void) | null;
+  readWaitingSessionIds?: () => Promise<readonly string[]>;
+}
+
+export const createArchiveRuntimeBindings = (
+  prWatch: Pick<ReturnType<typeof createPrWatchRuntime>, 'load' | 'snapshot'>,
+  extensionWaits: Pick<ReturnType<typeof createExtensionWaitsRuntime>, 'load' | 'snapshot'>,
+  watch: Pick<ReturnType<typeof createWatchRuntime>, 'quotaWaitOwners'>,
+  sessionIndex: { noteArchiveChange: (sessionID: string) => void },
+  sessionEvents: { processPayload: (event: { type: string; properties: { sessionID: string; archivedAt: number | null } }) => void },
+): Required<SessionArchiveDependencies> => ({
+  onSessionArchived: (sessionID, archivedAt) => {
+    sessionIndex.noteArchiveChange(sessionID);
+    sessionEvents.processPayload({ type: 'openchamber:session-archived', properties: { sessionID, archivedAt } });
+  },
+  readWaitingSessionIds: async () => {
+    await Promise.all([prWatch.load(), extensionWaits.load()]);
+    return [
+      ...prWatch.snapshot().watches.map((watch) => watch.sessionID),
+      ...extensionWaits.snapshot().waits.map((wait) => wait.sessionID),
+      ...watch.quotaWaitOwners(),
+    ];
+  },
+});
 
 const CONCURRENCY = 6;
 
@@ -53,14 +83,64 @@ export interface OpenCodeSessionArchive {
   setArchived: (sessionID: string, archived: boolean) => Promise<void>;
   readArchivedAt: (sessionID: string, options?: ArchiveReadOptions) => Promise<number | null | undefined>;
   remove: (sessionID: string, directory: string | undefined) => Promise<'removed' | 'missing'>;
-  stopShells: (sessionID: string) => void;
+  readBusyIds: () => Promise<ReadonlySet<string>>;
 }
 
-export const createOpenCodeSessionArchive = ({ clientFor }: { clientFor: (directory?: string) => SessionClient }): OpenCodeSessionArchive => {
-  const archivedShells = createArchivedSessionShellStop(clientFor);
+export const createOpenCodeSessionArchive = ({ clientFor, readWaitingSessionIds = async () => [] }: {
+  clientFor: (directory?: string) => SessionClient;
+  readWaitingSessionIds?: (() => Promise<readonly string[]>) | undefined;
+}): OpenCodeSessionArchive => {
   return {
     setArchived: (sessionID, archived) => clientFor().session.update({ sessionID, archived }),
-    stopShells: (sessionID) => { void archivedShells.stop(sessionID); },
+    readBusyIds: async () => {
+      const client = clientFor();
+      const options = { signal: AbortSignal.timeout(10_000) };
+      const [active, jobs, waiting] = await Promise.all([
+        client.session.active(options),
+        client.experimental.job.list({ status: 'running' }, options),
+        readWaitingSessionIds(),
+      ]);
+      const busy = new Set([...Object.keys(active), ...waiting]);
+      const shellOwners = new Set<string>();
+      for (const job of jobs) {
+        if (job.kind === 'shell') shellOwners.add(job.sessionID);
+        else if (job.kind === 'subagent') {
+          if (Object.hasOwn(active, job.childSessionID)) busy.add(job.sessionID);
+        } else if (isRunningJob({ kind: job.kind, status: job.status, startedAt: job.time.started }, Date.now())) {
+          busy.add(job.sessionID);
+        }
+      }
+      if (shellOwners.size) {
+        const live = new Set((await client.debug.location.list(options)).map((location) => location.directory));
+        const directories = new Set<string>();
+        await mapLimited([...shellOwners], CONCURRENCY, async (sessionID) => {
+          if (busy.has(sessionID)) return;
+          try {
+            const { location } = await client.session.get({ sessionID }, options);
+            if (live.has(location.directory)) directories.add(location.directory);
+          } catch (error) {
+            if (!hasTag(error) || error._tag !== 'SessionNotFoundError') throw error;
+          }
+        });
+        await mapLimited([...directories], CONCURRENCY, async (directory) => {
+          const shells = await clientFor(directory).shell.list({}, options);
+          for (const shell of shells.data) {
+            const owner = asNonEmptyString(shell.metadata?.sessionID);
+            if (shell.status === 'running' && owner) busy.add(owner);
+          }
+        });
+      }
+      await mapLimited([...busy], CONCURRENCY, async (owner) => {
+        let id = owner;
+        for (;;) {
+          const parent = sessionWalkParentId(await client.session.get({ sessionID: id }, options));
+          if (!parent || busy.has(parent)) return;
+          busy.add(parent);
+          id = parent;
+        }
+      });
+      return busy;
+    },
     remove: async (sessionID, directory) => {
       try {
         await clientFor(directory).session.remove({ sessionID });
@@ -114,7 +194,6 @@ export const createSessionArchive = ({ store, openCode, announce = () => {} }: S
 
   const apply = async (id: string, archivedAt: number | null) => {
     if (await pushToOpenCode(id, archivedAt !== null) !== 'opencode') return false;
-    if (archivedAt !== null) openCode.stopShells(id);
     const hadEntry = (await store.entry(id)) !== undefined;
     const { failedIds } = await store.forget([id]);
     if (failedIds.length > 0) return false;
@@ -124,7 +203,15 @@ export const createSessionArchive = ({ store, openCode, announce = () => {} }: S
 
   const applyBatch = async (ids: string[], archivedAt: number | null) => {
     const limit = createLimiter(CONCURRENCY);
-    const held = await Promise.all(Array.from(ids, (id) => runForSession(id, () => limit(() => apply(id, archivedAt)))));
+    let checking: Promise<ReadonlySet<string> | null> | undefined;
+    const held = await Promise.all(Array.from(ids, (id) => runForSession(id, () => limit(async () => {
+      if (archivedAt !== null) {
+        checking ??= openCode.readBusyIds().catch(() => null).finally(() => { checking = undefined; });
+        const busy = await checking;
+        if (!busy || busy.has(id)) return false;
+      }
+      return apply(id, archivedAt);
+    }))));
     return {
       applied: ids.filter((_, index) => held[index]),
       failedIds: ids.filter((_, index) => !held[index]),

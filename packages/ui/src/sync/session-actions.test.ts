@@ -563,6 +563,7 @@ mock.module("@/lib/runtime-fetch", () => ({
 const { serverCapabilities } = await import("@/lib/opencode/server-capabilities")
 
 mock.module("./global-session-status", () => ({
+  readOpenTurnSessionIds: () => new Set<string>(),
   useGlobalSessionStatusStore: {
     getState: () => ({
       statusById: new Map<string, { type: string }>(),

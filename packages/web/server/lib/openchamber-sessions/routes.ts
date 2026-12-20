@@ -30,7 +30,7 @@ import { OpenChamberControlError, asControlError, controlErrorFields, type Contr
 import { readObjective, writeObjective } from '../session-goal/objectives.js';
 import { worktreeSetupOf } from '../projects/worktree-setup.js';
 import { createArchiveStore } from './archive-store.js';
-import { createOpenCodeSessionArchive, createSessionArchive, registerArchivedSessionDeleteRoute } from './session-archive.js';
+import { createOpenCodeSessionArchive, createSessionArchive, registerArchivedSessionDeleteRoute, type SessionArchiveDependencies } from './session-archive.js';
 import { applyForkInheritance, listForkMessages } from './fork-inheritance.js';
 import { assertOpenCodeDirectoryTrusted, createOpenCodeClient as defaultCreateOpenCodeClient, type DirectoryTrustCheck } from './opencode-client.js';
 import { createSessionMetadataStore, createOpenCodeSessionMetadata, isSessionNotFound, type SessionMetadata, type MetadataDecider } from './session-metadata-store.js';
@@ -107,7 +107,7 @@ type FeatureRoutesRuntime = ReturnType<typeof createFeatureRoutesRuntime>;
 type BootstrapStore = ReturnType<typeof createWorktreeBootstrapStore>;
 type Message = Awaited<ReturnType<SessionClient['message']['list']>>['data'][number];
 
-export interface SessionServiceDependencies {
+export interface SessionServiceDependencies extends SessionArchiveDependencies {
   getSessionDirectoryCanonicalizer?: SessionDirectoryCanonicalizer | null;
   chatsScope?: ReturnType<typeof createChatsScope> | null;
   readSettingsFromDiskMigrated: () => Promise<SessionSettings | null>;
@@ -118,7 +118,6 @@ export interface SessionServiceDependencies {
   waitForOpenCodeReady?: (timeout: number, interval: number) => Promise<void>;
   emitSessionCreatedEvent?: (event: SessionCreatedEvent) => void;
   broadcastGlobalUiEvent?: (event: { type: string; properties: { sessionID: string; archivedAt?: number | null; metadata?: SessionMetadata | undefined } }, options?: { directory?: string }) => void;
-  onSessionArchived?: ((sessionID: string, archivedAt: number | null) => void) | null;
   createSessionGoal?: typeof createSessionGoal;
   sessionKnowledgeRuntime?: { sync: (sessionID: string, directory: string, responseStyle?: string) => Promise<boolean | void> } | null;
   worktreeBootstrapStore: BootstrapStore;
@@ -643,7 +642,7 @@ export const createOpenChamberSessionService = (dependencies: SessionServiceDepe
   };
   const sessionArchive = createSessionArchive({
     store: archiveStore,
-    openCode: injectedOpenCodeArchive || createOpenCodeSessionArchive({ clientFor }),
+    openCode: injectedOpenCodeArchive || createOpenCodeSessionArchive({ clientFor, readWaitingSessionIds: dependencies.readWaitingSessionIds }),
     announce: broadcastArchived,
   });
 
