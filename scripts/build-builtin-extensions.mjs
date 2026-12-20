@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
+import { cacheEnabled, hashFile, hashInputs, restoreCache, writeCache } from './build-cache.mjs';
 
 if (!process.versions.bun) await import('../packages/web/scripts/register-server-sources.mjs');
 const { builtInExtensionSchema, builtInRegistrySchema, DEFAULT_BUILTIN_ROOT } = await import('../packages/web/server/lib/guests/builtins.js');
@@ -33,9 +34,32 @@ const inside = async (root, relative) => {
   return resolved;
 };
 
+const extensionsFingerprint = (sourceRoot) => {
+  try {
+    return hashInputs([
+      { tree: sourceRoot },
+      { file: path.join(repoRoot, 'package.json') },
+      { file: path.join(repoRoot, 'bun.lock') },
+      { tree: path.join(repoRoot, 'packages/sdk/src') },
+      { file: path.join(repoRoot, 'packages/web/server/lib/guests/builtins.ts') },
+      { file: path.join(repoRoot, 'packages/web/server/lib/guests/catalog.ts') },
+      { file: new URL(import.meta.url).pathname },
+      `bun:${process.versions.bun ?? 'node'}`,
+      `node:${process.version}`,
+    ]);
+  } catch {
+    return null;
+  }
+};
+
 export const buildBuiltInExtensions = async ({ sourceRoot = path.join(repoRoot, 'packages/extensions'), outDir = DEFAULT_BUILTIN_ROOT } = {}) => {
   outDir = path.resolve(outDir);
   sourceRoot = await fs.realpath(sourceRoot);
+  const fingerprint = cacheEnabled() ? extensionsFingerprint(sourceRoot) : null;
+  if (fingerprint && restoreCache('builtin-extensions', fingerprint, outDir)) {
+    try { await fs.chmod(outDir, 0o755); } catch {}
+    return builtInRegistrySchema.parse(JSON.parse(await fs.readFile(path.join(outDir, 'registry.json'), 'utf8')));
+  }
   const source = sourceSchema.parse(JSON.parse(await fs.readFile(path.join(sourceRoot, 'registry.json'), 'utf8')));
   const registry = builtInRegistrySchema.parse(source);
   const app = z.object({ version: z.string().min(1) }).parse(JSON.parse(await fs.readFile(path.join(repoRoot, 'package.json'), 'utf8')));
@@ -58,28 +82,37 @@ export const buildBuiltInExtensions = async ({ sourceRoot = path.join(repoRoot, 
         await fs.copyFile(from, to);
       }
       for (const target of entry.build) {
-        const result = await Bun.build({
-          entrypoints: [await inside(root, target.entry)],
-          target: target.target,
-          format: target.target === 'browser' ? 'iife' : 'esm',
-          minify: target.target === 'browser',
-          sourcemap: 'none',
-          env: 'disable',
+        const { rolldown } = await import('rolldown');
+        const bundle = await rolldown({
+          input: await inside(root, target.entry),
+          platform: target.target,
+          moduleTypes: { '.svg': 'dataurl', '.png': 'dataurl' },
+          transform: { define: { 'process.env.NODE_ENV': JSON.stringify('production') } },
           plugins: [{
             name: 'public-sdk-entrypoints',
-            setup(build) {
-              build.onResolve({ filter: /^@openchamber\/sdk(?:\/ui|\/schemas)?$/ }, ({ path: specifier }) => ({
-                path: path.join(repoRoot, 'packages/sdk/src', specifier.endsWith('/ui') ? 'ui/index.ts' : specifier.endsWith('/schemas') ? 'schemas.ts' : 'index.ts'),
-              }));
+            resolveId(id) {
+              if (!/^@openchamber\/sdk(?:\/ui|\/schemas)?$/.test(id)) return null;
+              return path.join(repoRoot, 'packages/sdk/src', id.endsWith('/ui') ? 'ui/index.ts' : id.endsWith('/schemas') ? 'schemas.ts' : 'index.ts');
             },
           }],
-          loader: { '.svg': 'dataurl', '.png': 'dataurl' },
-          write: false,
+          onLog(_level, log) {
+            if (log.code && log.code !== 'UNRESOLVED_IMPORT') console.error(log.message ?? log.code);
+          },
         });
-        if (!result.success || result.outputs.length !== 1) throw new Error(`Built-in ${entry.id} must produce one self-contained ${target.target} entry`);
-        const output = path.join(destination, target.out);
-        await fs.mkdir(path.dirname(output), { recursive: true });
-        await fs.writeFile(output, new Uint8Array(await result.outputs[0].arrayBuffer()));
+        try {
+          const generated = await bundle.generate({
+            format: target.target === 'browser' ? 'iife' : 'esm',
+            minify: target.target === 'browser',
+            sourcemap: false,
+            codeSplitting: false,
+          });
+          if (generated.output.length !== 1 || generated.output[0].type !== 'chunk') throw new Error(`Built-in ${entry.id} must produce one self-contained ${target.target} entry`);
+          const output = path.join(destination, target.out);
+          await fs.mkdir(path.dirname(output), { recursive: true });
+          await fs.writeFile(output, generated.output[0].code);
+        } finally {
+          await bundle.close();
+        }
       }
       const inspected = await inspectGuestPackage(destination, { openchamberVersion: app.version });
       if (!inspected.ok || inspected.guest.id !== entry.id) throw new Error(`Built-in package failed validation: ${entry.id}`);
@@ -95,6 +128,7 @@ export const buildBuiltInExtensions = async ({ sourceRoot = path.join(repoRoot, 
       throw error;
     }
     if (movedPrevious) await fs.rm(previous, { recursive: true, force: true });
+    if (fingerprint) writeCache('builtin-extensions', fingerprint, outDir);
     return registry;
   } finally {
     await fs.rm(staging, { recursive: true, force: true });

@@ -36,24 +36,38 @@ export const localeSliceId = (featureId: string, locale: string): string | null 
   FEATURE_FILE.test(featureId) ? `${featureId}${QUERY}${locale}` : null
 );
 
-export const sliceLocale = (code: string, id: string): string | null => {
-  const queryAt = id.indexOf(QUERY);
-  if (queryAt < 0) return null;
-  const locale = id.slice(queryAt + QUERY.length);
+type ParsedFeature = {
+  code: string;
+  objectSpan: Span;
+  byLocale: Map<string, Span[]>;
+};
+
+const parseFeature = (code: string): ParsedFeature | null => {
   const object = exportedObject(parseAst(code));
   if (!object) return null;
-  const kept: string[] = [];
+  const byLocale = new Map<string, Span[]>();
   for (const member of object.properties) {
     const name = memberName(member);
     if (name === null) return null;
-    if (name === locale) {
-      const { start, end } = spanOf(member);
-      kept.push(code.slice(start, end));
-    }
+    const spans = byLocale.get(name) ?? [];
+    spans.push(spanOf(member));
+    byLocale.set(name, spans);
   }
-  const { start, end } = spanOf(object);
+  return { code, objectSpan: spanOf(object), byLocale };
+};
+
+export const sliceLocale = (code: string, id: string, parsed?: ParsedFeature | null): string | null => {
+  const queryAt = id.indexOf(QUERY);
+  if (queryAt < 0) return null;
+  const locale = id.slice(queryAt + QUERY.length);
+  const feature = parsed === undefined ? parseFeature(code) : parsed;
+  if (!feature || feature.code !== code) return null;
+  const kept = (feature.byLocale.get(locale) ?? []).map(({ start, end }) => code.slice(start, end));
+  const { start, end } = feature.objectSpan;
   return `${code.slice(0, start)}{${kept.join(',')}}${code.slice(end)}`;
 };
+
+const parsedFeatures = new Map<string, ParsedFeature>();
 
 export const localeSlicesPlugins = (): Plugin[] => [
   {
@@ -71,9 +85,22 @@ export const localeSlicesPlugins = (): Plugin[] => [
   {
     name: 'openchamber-i18n-locale-slices:slice',
     enforce: 'post',
-    transform(code, id) {
-      const sliced = sliceLocale(code, id);
-      return sliced === null ? null : { code: sliced, map: null };
+    buildStart() {
+      parsedFeatures.clear();
+    },
+    transform: {
+      filter: { id: /\?i18n-locale=/ },
+      handler(code, id) {
+        const baseId = id.slice(0, id.indexOf(QUERY));
+        let parsed = parsedFeatures.get(baseId);
+        if (!parsed || parsed.code !== code) {
+          parsed = parseFeature(code);
+          if (!parsed) return null;
+          parsedFeatures.set(baseId, parsed);
+        }
+        const sliced = sliceLocale(code, id, parsed);
+        return sliced === null ? null : { code: sliced, map: null };
+      },
     },
   },
 ];

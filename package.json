@@ -29,6 +29,8 @@
     "build:web": "bun run --cwd packages/web build",
     "build:web:diag": "bun run --cwd packages/web build:diag",
     "build:ui": "bun run --cwd packages/ui build",
+    "build:sdk": "node scripts/build-tsc-package.mjs sdk",
+    "build:account-core": "node scripts/build-tsc-package.mjs account-core",
     "extensions:build": "bun scripts/build-builtin-extensions.mjs",
     "build:electron": "bun run --cwd packages/electron build",
     "build:mobile": "bun run --cwd packages/mobile build",
@@ -49,10 +51,10 @@
     "changelog-card": "node scripts/changelog-card/generate.mjs",
     "changelog:build": "node scripts/changelog/build.mjs",
     "changelog:check": "node scripts/changelog/build.mjs --check",
-    "postinstall": "node ./fix-deprecation.js && bun run --cwd packages/sdk build && bun run --cwd packages/account-core build && bun run extensions:build && node ./packages/electron/scripts/ensure-electron.mjs --best-effort",
+    "postinstall": "node ./fix-deprecation.js && node scripts/build-tsc-package.mjs sdk && node scripts/build-tsc-package.mjs account-core && bun run extensions:build && node ./packages/electron/scripts/ensure-electron.mjs --best-effort",
     "dev:web:server": "bun run --cwd packages/web dev:server:watch",
     "start:web": "bun run --cwd packages/web start",
-    "pack:web": "bun pm pack --cwd packages/web",
+    "pack:web": "bun run build:web && bun pm pack --cwd packages/web --ignore-scripts --gzip-level 6",
     "electron:dev": "bun run extensions:build && node --import ./packages/web/scripts/register-server-sources.mjs --conditions=openchamber-source ./packages/electron/scripts/electron-dev.mjs",
     "electron:dev:bundled": "bun run extensions:build && OPENCHAMBER_ELECTRON_USE_BUNDLED_UI=1 node --import ./packages/web/scripts/register-server-sources.mjs --conditions=openchamber-source ./packages/electron/scripts/electron-dev.mjs",
     "electron:build": "bun run --cwd packages/electron package",
@@ -105,7 +107,9 @@
     "profile:ios": "node scripts/profile-ios.mjs",
     "profile:serve": "node scripts/perf/isolated-server.mjs",
     "profile:analyze": "node scripts/perf/analyze-run.mjs",
-    "verify": "node scripts/verify/run.mjs"
+    "verify": "node scripts/verify/run.mjs",
+    "build:force": "bun run --cwd packages/web build:web:force",
+    "pack:web:force": "bun run build:force && bun pm pack --cwd packages/web --ignore-scripts --gzip-level 6"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -189,7 +193,7 @@
     "@types/node": "^24.3.1",
     "@types/react": "^19.1.10",
     "@types/react-dom": "^19.1.7",
-    "@vitejs/plugin-react": "^5.0.0",
+    "@vitejs/plugin-react": "^5.2.0",
     "autoprefixer": "^10.4.21",
     "babel-plugin-react-compiler": "^1.0.0",
     "concurrently": "^10.0.0",
@@ -203,7 +207,8 @@
     "tsx": "^4.20.6",
     "tw-animate-css": "^1.3.8",
     "typescript": "~7.1.0",
-    "vite": "^7.3.2"
+    "vite": "^8.4.4",
+    "rolldown": "^1.5.1"
   },
   "patchedDependencies": {
     "@tanstack/virtual-core@3.22.2": "bun-patches/@tanstack+virtual-core+3.22.2.patch",
