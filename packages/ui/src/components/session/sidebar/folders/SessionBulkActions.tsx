@@ -73,6 +73,7 @@ export function SessionBulkActions({ getFolderScopesForProject, isInlineEditing,
       unavailable={bulk.unavailable}
       onMarkDone={bulk.handleBulkMarkDone}
       onArchive={bulk.handleBulkArchive}
+      archiveBlocked={bulk.archiveBlocked}
       onDelete={bulk.handleBulkHardDelete}
       onDone={bulk.handleExitSelectionMode}
     /> : null}

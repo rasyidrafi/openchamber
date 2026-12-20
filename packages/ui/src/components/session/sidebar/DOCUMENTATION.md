@@ -1,5 +1,7 @@
 # Session Sidebar
 
+Archive stays disabled while a session or one of its descendants has an open turn, including background commands. Bulk archive leaves busy sessions selected. Done and explicit Delete keep their own rules. The server checks activity again before archiving.
+
 Sidebar code is organized by the business object it owns. Shared contracts are
 kept at this root in `types.ts` and `utils.tsx`.
 

@@ -24,7 +24,7 @@ import { useOpenProjectLabel } from '@/components/session/useOpenProjectLabel';
 import { useProjectsStore } from '@/stores/useProjectsStore';
 import { useGitBranchLabel } from '@/stores/useGitStore';
 import { useGlobalSessionsStore } from '@/stores/useGlobalSessionsStore';
-import { archiveUndoToastOptions, collectSessionSubtreeIds } from '@/components/session/sidebar/sessions/sessionSubtreeActions';
+import { archiveBlocked, archiveUndoToastOptions, collectSessionSubtreeIds } from '@/components/session/sidebar/sessions/sessionSubtreeActions';
 import { streamPerfCount } from '@/stores/utils/streamDebug';
 
 import { useDesktopWindowControlsLayout } from '@/hooks/useDesktopWindowControlsLayout';
@@ -411,6 +411,7 @@ export const Header: React.FC = () => {
   }, [isRenamingHeaderSession, saveHeaderSessionRename]);
 
   const runHeaderRetentionAction = React.useCallback(async (action: 'archive' | 'delete', sessionId: string) => {
+    if (action === 'archive' && archiveBlocked(sessionId, t)) return;
     const ids = [sessionId, ...collectSessionSubtreeIds(sessionId, [], action === 'delete')];
     const reopenId = useSessionUIStore.getState().currentSessionId === sessionId ? sessionId : null;
     if (action === 'delete') {
@@ -420,11 +421,8 @@ export const Header: React.FC = () => {
       return;
     }
     const { archivedIds, failedIds } = await archiveSessions(ids);
-    if (failedIds.length > 0) {
-      toast.error(t('sessions.sidebar.session.archive.error'));
-      return;
-    }
-    toast.success(t('sessions.sidebar.session.archive.success'), archiveUndoToastOptions(archivedIds, reopenId, t));
+    if (failedIds.length > 0) toast.error(t('sessions.sidebar.session.archive.error'));
+    else toast.success(t('sessions.sidebar.session.archive.success'), archiveUndoToastOptions(archivedIds, reopenId, t));
   }, [archiveSessions, deleteSessions, t]);
 
   const confirmHeaderDelete = React.useCallback(async () => {

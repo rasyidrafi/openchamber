@@ -33,6 +33,8 @@ const sessionMessagesMock = vi.fn(async () => ({ data: [] }));
 const sessionGetMock = vi.fn(async ({ sessionID }) => ({ id: sessionID, location: { directory: '/repo/app' } }));
 const sessionListMock = vi.fn(async () => ({ data: [] }));
 const sessionUpdateMock = vi.fn(async () => undefined);
+const sessionActiveMock = vi.fn(async () => ({}));
+const runningJobsMock = vi.fn(async () => []);
 const sessionRemoveMock = vi.fn(async () => true);
 const sessionMoveMock = vi.fn(async () => undefined);
 const sessionInboxListMock = vi.fn(async () => []);
@@ -108,7 +110,11 @@ vi.mock('@opencode/client', () => ({
     make: (options) => {
       clientOptions.push(options);
       return {
+        experimental: { job: { list: runningJobsMock } },
+        debug: { location: { list: async () => [{ directory: '/repo/app' }] } },
+        shell: { list: async () => ({ data: [{ status: 'running', metadata: { sessionID: 'ses_child' } }] }) },
         session: {
+          active: sessionActiveMock,
           create: sessionCreateMock,
           fork: sessionForkMock,
           get: sessionGetMock,
@@ -258,6 +264,7 @@ describe('openchamber session routes', () => {
       updatedAt: Date.now(),
     }));
     sessionCreateMock.mockClear();
+    runningJobsMock.mockClear();
     sessionUpdateMock.mockReset();
     sessionUpdateMock.mockImplementation(async () => undefined);
     sessionForkMock.mockClear();
@@ -294,6 +301,22 @@ describe('openchamber session routes', () => {
 
   describe('archiving a batch of sessions', () => {
     const tagged = (tag) => Object.assign(new Error(tag), { _tag: tag });
+
+    it('keeps running sessions, shell owners and their ancestors out of an archive batch', async () => {
+      const { app } = createApp();
+      sessionActiveMock.mockResolvedValueOnce({ ses_active: { type: 'running' } });
+      runningJobsMock.mockResolvedValueOnce([
+        { kind: 'shell', status: 'running', sessionID: 'ses_child' },
+        { kind: 'shell', status: 'running', sessionID: 'ses_idle' },
+        { kind: 'subagent', status: 'running', sessionID: 'ses_idle', childSessionID: 'ses_stopped' },
+      ]);
+      sessionGetMock.mockImplementation(async ({ sessionID }) => ({ id: sessionID, location: { directory: '/repo/app' }, parentID: sessionID === 'ses_child' ? 'ses_parent' : undefined }));
+      const ids = ['ses_active', 'ses_child', 'ses_parent', 'ses_idle'];
+      const result = await request(app).post('/api/openchamber/sessions/archive').send({ ids, archivedAt: 1700 }).expect(200);
+      expect(result.body).toEqual({ archived: [{ id: 'ses_idle', archivedAt: 1700 }], failedIds: ids.slice(0, 3) });
+      expect(sessionUpdateMock.mock.calls).toEqual([[{ sessionID: 'ses_idle', archived: true }]]);
+      expect(runningJobsMock).toHaveBeenCalledTimes(1);
+    });
 
     it('archives every id on OpenCode and leaves the announcement to OpenCode', async () => {
       const { app, archiveStore, broadcastGlobalUiEvent } = createApp();

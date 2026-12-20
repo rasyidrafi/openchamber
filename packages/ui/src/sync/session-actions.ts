@@ -50,7 +50,7 @@ import { isRestorableOnItsOwn } from "./session-restore-rule"
 import { useConfigStore } from "@/stores/useConfigStore"
 import { waitForOpenCodeStartup } from "./opencode-startup-gate"
 import { getAllSyncSessionMap, getDirectoryState, registerSessionDirectory } from "./sync-refs"
-import { useGlobalSessionStatusStore } from "./global-session-status"
+import { readOpenTurnSessionIds, useGlobalSessionStatusStore } from "./global-session-status"
 import { recordSendFailure } from "./send-failure-log"
 import { draftFromContextPayload, readContextPart, type ContextCarrierPart } from "@/lib/messages/contextParts"
 import { useInlineCommentDraftStore, type InlineCommentDraftTarget } from "@/stores/useInlineCommentDraftStore"
@@ -1115,47 +1115,6 @@ async function cleanupReviewMetadataBeforeDelete(
   }
 }
 
-function removeSessionFromLiveStores(sessionId: string, preferredDirectory?: string, archive = false): SessionListSnapshot[] {
-  if (!_childStores) return []
-
-  const snapshots: SessionListSnapshot[] = []
-  const visited = new Set<string>()
-  const candidates: Array<[string, DirectoryStoreApi]> = []
-
-  if (preferredDirectory) {
-    const preferredStore = _childStores.children.get(preferredDirectory)
-    if (preferredStore) {
-      candidates.push([preferredDirectory, preferredStore])
-      visited.add(preferredDirectory)
-    }
-  }
-
-  for (const entry of _childStores.children.entries()) {
-    if (visited.has(entry[0])) continue
-    candidates.push(entry)
-  }
-
-  for (const [directory, store] of candidates) {
-    const current = store.getState()
-    if (!current.session.some((session) => session.id === sessionId)) {
-      continue
-    }
-    snapshots.push({ directory })
-    const patch: Partial<ReturnType<DirectoryStoreApi["getState"]>> = {
-      session: current.session.filter((session) => session.id !== sessionId),
-      ...sessionMutationPatch(current, sessionId, true),
-    }
-    if (archive) {
-      patch.session_status = { ...current.session_status }
-      delete patch.session_status[sessionId]
-      patch.sessionStatusInvalidated = { ...current.sessionStatusInvalidated, [sessionId]: true }
-    }
-    store.setState(patch)
-  }
-
-  return snapshots
-}
-
 function removeSessionsFromLiveStores(sessionIds: Iterable<string>, preferredDirectory?: string, archive = false): SessionListSnapshot[] {
   const ids = new Set(sessionIds)
   if (!_childStores || ids.size === 0) return []
@@ -1210,7 +1169,7 @@ function finalizeConfirmedSessionDeletion(
   sessionDirectory?: string,
   expectedRuntimeKey = getRuntimeKey(),
 ): void {
-  const snapshots = removeSessionFromLiveStores(sessionId, sessionDirectory)
+  const snapshots = removeSessionsFromLiveStores([sessionId], sessionDirectory)
   for (const store of _childStores?.children.values() ?? []) {
     const invalidated = store.getState().sessionStatusInvalidated
     if (!invalidated?.[sessionId]) continue
@@ -1322,14 +1281,15 @@ export async function deleteSessions(
   return { deletedIds: ids.filter((_, index) => deleted[index]), failedIds: ids.filter((_, index) => !deleted[index]) }
 }
 
-export const archiveSession = (sessionId: string, expectedRuntimeKey = getRuntimeKey()): Promise<boolean> => whileRowsHidden([sessionId], () => archiveSessionNow(sessionId, expectedRuntimeKey))
+export const archiveSession = async (sessionId: string, expectedRuntimeKey = getRuntimeKey()): Promise<boolean> => {
+  if (readOpenTurnSessionIds().has(sessionId)) return false
+  return whileRowsHidden([sessionId], () => archiveSessionNow(sessionId, expectedRuntimeKey))
+}
 async function archiveSessionNow(sessionId: string, expectedRuntimeKey: string): Promise<boolean> {
   if (isStaleRuntime(expectedRuntimeKey)) return false
   const sessionDirectory = getSessionDirectory(sessionId)
   const archivedAt = Date.now()
   try {
-    await cleanupReviewMetadataBeforeDelete(sessionId, sessionDirectory, expectedRuntimeKey)
-    if (isStaleRuntime(expectedRuntimeKey)) return false
     if (!sessionDirectory) throw new Error("archive failed: session directory is unknown")
     const result = await requestSessionArchiveBatch(sessionDirectory, [sessionId], archivedAt)
     if (isStaleRuntime(expectedRuntimeKey)) return false
@@ -1340,12 +1300,9 @@ async function archiveSessionNow(sessionId: string, expectedRuntimeKey: string):
     if (!stamp) {
       throw new Error("archive failed: server did not return the archived session")
     }
-    const archived = withArchivedAt(sessionId, stamp.archivedAt)
-    const snapshots = removeSessionFromLiveStores(sessionId, sessionDirectory, true)
-    invalidateSessionLoads(sessionId, [...snapshots.map((snapshot) => snapshot.directory), sessionDirectory])
-    if (archived) useGlobalSessionsStore.getState().upsertSession(archived)
-    const ui = useSessionUIStore.getState()
-    if (ui.currentSessionId === sessionId) ui.setCurrentSession(null)
+    await cleanupReviewMetadataBeforeDelete(sessionId, sessionDirectory, expectedRuntimeKey)
+    if (isStaleRuntime(expectedRuntimeKey)) return false
+    commitArchivedSessions([stamp], sessionDirectory)
     return true
   } catch (error) {
     console.error("[session-actions] archiveSession failed", error)
@@ -1358,7 +1315,13 @@ export type ArchiveSessionsOptions = {
   expectedRuntimeKey?: string
 }
 
-export const archiveSessions = (ids: string[], options?: ArchiveSessionsOptions): Promise<{ archivedIds: string[]; failedIds: string[] }> => whileRowsHidden(ids, () => archiveSessionsNow(ids, options))
+export const archiveSessions = async (ids: string[], options?: ArchiveSessionsOptions): Promise<{ archivedIds: string[]; failedIds: string[] }> => {
+  const busy = readOpenTurnSessionIds()
+  const ready = ids.filter((id) => !busy.has(id))
+  const result = await whileRowsHidden(ready, () => archiveSessionsNow(ready, options))
+  for (const id of ids) if (busy.has(id)) result.failedIds.push(id)
+  return result
+}
 async function archiveSessionsNow(ids: string[], options?: ArchiveSessionsOptions): Promise<{ archivedIds: string[]; failedIds: string[] }> {
   const archivedIds: string[] = []
   const failedIds: string[] = []

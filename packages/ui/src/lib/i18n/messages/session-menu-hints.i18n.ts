@@ -1,6 +1,7 @@
 /** Session menu item explanations (sidebar and header menus) — merged into each locale's main dictionary. */
 export const sessionMenuHintsI18n = {
   en: {
+    'sessions.sidebar.session.menuHint.archiveBusy': 'Work is still running. Wait for it to finish or stop it before archiving.',
     'sessions.sidebar.session.menuHint.copySessionLink': "Copy a link that opens this session in OpenChamber. Paste it into a message to mention the session.",
     'sessions.sidebar.session.menuHint.rename': 'Change the title shown in the sidebar and tabs.',
     'sessions.sidebar.session.menuHint.aiRename': 'Your Small Model reads the conversation and suggests a title.',
@@ -38,6 +39,7 @@ export const sessionMenuHintsI18n = {
     'sessions.sidebar.session.menuHint.openInNewTab': 'Open this chat in a tab of its own that stays open when you pick another chat.',
   },
   de: {
+    'sessions.sidebar.session.menuHint.archiveBusy': 'Es laufen noch Aufgaben. Warte, bis sie fertig sind, oder stoppe sie vor dem Archivieren.',
     'sessions.sidebar.session.menuHint.copySessionLink': "Kopiert einen Link, der diese Sitzung in OpenChamber öffnet. In eine Nachricht eingefügt, verweist er auf die Sitzung.",
     'sessions.sidebar.session.menuHint.rename': 'Ändert den Titel in der Seitenleiste und in den Tabs.',
     'sessions.sidebar.session.menuHint.aiRename': 'Dein Small Model liest das Gespräch und schlägt einen Titel vor.',
@@ -75,6 +77,7 @@ export const sessionMenuHintsI18n = {
     'sessions.sidebar.session.menuHint.openInNewTab': 'Öffnet diesen Chat in einem eigenen Tab, der offen bleibt, wenn du einen anderen Chat wählst.',
   },
   fr: {
+    'sessions.sidebar.session.menuHint.archiveBusy': 'Des tâches sont en cours. Attendez leur fin ou arrêtez-les avant d’archiver.',
     'sessions.sidebar.session.menuHint.copySessionLink': "Copie un lien qui ouvre cette session dans OpenChamber. Collez-le dans un message pour mentionner la session.",
     'sessions.sidebar.session.menuHint.rename': 'Modifie le titre affiché dans la barre latérale et les onglets.',
     'sessions.sidebar.session.menuHint.aiRename': 'Votre Small Model lit la conversation et propose un titre.',
@@ -112,6 +115,7 @@ export const sessionMenuHintsI18n = {
     'sessions.sidebar.session.menuHint.openInNewTab': 'Ouvre ce chat dans son propre onglet, qui reste ouvert quand vous choisissez un autre chat.',
   },
   nl: {
+    'sessions.sidebar.session.menuHint.archiveBusy': 'Er lopen nog taken. Wacht tot ze klaar zijn of stop ze voordat je archiveert.',
     'sessions.sidebar.session.menuHint.copySessionLink': "Kopieert een link die deze sessie in OpenChamber opent. Plak hem in een bericht om naar de sessie te verwijzen.",
     'sessions.sidebar.session.menuHint.rename': 'Wijzigt de titel in de zijbalk en de tabbladen.',
     'sessions.sidebar.session.menuHint.aiRename': 'Je Small Model leest het gesprek en stelt een titel voor.',
@@ -149,6 +153,7 @@ export const sessionMenuHintsI18n = {
     'sessions.sidebar.session.menuHint.openInNewTab': 'Opent deze chat in een eigen tabblad dat open blijft als je een andere chat kiest.',
   },
   es: {
+    'sessions.sidebar.session.menuHint.archiveBusy': 'Hay tareas en curso. Espera a que terminen o detenlas antes de archivar.',
     'sessions.sidebar.session.menuHint.copySessionLink': "Copia un enlace que abre esta sesión en OpenChamber. Pégalo en un mensaje para mencionar la sesión.",
     'sessions.sidebar.session.menuHint.rename': 'Cambia el título que se muestra en la barra lateral y en las pestañas.',
     'sessions.sidebar.session.menuHint.aiRename': 'Tu Small Model lee la conversación y propone un título.',
@@ -186,6 +191,7 @@ export const sessionMenuHintsI18n = {
     'sessions.sidebar.session.menuHint.openInNewTab': 'Abre este chat en su propia pestaña, que sigue abierta cuando eliges otro chat.',
   },
   ja: {
+    'sessions.sidebar.session.menuHint.archiveBusy': '処理が実行中です。終了を待つか、停止してからアーカイブしてください。',
     'sessions.sidebar.session.menuHint.copySessionLink': "このセッションをOpenChamberで開くリンクをコピーします。メッセージに貼ると、このセッションを参照できます。",
     'sessions.sidebar.session.menuHint.rename': 'サイドバーとタブに表示されるタイトルを変更します。',
     'sessions.sidebar.session.menuHint.aiRename': 'Small Modelが会話を読み、タイトルを提案します。',
@@ -223,6 +229,7 @@ export const sessionMenuHintsI18n = {
     'sessions.sidebar.session.menuHint.openInNewTab': 'このチャットを専用のタブで開きます。別のチャットを選んでもタブは残ります。',
   },
   'pt-BR': {
+    'sessions.sidebar.session.menuHint.archiveBusy': 'Há tarefas em andamento. Aguarde a conclusão ou interrompa as tarefas antes de arquivar.',
     'sessions.sidebar.session.menuHint.copySessionLink': "Copia um link que abre esta sessão no OpenChamber. Cole-o em uma mensagem para mencionar a sessão.",
     'sessions.sidebar.session.menuHint.rename': 'Muda o título exibido na barra lateral e nas abas.',
     'sessions.sidebar.session.menuHint.aiRename': 'Seu Small Model lê a conversa e sugere um título.',
@@ -260,6 +267,7 @@ export const sessionMenuHintsI18n = {
     'sessions.sidebar.session.menuHint.openInNewTab': 'Abre este chat em uma aba própria, que continua aberta quando você escolhe outro chat.',
   },
   uk: {
+    'sessions.sidebar.session.menuHint.archiveBusy': 'Завдання ще виконуються. Дочекайтеся завершення або зупиніть їх перед архівуванням.',
     'sessions.sidebar.session.menuHint.copySessionLink': "Копіює посилання, яке відкриває цю сесію в OpenChamber. Встав його в повідомлення, щоб згадати сесію.",
     'sessions.sidebar.session.menuHint.rename': 'Змінює назву в бічній панелі та у вкладках.',
     'sessions.sidebar.session.menuHint.aiRename': 'Ваша Small Model прочитає розмову й запропонує назву.',
@@ -297,6 +305,7 @@ export const sessionMenuHintsI18n = {
     'sessions.sidebar.session.menuHint.openInNewTab': 'Відкриває цей чат в окремій вкладці, яка лишається, коли ви обираєте інший чат.',
   },
   ko: {
+    'sessions.sidebar.session.menuHint.archiveBusy': '작업이 진행 중입니다. 작업이 끝날 때까지 기다리거나 중지한 후 보관하세요.',
     'sessions.sidebar.session.menuHint.copySessionLink': "OpenChamber에서 이 세션을 여는 링크를 복사합니다. 메시지에 붙여 넣으면 이 세션을 언급할 수 있습니다.",
     'sessions.sidebar.session.menuHint.rename': '사이드바와 탭에 표시되는 제목을 바꿉니다.',
     'sessions.sidebar.session.menuHint.aiRename': 'Small Model이 대화를 읽고 제목을 제안합니다.',
@@ -334,6 +343,7 @@ export const sessionMenuHintsI18n = {
     'sessions.sidebar.session.menuHint.openInNewTab': '이 채팅을 별도 탭으로 엽니다. 다른 채팅을 골라도 탭이 남아 있습니다.',
   },
   pl: {
+    'sessions.sidebar.session.menuHint.archiveBusy': 'Zadania nadal trwają. Przed archiwizacją poczekaj na ich zakończenie lub je zatrzymaj.',
     'sessions.sidebar.session.menuHint.copySessionLink': "Kopiuje link, który otwiera tę sesję w OpenChamber. Wklej go do wiadomości, żeby wspomnieć o sesji.",
     'sessions.sidebar.session.menuHint.rename': 'Zmienia tytuł widoczny na pasku bocznym i w kartach.',
     'sessions.sidebar.session.menuHint.aiRename': 'Twój Small Model czyta rozmowę i proponuje tytuł.',
@@ -371,6 +381,7 @@ export const sessionMenuHintsI18n = {
     'sessions.sidebar.session.menuHint.openInNewTab': 'Otwiera ten czat we własnej karcie, która zostaje otwarta, gdy wybierzesz inny czat.',
   },
   'zh-CN': {
+    'sessions.sidebar.session.menuHint.archiveBusy': '仍有任务在运行。请等待任务完成或将其停止后再归档。',
     'sessions.sidebar.session.menuHint.copySessionLink': "复制一个在 OpenChamber 中打开此会话的链接。粘贴到消息中即可提及该会话。",
     'sessions.sidebar.session.menuHint.rename': '修改侧边栏和标签页中显示的标题。',
     'sessions.sidebar.session.menuHint.aiRename': '由你的 Small Model 阅读对话并建议标题。',
@@ -408,6 +419,7 @@ export const sessionMenuHintsI18n = {
     'sessions.sidebar.session.menuHint.openInNewTab': '在单独的标签页中打开此聊天，选择其他聊天时它仍保持打开。',
   },
   'zh-TW': {
+    'sessions.sidebar.session.menuHint.archiveBusy': '仍有工作正在執行。請等工作完成或停止工作後再封存。',
     'sessions.sidebar.session.menuHint.copySessionLink': "複製一個在 OpenChamber 中開啟此會話的連結。貼到訊息中即可提及該會話。",
     'sessions.sidebar.session.menuHint.rename': '修改側邊欄與分頁中顯示的標題。',
     'sessions.sidebar.session.menuHint.aiRename': '由你的 Small Model 閱讀對話並建議標題。',
@@ -445,6 +457,7 @@ export const sessionMenuHintsI18n = {
     'sessions.sidebar.session.menuHint.openInNewTab': '在獨立的分頁中開啟此聊天，選擇其他聊天時它仍會保持開啟。',
   },
   tr: {
+    'sessions.sidebar.session.menuHint.archiveBusy': 'Görevler hâlâ çalışıyor. Arşivlemeden önce bitmelerini bekleyin veya durdurun.',
     'sessions.sidebar.session.menuHint.copySessionLink': "Bu session’ı OpenChamber’da açan bir bağlantı kopyalar. Session’dan bahsetmek için bir mesaja yapıştır.",
     'sessions.sidebar.session.menuHint.rename': 'Kenar çubuğunda ve sekmelerde görünen başlığı değiştirir.',
     'sessions.sidebar.session.menuHint.aiRename': 'Small Model konuşmayı okur ve bir başlık önerir.',
@@ -482,6 +495,7 @@ export const sessionMenuHintsI18n = {
     'sessions.sidebar.session.menuHint.openInNewTab': 'Bu sohbeti kendi sekmesinde açar; başka bir sohbet seçtiğinde sekme açık kalır.',
   },
   ar: {
+    'sessions.sidebar.session.menuHint.archiveBusy': 'لا تزال هناك مهام قيد التشغيل. انتظر حتى تنتهي أو أوقفها قبل الأرشفة.',
     'sessions.sidebar.session.menuHint.copySessionLink': "نسخ رابط يفتح هذه الجلسة في OpenChamber. الصقه في رسالة للإشارة إلى الجلسة.",
     'sessions.sidebar.session.menuHint.rename': 'تغيير العنوان الظاهر في الشريط الجانبي وعلامات التبويب.',
     'sessions.sidebar.session.menuHint.aiRename': 'يقرأ النموذج الصغير المحادثة ويقترح عنوانًا.',
@@ -519,6 +533,7 @@ export const sessionMenuHintsI18n = {
     'sessions.sidebar.session.menuHint.openInNewTab': 'فتح هذه المحادثة في علامة تبويب خاصة بها تبقى مفتوحة عند اختيار محادثة أخرى.',
   },
   he: {
+    'sessions.sidebar.session.menuHint.archiveBusy': 'יש עדיין משימות פעילות. יש להמתין לסיומן או לעצור אותן לפני ההעברה לארכיון.',
     'sessions.sidebar.session.menuHint.copySessionLink': "העתקת קישור שפותח את ההפעלה הזו ב-OpenChamber. הדבק אותו בהודעה כדי להפנות להפעלה.",
     'sessions.sidebar.session.menuHint.rename': 'שינוי הכותרת שמוצגת בסרגל הצד ובכרטיסיות.',
     'sessions.sidebar.session.menuHint.aiRename': 'המודל הקטן קורא את השיחה ומציע כותרת.',
@@ -556,6 +571,7 @@ export const sessionMenuHintsI18n = {
     'sessions.sidebar.session.menuHint.openInNewTab': 'פתיחת הצ\'אט הזה בכרטיסייה משלו שנשארת פתוחה כשבוחרים צ\'אט אחר.',
   },
   it: {
+    'sessions.sidebar.session.menuHint.archiveBusy': 'Ci sono attività in corso. Attendi che finiscano o interrompile prima di archiviare.',
     'sessions.sidebar.session.menuHint.copySessionLink': "Copia un link che apre questa sessione in OpenChamber. Incollalo in un messaggio per citare la sessione.",
     'sessions.sidebar.session.menuHint.rename': "Cambia il titolo mostrato nella barra laterale e nelle schede.",
     'sessions.sidebar.session.menuHint.aiRename': "Il tuo Small Model legge la conversazione e suggerisce un titolo.",
@@ -593,6 +609,7 @@ export const sessionMenuHintsI18n = {
     'sessions.sidebar.session.menuHint.openInNewTab': 'Apri questa chat in una scheda tutta sua, che resta aperta quando scegli un\'altra chat.',
   },
   gl: {
+    'sessions.sidebar.session.menuHint.archiveBusy': 'Hai tarefas en curso. Agarda a que rematen ou detenas antes de arquivar.',
     'sessions.sidebar.session.menuHint.copySessionLink': "Copia unha ligazón que abre esta sesión en OpenChamber. Pégaa nunha mensaxe para mencionar a sesión.",
     "sessions.sidebar.session.menuHint.rename": "Cambia o título que se amosa na barra lateral e nas lapelas.",
     "sessions.sidebar.session.menuHint.aiRename": "O teu Small Model le a conversa e propón un título.",
