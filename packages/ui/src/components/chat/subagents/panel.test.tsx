@@ -10,6 +10,7 @@ import { useProjectsStore } from '@/stores/useProjectsStore';
 import { useSessionUIStore } from '@/sync/session-ui-store';
 import { SyncProvider } from '@/sync/sync-context';
 import { getSyncChildStores } from '@/sync/sync-refs';
+import { replaceGlobalSessionStatusById } from '@/sync/global-session-status';
 import { isSubagentsSurfaceShown, useSubagentsSurfaceShown } from './panel';
 
 const directory = '/subagents-rail-test';
@@ -129,12 +130,69 @@ describe('subagents rail visibility', () => {
     expect(readShown()).toBe(false);
     expect(isSubagentsSurfaceShown(childStores)).toBe(false);
 
+    // An active agent must be reachable even when archived and listed in a workflow.
+    await act(async () => {
+      useGlobalSessionsStore.getState().applySnapshot([parent], [{ ...workflowChild, time: { ...workflowChild.time, archived: 2 } }]);
+      replaceGlobalSessionStatusById(new Map([[workflowChild.id, { directory, status: { type: 'busy' } }]]));
+    });
+    try {
+      expect(readShown()).toBe(true);
+      expect(isSubagentsSurfaceShown(childStores)).toBe(true);
+    } finally {
+      await act(async () => replaceGlobalSessionStatusById(new Map()));
+    }
+    expect(readShown()).toBe(false);
+
     // A child from another worktree indexed in the global sessions store still shows the surface.
     await act(async () => {
       useGlobalSessionsStore.getState().applySnapshot([
         parent,
         { ...child, id: 'worktree-child', directory: '/other-worktree' },
       ], []);
+    });
+    expect(readShown()).toBe(true);
+    expect(isSubagentsSurfaceShown(childStores)).toBe(true);
+  });
+
+  test('shows a local pool worker on the rail and keeps other workflow agents out', async () => {
+    await renderProbe();
+    await act(async () => useSessionUIStore.setState({ currentSessionId: parent.id, currentSessionDirectory: directory }));
+    const childStores = getSyncChildStores();
+    const dirStore = childStores.getChild(directory);
+    if (!dirStore) throw new Error('Expected directory store');
+
+    const poolWorker: Session = {
+      ...child,
+      id: 'pool-worker',
+      title: 'Pool worker',
+      metadata: { openchamber: { kind: 'workflow-agent', parentID: parent.id, poolId: 'pool_xxx' } },
+    };
+    const plainWorkflowAgent: Session = {
+      ...child,
+      id: 'plain-wf-agent',
+      title: 'Plain workflow agent',
+      metadata: { openchamber: { kind: 'workflow-agent', parentID: parent.id } },
+    };
+
+    // A local pool worker is a subagent of its owner session.
+    await act(async () => dirStore.setState({ session: [parent, poolWorker] }));
+    expect(readShown()).toBe(true);
+    expect(isSubagentsSurfaceShown(childStores)).toBe(true);
+
+    // A plain workflow agent, with no poolId, stays in the Workflows panel.
+    await act(async () => dirStore.setState({ session: [parent, plainWorkflowAgent] }));
+    expect(readShown()).toBe(false);
+    expect(isSubagentsSurfaceShown(childStores)).toBe(false);
+
+    // Pool worker and plain workflow agent together: the worker shows the surface.
+    await act(async () => dirStore.setState({ session: [parent, poolWorker, plainWorkflowAgent] }));
+    expect(readShown()).toBe(true);
+    expect(isSubagentsSurfaceShown(childStores)).toBe(true);
+
+    // Listed in the global sessions store, with no live record, it still shows.
+    await act(async () => {
+      dirStore.setState({ session: [parent] });
+      useGlobalSessionsStore.getState().applySnapshot([parent, poolWorker], []);
     });
     expect(readShown()).toBe(true);
     expect(isSubagentsSurfaceShown(childStores)).toBe(true);

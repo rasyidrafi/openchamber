@@ -401,8 +401,10 @@ host directory, a space's covers only that space. So it covers a child in any
 directory on the same side of that boundary, including one that moved to
 another worktree (`session_move`); comparing the directories themselves left
 such a child on the clock forever once the page reloaded after it finished.
-The global status store fills the gap for children the snapshot does not cover:
-a child it holds as busy runs, and one it saw settle is idle (or failed).
+Every active descendant behind the sidebar robot gets a row, even if archived
+or missing from the directory. Global activity wins over a stale directory
+idle status. A child the global store saw settle is idle or failed when no
+directory status covers it.
 Permission requests and questions take precedence with a warning icon and text.
 Running rows reuse `SessionActivityDuration` and its shared one-second ticker
 for the current turn's elapsed time, including retries and waiting within that

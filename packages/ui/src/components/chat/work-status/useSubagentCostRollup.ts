@@ -73,12 +73,13 @@ export function mergeListedChildSession(live: Session, listed: Session): Session
   return { ...live, agent, model, title };
 }
 
-export function useSessionsWithListedChildren(sessionId: string | null): Session[] {
+export function useSessionsWithListedChildren(sessionId: string | null, active: ReadonlyMap<string, string>): Session[] {
   const liveSessions = useAllLiveSessions();
   const listedChildren = useGlobalSessionsStore(useShallow((state) => {
     const childIds = sessionId ? state.structure.activeChildrenByParentId.get(sessionId) : undefined;
-    if (!childIds) return NO_SESSIONS;
-    return childIds.flatMap((id) => {
+    if (!childIds && !active.size) return NO_SESSIONS;
+    const ids = active.size ? [...new Set([...(childIds ?? []), ...active.keys()])] : childIds ?? [];
+    return ids.flatMap((id) => {
       const child = state.entityById.get(id);
       return child ? [child] : [];
     });
