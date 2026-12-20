@@ -3,6 +3,7 @@ import { Dialog } from '@base-ui/react/dialog';
 import { cn } from '@/lib/utils';
 import { useI18n } from '@/lib/i18n';
 import { registerCloseTabTarget } from '@/lib/closeTabTarget';
+import { useUIStore } from '@/stores/useUIStore';
 import { SettingsView } from './SettingsView';
 import { useSettingsOverlayContainer } from './settingsOverlayContainer';
 
@@ -31,19 +32,24 @@ export const SettingsWindow: React.FC<SettingsWindowProps> = ({ open, onOpenChan
     );
   }, []);
 
+  const canClose = React.useCallback(() => !useUIStore.getState().libraryDraftDirty && !hasOpenFloatingMenu(), [hasOpenFloatingMenu]);
+  const close = React.useCallback(() => {
+    if (canClose()) onOpenChange(false);
+  }, [canClose, onOpenChange]);
+
   React.useEffect(() => {
     if (!open) return;
-    return registerCloseTabTarget(() => {
-      if (hasOpenFloatingMenu()) return;
-      onOpenChange(false);
-    }, popupRef, 1);
-  }, [hasOpenFloatingMenu, onOpenChange, open]);
+    return registerCloseTabTarget(close, popupRef, 1);
+  }, [close, open]);
 
   return (
     <Dialog.Root
       open={open}
-      onOpenChange={(next) => {
-        if (!next && hasOpenFloatingMenu()) return;
+      onOpenChange={(next, details) => {
+        if (!next && !canClose()) {
+          details.cancel();
+          return;
+        }
         onOpenChange(next);
       }}
       onOpenChangeComplete={(next) => {
@@ -77,7 +83,7 @@ export const SettingsWindow: React.FC<SettingsWindowProps> = ({ open, onOpenChan
             <Dialog.Description id={descriptionId} className="sr-only">
               {t('settings.window.description')}
             </Dialog.Description>
-            <SettingsView onClose={() => onOpenChange(false)} isWindowed />
+            <SettingsView onClose={close} isWindowed />
           </Dialog.Popup>
         </div>
       </Dialog.Portal>

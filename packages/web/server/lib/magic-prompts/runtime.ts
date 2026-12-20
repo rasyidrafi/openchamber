@@ -266,10 +266,10 @@ export const createMagicPromptRuntime = (dependencies: MagicPromptRuntimeDepende
     return result;
   };
 
-  const setOverride = async (id: string | null, text: string) => {
+  const setOverride = async (id: string | null, text: string, expected?: string | null) => {
     const normalizedId = normalizePromptID(id);
     validatePromptText(normalizedId, text);
-    return persist((overrides) => withEntry(overrides ?? {}, normalizedId, text));
+    return persist((overrides) => setCheckedEntry(overrides ?? {}, normalizedId, text, expected));
   };
 
   const resetOverride = async (id: string | null) => {
@@ -296,6 +296,14 @@ export const createMagicPromptRuntime = (dependencies: MagicPromptRuntimeDepende
     resetAllOverrides,
   };
 };
+
+function setCheckedEntry(overrides: MagicPromptOverrides, id: string, text: string, expected: string | null | undefined) {
+  const current = hasOwn(overrides, id) ? overrides[id] : null;
+  if (expected !== undefined && current !== expected) {
+    throw new MagicPromptStorageError('Magic prompt changed since it was read', 'prompt_changed');
+  }
+  return withEntry(overrides, id, text);
+}
 
 export const createProjectMagicPromptRuntime = ({ projectConfigRuntime }: ProjectMagicPromptDependencies) => {
   const PROJECT_KEY = 'magicPrompts';
@@ -335,10 +343,10 @@ export const createProjectMagicPromptRuntime = ({ projectConfigRuntime }: Projec
     }
   };
 
-  const setOverride = async (project: MagicPromptProject, id: string | null, text: string) => {
+  const setOverride = async (project: MagicPromptProject, id: string | null, text: string, expected?: string | null) => {
     const normalizedId = normalizePromptID(id);
     validatePromptText(normalizedId, text);
-    await update(project, (overrides) => withEntry(overrides, normalizedId, text));
+    await update(project, (overrides) => setCheckedEntry(overrides, normalizedId, text, expected));
   };
 
   const resetOverride = async (project: MagicPromptProject, id: string | null) => {

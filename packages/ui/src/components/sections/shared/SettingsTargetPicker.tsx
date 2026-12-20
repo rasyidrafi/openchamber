@@ -100,7 +100,7 @@ export function SettingsNavGroup({ group, first, mobile, children }: {
   group: SettingsPageMeta['group']; first: boolean; mobile: boolean; children: React.ReactNode;
 }) {
   const { t } = useI18n();
-  const area = isVSCodeRuntime() ? null : settingsTargetArea(group);
+  const area = isVSCodeRuntime() || group === 'content' ? null : settingsTargetArea(group);
   const hasMachines = useHasPairedMachines();
   return (
     <div className="space-y-0.5">

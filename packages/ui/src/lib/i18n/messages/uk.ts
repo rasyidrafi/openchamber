@@ -1,4 +1,7 @@
 import type { I18nKey } from './en';
+import { libraryScopeI18n } from './libraryScope.i18n';
+import { libraryBulkTextI18n } from './libraryBulkText.i18n';
+import { libraryBulkCatalogI18n } from './libraryBulkCatalog.i18n';
 import { settingsDict } from './uk.settings';
 import { linearIssuePickerI18n } from './linear-issue-picker.i18n';
 import { machineWorkI18n } from './machine-work.i18n';
@@ -180,6 +183,9 @@ export const dict: Record<I18nKey, string> = {
   'chat.liveActivity.usedSubagents': 'Залучено сабагентів: {count}',
   'sessions.sidebar.projectAction.active': 'Виконується дія проєкту',
   ...settingsDict,
+  ...libraryScopeI18n.uk,
+  ...libraryBulkTextI18n.uk,
+  ...libraryBulkCatalogI18n.uk,
   ...selectionApprovalI18n.uk,
   ...pendingSteerI18n.uk,
   'gitView.context.configure': 'Налаштувати репозиторій',

@@ -205,6 +205,8 @@ would lose an intervening append. A malformed registry fails without repair.
 
 ## Invariants
 
+- A conditional Library write for a project requires the receiving server's registered checkout. The explicit route directory and any supplied project ID must identify the same unique registration. A missing ID can be recovered from a unique checkout; a missing directory, conflicting selectors, or duplicate registrations cannot be resolved by falling back to the active project or a global scope.
+
 `importScheduledTask` updates an authored definition by ID under the
 checkout file lock and uses the project-config atomic writer. It checks the
 current revision and keeps local run state, cleanup choices and session

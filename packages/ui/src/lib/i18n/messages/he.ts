@@ -1,4 +1,7 @@
 import { settingsDict } from './he.settings';
+import { libraryScopeI18n } from './libraryScope.i18n';
+import { libraryBulkTextI18n } from './libraryBulkText.i18n';
+import { libraryBulkCatalogI18n } from './libraryBulkCatalog.i18n';
 import { linearIssuePickerI18n } from './linear-issue-picker.i18n';
 import { machineWorkI18n } from './machine-work.i18n';
 import { referencePickerI18n } from './reference-picker.i18n';
@@ -4122,6 +4125,9 @@ export const dict = {
   'sessions.scheduledTasks.dialog.toast.alreadyQueued': 'המשימה הזו כבר ממתינה בתור ההמתנה ותרוץ כשיתפנה מקום',
   'chat.modelControls.agentFavoriteAdd': 'הוסף למועדפים. כשיש מועדפים, Tab עובר רק ביניהם',
   ...settingsDict,
+  ...libraryScopeI18n.he,
+  ...libraryBulkTextI18n.he,
+  ...libraryBulkCatalogI18n.he,
   ...selectionApprovalI18n.he,
   ...pendingSteerI18n.he,
   ...linearIssuePickerI18n.he,

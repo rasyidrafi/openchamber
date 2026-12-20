@@ -1,4 +1,7 @@
 import type { LocaleDictionary } from './en';
+import { libraryScopeI18n } from './libraryScope.i18n';
+import { libraryBulkTextI18n } from './libraryBulkText.i18n';
+import { libraryBulkCatalogI18n } from './libraryBulkCatalog.i18n';
 import { settingsDict } from './nl.settings';
 import { linearIssuePickerI18n } from './linear-issue-picker.i18n';
 import { machineWorkI18n } from './machine-work.i18n';
@@ -241,6 +244,9 @@ export const dict: LocaleDictionary = {
   'gitView.publish.cancelled': 'Push geannuleerd. Er is niets verzonden.',
   'gitView.publish.succeeded': 'Gepusht',
   ...settingsDict,
+  ...libraryScopeI18n.nl,
+  ...libraryBulkTextI18n.nl,
+  ...libraryBulkCatalogI18n.nl,
   ...selectionApprovalI18n.nl,
   ...pendingSteerI18n.nl,
   ...linearIssuePickerI18n.nl,

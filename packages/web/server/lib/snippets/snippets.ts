@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { createHash } from 'node:crypto';
 import yaml from 'yaml';
 import { OPENCODE_CONFIG_DIR } from '../opencode/config-files.js';
 import { writeFileAtomic } from '../opencode/atomic-write.js';
@@ -47,6 +48,7 @@ const GLOBAL_SNIPPET_DIR = path.join(OPENCODE_CONFIG_DIR, 'snippet');
 const GLOBAL_SNIPPET_DIR_ALT = path.join(OPENCODE_CONFIG_DIR, 'snippets');
 const SNIPPET_EXTENSION = '.md';
 const SNIPPET_NAME_PATTERN = /^[a-z0-9][a-z0-9_-]{0,79}$/i;
+const SNIPPET_FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/;
 const HASHTAG_PATTERN = /#([a-z0-9_-]+)/gi;
 const MAX_EXPANSION_COUNT = 15;
 const snippetChanges = new Map<string, Set<(user: boolean) => void>>();
@@ -81,7 +83,7 @@ function assertValidSnippetName(name: string) {
 
 function parseMarkdownFile(filePath: string) {
   const content = fs.readFileSync(filePath, 'utf8');
-  const match = content.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
+  const match = content.match(SNIPPET_FRONTMATTER);
   if (!match || match[1] === undefined || match[2] === undefined) {
     return { frontmatter: {}, body: content.trim() };
   }
@@ -276,6 +278,48 @@ function expandText(text: string, registry: Map<string, Snippet>, expansionCount
 
 export function listSnippets(workingDirectory?: string | null) {
   return listUniqueSnippets(loadSnippetRegistry(workingDirectory));
+}
+
+export function editCanonicalSnippetBody(
+  name: string,
+  destination: { scope: 'global' } | { scope: 'project'; directory: string },
+  update?: { expectedRevision: string; content: string },
+) {
+  if (!SNIPPET_NAME_PATTERN.test(name)) return { status: 'invalid' } as const;
+  const dirs = destination.scope === 'global' ? getGlobalSnippetDirs() : getProjectSnippetDirs(destination.directory);
+  for (const dir of [...dirs].reverse()) {
+    const directory = fs.lstatSync(dir, { throwIfNoEntry: false });
+    if (!directory) continue;
+    if (!directory.isDirectory() || (destination.scope === 'project' && !fs.lstatSync(path.dirname(dir)).isDirectory())) {
+      return { status: 'invalid' } as const;
+    }
+    const matches = fs.readdirSync(dir).filter((file) => file.endsWith(SNIPPET_EXTENSION)
+      && path.basename(file, SNIPPET_EXTENSION).toLowerCase() === name.toLowerCase());
+    if (!matches.length) continue;
+    const [match] = matches;
+    if (!match || matches.length !== 1) return { status: 'invalid' } as const;
+    const filePath = path.join(dir, match);
+    const file = fs.lstatSync(filePath);
+    if (!file.isFile()) return { status: 'invalid' } as const;
+    const raw = fs.readFileSync(filePath);
+    const text = raw.toString('utf8');
+    if (!Buffer.from(text).equals(raw)) return { status: 'invalid' } as const;
+    const body = SNIPPET_FRONTMATTER.exec(text)?.[2] ?? text;
+    const prefix = text.slice(0, text.length - body.length);
+    const revision = (value: string) => createHash('sha256').update(filePath).update('\0').update(value).digest('hex');
+    const current = revision(text);
+    if (!update) return { status: 'ok', content: body.trim(), revision: current } as const;
+    if (current !== update.expectedRevision) return { status: 'changed' } as const;
+    if (prefix === '' && SNIPPET_FRONTMATTER.test(update.content)) return { status: 'invalid' } as const;
+    const separator = prefix && !prefix.endsWith('\n') && update.content ? '\n' : '';
+    const next = prefix + separator + update.content;
+    if (next !== text) {
+      writeFileAtomic(filePath, next, { requireAtomic: true });
+      if (destination.scope === 'global') notifySnippetChange(OPENCODE_CONFIG_DIR, true);
+    }
+    return { status: 'ok', content: update.content.trim(), revision: revision(next) } as const;
+  }
+  return { status: update ? 'changed' : 'missing' } as const;
 }
 
 export function createGlobalSnippetFiles(configDir: string) {

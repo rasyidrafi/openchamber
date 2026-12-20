@@ -7,16 +7,14 @@ import {
 } from '@/lib/shortcuts';
 import { useUIStore } from '@/stores/useUIStore';
 import { accountsAvailableIn, useOpenChamberAccountStore } from '@/stores/useOpenChamberAccountStore';
-import { useConfigStore } from '@/stores/useConfigStore';
-import { useSettingsDirectory } from '@/hooks/useSettingsDirectory';
-import { settingsTargetArea, useSettingsTarget } from '@/lib/settings/machine-target';
+import { useSettingsPageTarget } from '@/hooks/useSettingsPageTarget';
 import { SettingsMachineTarget } from '@/components/sections/shared/SettingsMachineTarget';
+import { LibrarySettingsScope } from '@/components/sections/shared/LibrarySettingsScope';
+import { isLibraryPage } from '@/lib/settings/library-target';
 import { SettingsMachineMark, SettingsNavGroup, SettingsTargetSelectionProvider } from '@/components/sections/shared/SettingsTargetPicker';
 import { useConfirmSnippetReplacement } from '@/components/sections/snippets/useConfirmSnippetReplacement';
-import { useProjectsStore } from '@/stores/useProjectsStore';
 import { useAgentsStore } from '@/stores/useAgentsStore';
 import { useCommandsStore } from '@/stores/useCommandsStore';
-import { useMcpConfigStore } from '@/stores/useMcpConfigStore';
 import { openMcpSearchResult } from './settingsMcpSearchResult';
 import { getSettingsSnippetsStore } from '@/stores/useSnippetsStore';
 import { projectSettingsTabForSearchTarget, useProjectSettingsTabStore } from '@/components/sections/projects/projectSettingsTabs';
@@ -218,38 +216,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
     refreshNewSettings();
   }, [isMobile, mobileStage, newSettingPages, settingsSlug, visiblePages, searchAvailabilityCtx]);
 
-  const activeProjectId = useProjectsStore((state) => state.activeProjectId);
-  const legacyDirectory = useSettingsDirectory();
-  const scope = settingsSlug === 'behavior' ? 'machine' : 'checkout';
-  const area = settingsTargetArea(getSettingsPageMeta(settingsSlug)?.group);
-  const target = useSettingsTarget(area ?? 'opencode', scope);
-  const targeted = area !== null && !runtimeCtx.isVSCode;
-  const settingsDirectory = targeted ? target.routeDirectory : legacyDirectory;
-  const catalogReloadRevision = useConfigStore((state) => state.catalogReloadRevision);
-
-  React.useEffect(() => {
-    if ((targeted && !target.available) || (!isSettingsDialogOpen && !runtimeCtx.isVSCode && !isWindowed)) {
-      return;
-    }
-
-    if (settingsSlug === 'agents') {
-      void useAgentsStore.getState().loadAgents(settingsDirectory);
-      return;
-    }
-    if (settingsSlug === 'commands') {
-      void useCommandsStore.getState().loadCommands(settingsDirectory);
-      return;
-    }
-    if (settingsSlug === 'mcp') {
-      void useMcpConfigStore.getState().loadMcpConfigs({ directory: settingsDirectory });
-      return;
-    }
-    if (settingsSlug === 'skills.installed' || settingsSlug === 'skills.catalog') {
-      void useSkillsStore.getState().loadSkills(settingsDirectory);
-    }
-  }, [activeProjectId, catalogReloadRevision, isSettingsDialogOpen, isWindowed, runtimeCtx.isVSCode, settingsDirectory, settingsSlug, targeted, target.available]);
+  const { area, scope, target, targeted, libraryRuntime, libraryDirty, libraryBulk, bulkProject, setBulkProject, setLibraryBulk, setLibraryDirty } =
+    useSettingsPageTarget({ settingsSlug, isVSCode: runtimeCtx.isVSCode, isSettingsDialogOpen, isWindowed });
 
   const openPage = React.useCallback((slug: SettingsPageSlug) => {
+    if (libraryDirty) return;
     setSettingsPage(slug);
     autoNavSlugRef.current = slug;
     if (!isMobile) {
@@ -261,7 +232,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
       return;
     }
     setMobileStage(def.kind === 'split' ? 'page-sidebar' : 'page-content');
-  }, [isMobile, setSettingsPage]);
+  }, [isMobile, libraryDirty, setSettingsPage]);
 
   const activePageMeta = React.useMemo(() => {
     return getSettingsPageMeta(settingsSlug);
@@ -624,7 +595,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
 
   const showBackButton = isMobile && mobileStage !== 'nav';
   const voiceDetail = useVoiceDetail(isMobile && mobileStage === 'page-content' && settingsSlug === 'voice');
-  const backButtonTargetsPageSidebar = isMobile && mobileStage === 'page-content' && activePageMeta?.kind === 'split';
+  const backButtonTargetsPageSidebar = !libraryBulk && isMobile && mobileStage === 'page-content' && activePageMeta?.kind === 'split';
   const mobileBackButtonLabel = backButtonTargetsPageSidebar || voiceDetail
     ? t('settings.view.actions.back')
     : showBackButton
@@ -684,6 +655,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
   }, [isMobile, mobileStage, settingsSlug]);
 
   const handleBack = React.useCallback(() => {
+    if (libraryDirty) return;
     if (voiceDetail) return useVoiceTab.getState().setTab('voice');
     if (backButtonTargetsPageSidebar) {
       const currentDetail = getSettingsDetailHistoryEntry(window.history.state);
@@ -696,7 +668,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
     }
 
     setMobileStage('nav');
-  }, [backButtonTargetsPageSidebar, runtimeCtx.isVSCode, settingsSlug, voiceDetail]);
+  }, [backButtonTargetsPageSidebar, libraryDirty, runtimeCtx.isVSCode, settingsSlug, voiceDetail]);
 
   React.useEffect(() => {
     if (!registerBackHandler) {
@@ -846,6 +818,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
                           <button
                             type="button"
                             onClick={() => openPage(page.slug)}
+                            disabled={libraryDirty}
                             aria-current={selected ? 'page' : undefined}
                             className={cn(
                               'flex h-11 w-full items-center gap-2.5 rounded-md px-3 overflow-hidden sm:h-8 sm:gap-2 sm:px-2',
@@ -882,6 +855,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
 
   const withMachineTarget = (content: React.ReactNode) => targeted && area
     ? <SettingsMachineTarget area={area} scope={scope}>{content}</SettingsMachineTarget> : content;
+
+  const renderTargetedContent = (content: React.ReactNode) => targeted && isLibraryPage(settingsSlug)
+    ? <LibrarySettingsScope key={libraryRuntime} page={settingsSlug} bulk={libraryBulk} bulkProject={bulkProject} setBulkProject={setBulkProject} dirty={libraryDirty} setBulk={setLibraryBulk} setDirty={setLibraryDirty}>
+        {!libraryBulk && withMachineTarget(content)}
+      </LibrarySettingsScope>
+    : withMachineTarget(content);
 
   const renderMobileStage = () => {
     if (mobileStage === 'nav') {
@@ -967,6 +946,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
             <button
               type="button"
               onClick={handleBack}
+              disabled={libraryDirty}
               aria-label={mobileBackButtonLabel}
               className={MOBILE_HEADER_BUTTON_CLASS}
             >
@@ -979,7 +959,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
               {voiceDetail ? t(voiceDetail) : mobileStage !== 'nav' && activePageMeta
                 ? getPageTitle(activePageMeta.slug) : t('settings.view.home.title')}
             </span>
-            {mobileStage !== 'nav' && targeted && target.machine && <SettingsMachineMark machine={target.machine} />}
+            {mobileStage !== 'nav' && targeted && area !== 'library' && target.machine && <SettingsMachineMark machine={target.machine} />}
             {(mobileStage === 'nav' && hasNewSettings) && (
               <SettingsBadge>{t('settings.view.badge.new')}</SettingsBadge>
             )}
@@ -989,6 +969,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
             <button
               type="button"
               onClick={onClose}
+              disabled={libraryDirty}
               aria-label={t('settings.view.actions.closeSettings')}
               title={closeSettingsTitle}
               className={MOBILE_HEADER_BUTTON_CLASS}
@@ -1004,6 +985,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
               <button
                 type="button"
                 onClick={handleBack}
+                disabled={libraryDirty}
                 aria-label={t('settings.view.actions.back')}
                 className="inline-flex h-9 w-9 items-center justify-center rounded-lg p-2 text-muted-foreground hover:text-foreground hover:bg-interactive-hover/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
@@ -1017,6 +999,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
           <button
             type="button"
             onClick={onClose}
+            disabled={libraryDirty}
             aria-label={t('settings.view.actions.closeSettings')}
             title={closeSettingsTitle}
             className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-interactive-hover/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -1030,7 +1013,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
 
       <div className="flex flex-1 min-h-0 overflow-hidden">
         {isMobile ? (
-          mobileStage === 'nav' ? renderMobileStage() : withMachineTarget(renderMobileStage())
+          mobileStage === 'nav' ? renderMobileStage() : renderTargetedContent(renderMobileStage())
         ) : (
           <>
             <div
@@ -1052,7 +1035,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
             </div>
 
             <div className="flex-1 overflow-hidden bg-background">
-              {withMachineTarget(renderDesktopContent())}
+              {renderTargetedContent(renderDesktopContent())}
             </div>
           </>
         )}

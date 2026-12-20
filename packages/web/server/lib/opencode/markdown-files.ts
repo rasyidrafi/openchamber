@@ -119,6 +119,7 @@ function writePromptFile(filePath: string, content?: string | null) {
 }
 
 export {
+  parseMdContent,
   parseMdFile,
   parseMdFileAsync,
   writeMdFile,

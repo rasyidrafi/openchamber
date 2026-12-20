@@ -20,7 +20,7 @@ import { cn } from '@/lib/utils';
 import { useI18n } from '@/lib/i18n';
 import { useProjectsInSidebarOrder } from '@/components/session/sidebar/list/useProjectsInSidebarOrder';
 
-export const SettingsProjectSelector: React.FC<{ className?: string }> = ({ className }) => {
+export const SettingsProjectSelector: React.FC<{ className?: string; globalLabel?: string }> = ({ className, globalLabel }) => {
   const { t } = useI18n();
   const { currentTheme } = useThemeSystem();
   const isMobile = useUIStore((state) => state.isMobile);
@@ -35,7 +35,7 @@ export const SettingsProjectSelector: React.FC<{ className?: string }> = ({ clas
   const checkout = (path: string) => ({
     id: path, path, label: node?.projects.find((project) => project.directory === path)?.name || locationOf(path).path,
   });
-  const global = { id: 'machine-only', path: '', label: t('settings.common.scope.global') };
+  const global = { id: 'machine-only', path: '', label: globalLabel ?? t('settings.common.scope.global') };
   const projects = [global, ...(target.machine
     ? [...new Set(target.directories)].map(checkout)
     : sortedProjects.filter((project) => locationOf(project.path).kind === 'local'))];

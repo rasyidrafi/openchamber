@@ -2,11 +2,14 @@ import { afterEach, beforeEach, expect, mock, test } from 'bun:test';
 import { Window } from 'happy-dom';
 import React, { act } from 'react';
 import type { Root } from 'react-dom/client';
+import { useUIStore } from '@/stores/useUIStore';
 
 // The settings contents are unrelated to which surface Cmd/Ctrl+W closes, and
 // the target registry has its own tests; this file checks the wiring between
 // the window and that registry.
-mock.module('./SettingsView', () => ({ SettingsView: () => null }));
+mock.module('./SettingsView', () => ({ SettingsView: () => (
+  <><button onClick={() => useUIStore.getState().setLibraryDraftDirty(true)}>Mark dirty</button><button onClick={() => useUIStore.getState().setLibraryDraftDirty(false)}>Discard</button></>
+) }));
 
 const registrations: Array<{
   close: () => void;
@@ -66,6 +69,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   await act(async () => root.unmount());
+  useUIStore.getState().setLibraryDraftDirty(false);
   host.remove();
   await windowInstance.happyDOM.close();
   for (const [name, descriptor] of descriptors) {
@@ -98,6 +102,29 @@ test('closing the settings window releases its target', async () => {
   });
 
   expect(registrations.map((registration) => registration.released)).toEqual([true]);
+});
+
+test('an unfinished Library edit blocks Escape, backdrop and close shortcuts', async () => {
+  const changes: boolean[] = [];
+  await act(async () => {
+    root.render(<I18nProvider><SettingsWindow open onOpenChange={(next) => changes.push(next)} /></I18nProvider>);
+  });
+  const dialog = windowInstance.document.querySelector('[role="dialog"]');
+  const backdrop = windowInstance.document.querySelector('div.oc-glass-backdrop');
+  if (!(backdrop instanceof windowInstance.HTMLElement)) throw new Error('Settings backdrop missing');
+  const key = () => dialog?.dispatchEvent(new windowInstance.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  const outside = () => {
+    backdrop?.dispatchEvent(new windowInstance.PointerEvent('pointerdown', { pointerType: 'mouse', bubbles: true }));
+    backdrop?.dispatchEvent(new windowInstance.MouseEvent('mousedown', { bubbles: true }));
+    backdrop?.click();
+  };
+  const [markDirty, discard] = dialog?.querySelectorAll('button') ?? [];
+  await act(async () => markDirty.click());
+  await act(async () => { key(); outside(); registrations[0].close(); });
+  expect(changes).toEqual([]);
+  await act(async () => discard.click());
+  await act(async () => { key(); outside(); });
+  expect(changes).toEqual([false, false]);
 });
 
 test('settings that never opened register nothing', async () => {

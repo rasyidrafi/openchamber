@@ -27,6 +27,7 @@ import {
   isPlainObject,
 } from './config-files.js';
 import { parseMdFile, parseMdFileAsync, writeMdFile } from './markdown-files.js';
+import { writeSkillInstructions } from './skill-instructions.js';
 import { removeSkillDirectories } from '../skills-catalog/installed-skill-files.js';
 import { selectedSkillDirectory } from './skill-deletion.js';
 import { isString } from '../shared/guards.js';
@@ -698,6 +699,15 @@ function isManagedSkillPath(skillMdPath: string | null, workingDirectory: Direct
   return getManagedSkillRoots(workingDirectory).some((root) => isPathInside(skillDir, root));
 }
 
+function updateExactSkillInstructions(skillName: string, targetPath: string, directory: Directory, expected: string, instructions: string) {
+  return serializeSkillWrite(async () => {
+    const userRoots = getManagedSkillRoots(null);
+    const roots = directory ? getManagedSkillRoots(directory).filter((root) => !userRoots.includes(root)) : userRoots;
+    if (!roots.some((root) => isPathInside(path.dirname(targetPath), root))) return false;
+    return writeSkillInstructions(skillName, targetPath, expected, instructions);
+  });
+}
+
 function renameSkill(oldName: string, newName: string, workingDirectory: Directory) {
   return serializeSkillWrite(() => renameSkillNow(oldName, newName, workingDirectory));
 }
@@ -780,6 +790,7 @@ export {
   mergeDiscoveredSkills,
   createSkill,
   updateSkill,
+  updateExactSkillInstructions,
   deleteSkill,
   renameSkill,
   isManagedSkillPath,

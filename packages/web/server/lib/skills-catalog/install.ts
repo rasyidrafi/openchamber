@@ -30,7 +30,7 @@ export interface SkillsInstallOptions extends Pick<CatalogGitOptions, 'identity'
   selections?: { skillDir?: JsonValue }[] | null | undefined;
   conflictPolicy?: JsonValue | undefined;
   conflictDecisions?: JsonObject | null | undefined;
-  commit?: string;
+  commit?: string | undefined;
   recordInstall?: (skill: InstalledSkill) => void;
   canPublish?: (target: string) => boolean;
 }

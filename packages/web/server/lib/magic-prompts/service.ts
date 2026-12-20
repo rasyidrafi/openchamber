@@ -12,6 +12,7 @@ export type MagicPromptRequest = {
   sessionDirectory: MagicPromptQueryValue[];
   text: string | null;
   bodyNamesSelector: boolean;
+  condition?: { expectedText: string | null; projectPath?: string };
 };
 
 type ScopedView = {
@@ -160,8 +161,14 @@ export const createMagicPromptService = ({ path, runtime, projectRuntime, listPr
       const selector = selectorOf(request, true, path);
       if (selector.scope === 'project') {
         const project = await resolveProject(selector.projectId);
+        if (request.condition && request.condition.projectPath !== project.path) {
+          throw new SelectorError(409, 'Project checkout changed since it was read', 'project_changed');
+        }
         await change.project(project);
         return { status: 200, body: await scopedViewOf(project) };
+      }
+      if (request.condition && (selector.projectId || request.condition.projectPath !== undefined)) {
+        throw new SelectorError(400, 'A global edit cannot name a project', 'invalid_selector');
       }
       const project = selector.projectId ? await resolveProject(selector.projectId) : null;
       const state = await change.global();
@@ -183,8 +190,8 @@ export const createMagicPromptService = ({ path, runtime, projectRuntime, listPr
     if (request.method === 'PUT') {
       if (text === null) return { status: 400, body: { error: 'text is required', code: 'invalid_prompt' } };
       return mutate(request, 'Failed to save magic prompt', {
-        global: () => runtime.setOverride(id, text),
-        project: (project) => projectRuntime.setOverride(project, id, text),
+        global: () => runtime.setOverride(id, text, request.condition?.expectedText),
+        project: (project) => projectRuntime.setOverride(project, id, text, request.condition?.expectedText),
       });
     }
     if (id !== null) {

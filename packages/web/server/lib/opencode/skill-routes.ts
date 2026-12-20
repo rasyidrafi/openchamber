@@ -1,4 +1,5 @@
-import { listGitIdentitiesForResponse, registerCatalogIdentityRoute } from './catalog-git-identities.js';
+import { z } from 'zod';
+import { createCatalogIdentityResolver, listGitIdentitiesForResponse, registerCatalogIdentityRoute, type CatalogIdentityDependencies } from './catalog-git-identities.js';
 import { createSkillClientFactory, withSkillBody } from './skill-body.js';
 import { createSkillListReader } from './skill-list-read.js';
 import { waitForLocationPlugins } from './location-plugins.js';
@@ -8,24 +9,22 @@ import { skillSwitchRequestSchema } from './config-v2.js';
 import { setSkillEnabled } from './skill-switch.js';
 import { buildSkillListResponse } from './external-skill-switches.js';
 import { asNonEmptyString, isRecord, isString } from '../shared/guards.js';
+import { isPortableRepoSource } from '../account-sync/adapters/library-source.js';
 import { appendInstalledSources, readInstalledSources, removeInstalledSources } from '../skills-catalog/installed-sources.js';
-import { getSkillDirAt, serializeSkillWrite } from './skills.js';
+import { getSkillDirAt, serializeSkillWrite, updateExactSkillInstructions } from './skills.js';
 import { catalogInstallation, checkedInstallationId, validSkillFolder } from './catalog-installation.js';
 import { retainedSkillSources } from './skill-deletion.js';
 import { listMcpConfigs } from './mcp.js';
-import type { Application, Request } from '../shared/http-contracts.js';
-import type { JsonObject, JsonValue } from '../shared/json-values.js';
+import type { Application, Request, RequestHandler } from '../shared/http-contracts.js';
+import type { JsonValue } from '../shared/json-values.js';
 import type { createProjectDirectoryRuntime } from '../projects/project-directory-runtime.js';
-import type { createHttpsCredentialReference } from '../git/credential-resolver.js';
-import type { ProviderAccount } from '../git/network-plan-contracts.js';
-import type { StoredGitIdentityProfile } from '../git/identity-storage.js';
 import type { getCacheKey, scanWithCache } from '../skills-catalog/cache.js';
 import type { CuratedSkillsSource, getCuratedSkillsSources } from '../skills-catalog/curated-sources.js';
-import type { CatalogGitIdentity, CatalogGitOptions } from '../skills-catalog/git.js';
+import type { CatalogGitOptions } from '../skills-catalog/git.js';
 import type { fetchGitHubRepoMetas } from '../skills-catalog/github-meta.js';
 import type { installSkillsFromRepository } from '../skills-catalog/install.js';
+import { namesCheckout, type ResolveRegisteredCheckout } from '../projects/registered-checkout.js';
 import type { scanSkillsRepository } from '../skills-catalog/scan.js';
-import type { parseSkillRepoSource } from '../skills-catalog/source.js';
 import type { SKILL_SCOPE } from './config-files.js';
 import type { createOpenCodeLifecycleRuntime } from './lifecycle.js';
 import type { readSkillSupportingFile, writeSkillSupportingFile, deleteSkillSupportingFile } from './skill-files.js';
@@ -35,12 +34,6 @@ type Directory = string | null;
 type SkillSource = ListedSkill['source'];
 interface SkillParams { name: string }
 interface SkillFileParams extends SkillParams { filePath: string | string[] }
-interface TransportAccount {
-  credentialId: string;
-  status: string;
-  credentialRevision: number;
-  providerUserId: string;
-}
 interface CustomSource {
   id: string;
   label: string;
@@ -50,20 +43,19 @@ interface CustomSource {
   gitIdentityId: string | undefined;
 }
 type CatalogSource = (CuratedSkillsSource & { gitIdentityId?: undefined }) | (CustomSource & { excludedSkills?: undefined });
-type CatalogIdentity = { ok: true; identity: CatalogGitIdentity | null } | {
-  ok: false; error: { kind: 'authRequired'; message: string };
-};
-interface CatalogBody {
-  source?: JsonValue;
-  subpath?: JsonValue;
-  sourceId?: JsonValue;
-  gitIdentityId?: JsonValue;
-  scope?: JsonValue;
-  targetSource?: JsonValue;
-  selections?: JsonValue;
-  conflictPolicy?: JsonValue;
-  conflictDecisions?: JsonValue;
-}
+const catalogBody = z.object({
+  commit: z.json().optional(),
+  source: z.json().optional(),
+  subpath: z.json().optional(),
+  sourceId: z.json().optional(),
+  gitIdentityId: z.json().optional(),
+  scope: z.json().optional(),
+  targetSource: z.json().optional(),
+  selections: z.array(z.object({ skillDir: z.string() })).optional(),
+  conflictPolicy: z.json().optional(),
+  conflictDecisions: z.record(z.string(), z.json()).nullish(),
+});
+const catalogCommit = z.string().regex(/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/);
 interface MutationFields { content?: JsonValue; scope?: JsonValue; source?: JsonValue; renameTo?: JsonValue; targetPath?: JsonValue }
 interface WireSkill {
   id?: unknown;
@@ -78,6 +70,7 @@ interface SkillSettings { skillCatalogs?: unknown }
 interface CustomCatalogSetting { id: string; label: string; source: string; subpath?: string; gitIdentityId?: string }
 interface ErrorFields { code?: unknown; message?: unknown }
 interface CachedScan {
+  commit?: unknown;
   ok?: unknown;
   error?: unknown;
   items?: unknown;
@@ -86,7 +79,9 @@ interface CachedSkill { skillName?: unknown; skillDir?: unknown }
 type SkillRouteOptions =
   & Pick<ReturnType<typeof createProjectDirectoryRuntime>, 'resolveProjectDirectory' | 'resolveOptionalProjectDirectory'>
   & Pick<CatalogGitOptions, 'credentialResolver'>
+  & CatalogIdentityDependencies
   & {
+    resolveRegisteredCheckout: ResolveRegisteredCheckout;
     fs: typeof import('node:fs');
     path: typeof import('node:path');
     os: Pick<typeof import('node:os'), 'homedir'>;
@@ -115,32 +110,17 @@ type SkillRouteOptions =
     getCuratedSkillsSources: typeof getCuratedSkillsSources;
     getCacheKey: typeof getCacheKey;
     scanWithCache: typeof scanWithCache;
-    parseSkillRepoSource: typeof parseSkillRepoSource;
     scanSkillsRepository: typeof scanSkillsRepository;
     installSkillsFromRepository: typeof installSkillsFromRepository;
     fetchGitHubRepoMetas: typeof fetchGitHubRepoMetas;
-    getProfiles: () => StoredGitIdentityProfile[];
-    getProfile: (id: JsonValue) => StoredGitIdentityProfile | null;
-    createHttpsCredentialReference?: typeof createHttpsCredentialReference;
-    resolveSourceControlAccount?: (account: ProviderAccount) => Promise<TransportAccount | null>;
   };
 
-const hasCatalogFields = (value: unknown): value is CatalogBody => value != null;
-const isProviderAccount = (value: unknown): value is ProviderAccount => isRecord(value)
-  && isString(value.provider) && isString(value.instance) && isString(value.accountId);
 const hasMutationFields = (value: unknown): value is MutationFields => value != null;
 const hasErrorFields = (value: unknown): value is ErrorFields => value != null;
 const hasScanFields = (value: unknown): value is CachedScan => value != null;
 const hasCachedSkillFields = (value: unknown): value is CachedSkill => value != null;
 const hasKind = (value: unknown): value is { kind?: unknown } => value != null;
 const isList = (value: unknown): value is readonly unknown[] => Array.isArray(value);
-const readInstallSelections = (value: CatalogBody['selections']) => {
-  if (!isList(value)) return undefined;
-  return value.map((item) => {
-    const selection: { skillDir?: JsonValue } = Object(item);
-    return selection;
-  });
-};
 const isAccessError = (value: unknown): value is ErrorFields & { code: 'EACCES' | 'EPERM' } =>
   value !== null && typeof value === 'object' && hasErrorFields(value) && (value.code === 'EACCES' || value.code === 'EPERM');
 const isNumber = (value: unknown): value is number => typeof value === 'number';
@@ -186,74 +166,10 @@ export const registerSkillRoutes = (app: Application, dependencies: SkillRouteOp
     installSkillsFromRepository,
     fetchGitHubRepoMetas,
     getProfiles,
-    getProfile,
-    createHttpsCredentialReference,
-    resolveSourceControlAccount,
     credentialResolver,
   } = dependencies;
 
-  const resolveCatalogGitIdentity = async (identityId: JsonValue | undefined, source: JsonValue | undefined): Promise<CatalogIdentity> => {
-    if (!identityId || identityId === 'global') return { ok: true, identity: null };
-
-    const profile = getProfile(identityId);
-    if (!profile) {
-      return { ok: false, error: { kind: 'authRequired', message: 'Selected Git identity is unavailable' } };
-    }
-
-    const transport = profile.transport ?? 'system';
-    if (transport === 'system') return { ok: true, identity: null };
-    if (transport === 'anonymous') return { ok: true, identity: { anonymous: true, transport } };
-
-    const parsed = parseSkillRepoSource(source);
-    if (!parsed.ok) return { ok: true, identity: null };
-
-    if (transport === 'ssh') {
-      if (profile.sshCredentialId !== undefined && !isString(profile.sshCredentialId)) return { ok: false, error: { kind: 'authRequired', message: 'Selected Git identity is unavailable' } };
-      return {
-        ok: true,
-        identity: {
-          transport,
-          credentialId: profile.sshCredentialId,
-          endpoint: parsed.cloneUrlSsh,
-        },
-      };
-    }
-
-    const profileAccount = isProviderAccount(profile.account) ? profile.account : null;
-    if (transport === 'account' && profileAccount && resolveSourceControlAccount && createHttpsCredentialReference) {
-      const account = await resolveSourceControlAccount(profileAccount);
-      if (!account || account.credentialId !== profileAccount.accountId
-        || account.status !== 'valid'
-        || !Number.isSafeInteger(account.credentialRevision)
-        || account.credentialRevision < 1) {
-        return { ok: false, error: { kind: 'authRequired', message: 'Selected Git identity is unavailable' } };
-      }
-
-      let credentialId;
-      try {
-        credentialId = createHttpsCredentialReference({
-          provider: profileAccount.provider,
-          instance: profileAccount.instance,
-          credentialId: account.credentialId,
-          credentialRevision: account.credentialRevision,
-          providerUserId: account.providerUserId,
-        });
-      } catch {
-        return { ok: false, error: { kind: 'authRequired', message: 'Selected Git identity is unavailable' } };
-      }
-
-      return {
-        ok: true,
-        identity: {
-          transport: 'https',
-          credentialId,
-          endpoint: parsed.cloneUrlHttps,
-        },
-      };
-    }
-
-    return { ok: false, error: { kind: 'authRequired', message: 'Selected Git identity is unavailable' } };
-  };
+  const resolveCatalogGitIdentity = createCatalogIdentityResolver(dependencies);
 
   const findWorktreeRootForSkills = (workingDirectory: Directory) => {
     if (!workingDirectory) return null;
@@ -589,7 +505,7 @@ export const registerSkillRoutes = (app: Application, dependencies: SkillRouteOp
         };
       });
 
-      return res.json({ ok: true, items });
+      return res.json({ ok: true, items, commit: catalogCommit.safeParse(scanResult.commit).data });
     } catch (error) {
       console.error('Failed to load catalog source:', error);
       return res.status(500).json({
@@ -601,7 +517,9 @@ export const registerSkillRoutes = (app: Application, dependencies: SkillRouteOp
 
   app.post('/api/config/skills/scan', async (req, res) => {
     try {
-      const { source, subpath, gitIdentityId } = hasCatalogFields(req.body) ? req.body : {};
+      const parsed = catalogBody.pick({ source: true, subpath: true, gitIdentityId: true }).safeParse(req.body);
+      if (!parsed.success) return res.status(400).json({ ok: false, error: { kind: 'invalidSource', message: 'Invalid skill catalog request' } });
+      const { source, subpath, gitIdentityId } = parsed.data;
       const resolvedIdentity = await resolveCatalogGitIdentity(gitIdentityId, source);
       if (!resolvedIdentity.ok) {
         return res.status(401).json({
@@ -631,16 +549,19 @@ export const registerSkillRoutes = (app: Application, dependencies: SkillRouteOp
         return res.status(400).json({ ok: false, error: result.error });
       }
 
-      res.json({ ok: true, items: result.items });
+      res.json({ ok: true, items: result.items, commit: result.commit });
     } catch (error) {
       console.error('Failed to scan skills repository:', error);
       res.status(500).json({ ok: false, error: { kind: 'unknown', message: errorMessage(error) || 'Failed to scan repository' } });
     }
   });
 
-  app.post('/api/config/skills/install', async (req, res) => {
+  const installFromCatalog = (pinned: boolean): RequestHandler => async (req, res) => {
     try {
+      const parsed = catalogBody.safeParse(req.body);
+      if (!parsed.success) return res.status(400).json({ ok: false, error: { kind: 'invalidSource', message: 'Invalid skill install request' } });
       const {
+        commit: requestedCommit,
         source,
         subpath,
         sourceId,
@@ -650,15 +571,26 @@ export const registerSkillRoutes = (app: Application, dependencies: SkillRouteOp
         selections,
         conflictPolicy,
         conflictDecisions,
-      } = hasCatalogFields(req.body) ? req.body : {};
+      } = parsed.data;
+
+      const commit = pinned ? catalogCommit.safeParse(requestedCommit).data : undefined;
+      if (pinned && (!commit || !isString(source) || !isPortableRepoSource(source) || (scope !== 'user' && scope !== 'project')
+        || (targetSource !== 'opencode' && targetSource !== 'agents')
+        || (conflictPolicy !== undefined && conflictPolicy !== 'skipAll') || conflictDecisions !== undefined)) {
+        return res.status(400).json({ ok: false, error: { kind: 'invalidSource', message: 'Pinned installs require a credential-free source, a commit, and an explicit destination without overwrite decisions' } });
+      }
 
       let workingDirectory = null;
+      if (pinned && scope === 'user' && namesCheckout(req)) {
+        return res.status(409).json({ ok: false, error: { kind: 'projectChanged', message: 'A user install cannot name a project checkout' } });
+      }
       if (scope === 'project') {
-        const resolved = await resolveOptionalProjectDirectory(req);
-        if (!resolved.directory) {
+        const resolved = pinned ? await dependencies.resolveRegisteredCheckout(req) : await resolveOptionalProjectDirectory(req);
+        if (pinned && !resolved) return res.status(409).json({ ok: false, error: { kind: 'projectChanged', message: 'The selected project checkout is unavailable' } });
+        if (!resolved?.directory) {
           return res.status(400).json({
             ok: false,
-            error: { kind: 'invalidSource', message: resolved.error || 'Project installs require a directory parameter' },
+            error: { kind: 'invalidSource', message: (resolved && 'error' in resolved ? resolved.error : null) || 'Project installs require a directory parameter' },
           });
         }
         workingDirectory = resolved.directory;
@@ -672,7 +604,6 @@ export const registerSkillRoutes = (app: Application, dependencies: SkillRouteOp
         });
       }
 
-      const decisions: JsonObject | null | undefined = conflictDecisions == null ? conflictDecisions : Object(conflictDecisions);
       const result = await serializeSkillWrite(() => installSkillsFromRepository({
         source,
         subpath,
@@ -682,9 +613,10 @@ export const registerSkillRoutes = (app: Application, dependencies: SkillRouteOp
         targetSource,
         workingDirectory,
         userSkillDir: SKILL_DIR,
-        selections: readInstallSelections(selections),
-        conflictPolicy,
-        conflictDecisions: decisions,
+        selections,
+        conflictPolicy: pinned ? 'skipAll' : conflictPolicy,
+        conflictDecisions,
+        commit,
         recordInstall: (entry) => appendInstalledSources([{
           ...entry, directory: workingDirectory ?? undefined, sourceId: asNonEmptyString(sourceId) ?? 'direct', sourceRef: source,
         }]),
@@ -727,7 +659,9 @@ export const registerSkillRoutes = (app: Application, dependencies: SkillRouteOp
       console.error('Failed to install skills:', error);
       res.status(500).json({ ok: false, error: { kind: 'unknown', message: errorMessage(error) || 'Failed to install skills' } });
     }
-  });
+  };
+  app.post('/api/config/skills/install', installFromCatalog(false));
+  app.post('/api/config/skills/install-pinned', installFromCatalog(true));
 
   app.get<unknown, SkillParams>('/api/config/skills/:name', async (req, res) => {
     try {
@@ -807,6 +741,29 @@ export const registerSkillRoutes = (app: Application, dependencies: SkillRouteOp
     } catch (error) {
       console.error('Failed to create skill:', error);
       res.status(500).json({ error: errorMessage(error) || 'Failed to create skill' });
+    }
+  });
+
+  app.patch<unknown, SkillParams>('/api/config/skills/:name/instructions', async (req, res) => {
+    const body = req.body;
+    if (!isRecord(body) || !isString(body.targetPath) || !isString(body.expectedInstructions) || !isString(body.instructions)
+      || (body.scope !== 'user' && body.scope !== 'project')) {
+      return res.status(400).json({ error: 'An exact skill installation and its current instructions are required' });
+    }
+    try {
+      if (body.scope === 'user' && namesCheckout(req)) {
+        return res.status(409).json({ error: 'A user skill edit cannot name a project checkout', code: 'project_changed' });
+      }
+      const directory = body.scope === 'project' ? await dependencies.resolveRegisteredCheckout(req) : null;
+      if (body.scope === 'project' && !directory) {
+        return res.status(409).json({ error: 'The selected project checkout is unavailable', code: 'project_changed' });
+      }
+      if (!await updateExactSkillInstructions(req.params.name, body.targetPath, directory?.directory ?? null, body.expectedInstructions, body.instructions)) {
+        return res.status(409).json({ error: 'The selected skill installation is unavailable or its instructions have changed' });
+      }
+      return res.json(buildAppliedResponse(`Skill ${req.params.name} updated successfully.`));
+    } catch {
+      return res.status(500).json({ error: 'Failed to update skill instructions' });
     }
   });
 
