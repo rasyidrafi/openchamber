@@ -8,11 +8,15 @@ import { KnowledgeCard } from './KnowledgeCard';
 import { KnowledgeComposer } from './KnowledgeComposer';
 import { KnowledgeEntryView } from './KnowledgeEntryView';
 import { KnowledgeSplit } from './KnowledgeSplit';
-import { KnowledgeMenu, KnowledgePinToggle } from './KnowledgeActions';
+import { KnowledgeMenu, KnowledgePinToggle, KnowledgeRowActions } from './KnowledgeActions';
 import { formatKnowledgeDate, splitNoteTitle } from './knowledgeFormat';
 import { noteDeleteKey, scheduleKnowledgeDelete, usePendingKnowledgeDeletes } from './pendingKnowledgeDeletes';
 import { useI18n } from '@/lib/i18n';
-import { PROJECT_NOTE_BODY_MAX_LENGTH, type ProjectNote, type ProjectRef } from '@/lib/projectContextApi';
+import { PROJECT_NOTE_BODY_MAX_LENGTH, uploadNoteAsset, type ProjectNote, type ProjectRef } from '@/lib/projectContextApi';
+import { extractAssetMarkdown, assetMarkdown, rewriteAssetScheme } from '@/lib/noteAssets';
+import { noteAssetMarkdownComponents } from './NoteAssetMarkdown';
+import { prepareAttachmentFile } from '@/sync/attachment-files';
+import { KNOWLEDGE_ICON_BUTTON_CLASS } from './knowledgeRowStyle';
 import { openSessionLink } from '@/lib/router/openSessionFromRoute';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
 import { lazyWithChunkRecovery } from '@/lib/chunkLoadRecovery';
@@ -68,17 +72,27 @@ const NoteMeta: React.FC<{ note: ProjectNote; pinned: boolean }> = ({ note, pinn
   );
 };
 
+const notePreviewContent = (projectRef: ProjectRef, body: string): string => rewriteAssetScheme(projectRef, body);
+
+const noteCardContent = (body: string) => {
+  const { title: firstLine, rest } = splitNoteTitle(body);
+  const { text, references } = extractAssetMarkdown(firstLine);
+  const preview = [...references.map((reference) => reference.markdown), rest].filter(Boolean).join('\n\n');
+  return { title: text || references[0]?.filename || '', preview };
+};
+
 const NoteCard: React.FC<{
+  projectRef: ProjectRef;
   note: ProjectNote;
   pinned: boolean;
   onOpen: () => void;
   onTogglePinned: () => void;
   onDelete: () => void;
   selected: boolean;
-}> = ({ note, pinned, onOpen, onTogglePinned, onDelete , selected}) => {
+}> = ({ projectRef, note, pinned, onOpen, onTogglePinned, onDelete , selected}) => {
   const { t } = useI18n();
-  const { title, rest } = React.useMemo(() => splitNoteTitle(note.body), [note.body]);
-  const fadePreview = rest.length > PREVIEW_FADE_MIN_CHARS || rest.split('\n').length > PREVIEW_FADE_MIN_LINES;
+  const { title, preview } = React.useMemo(() => noteCardContent(note.body), [note.body]);
+  const fadePreview = preview.length > PREVIEW_FADE_MIN_CHARS || preview.split('\n').length > PREVIEW_FADE_MIN_LINES;
   const menuItems = [{
     id: 'delete',
     label: t('rightSidebar.contextNotesTodo.notes.actions.delete'),
@@ -100,13 +114,13 @@ const NoteCard: React.FC<{
       actions={(
         <>
           <KnowledgePinToggle pinned={pinned} onToggle={onTogglePinned} />
-          <KnowledgeMenu items={menuItems} />
+          <KnowledgeRowActions items={menuItems} />
         </>
       )}
       menuItems={menuItems}
       footer={<NoteMeta note={note} pinned={pinned} />}
     >
-      {rest ? (
+      {preview ? (
         <div
           className="max-h-[4.5lh] overflow-hidden typography-meta text-muted-foreground"
           style={fadePreview ? PREVIEW_FADE_STYLE : undefined}
@@ -114,7 +128,12 @@ const NoteCard: React.FC<{
             if (event.target instanceof Element && event.target.closest('a')) event.stopPropagation();
           }}
         >
-          <SimpleMarkdownRenderer content={rest} className="typography-meta" enableFileReferences={false} />
+          <SimpleMarkdownRenderer
+            content={notePreviewContent(projectRef, preview)}
+            extraComponents={noteAssetMarkdownComponents}
+            className="typography-meta"
+            enableFileReferences={false}
+          />
         </div>
       ) : null}
     </KnowledgeCard>
@@ -122,6 +141,7 @@ const NoteCard: React.FC<{
 };
 
 const NoteView: React.FC<{
+  projectRef: ProjectRef;
   note: ProjectNote;
   pinned: boolean;
   onSaveBody: (noteId: string, body: string) => Promise<boolean>;
@@ -129,7 +149,7 @@ const NoteView: React.FC<{
   onDelete: () => void;
   onClose: () => void;
   showBack: boolean;
-}> = ({ note, pinned, onSaveBody, onTogglePinned, onDelete, onClose , showBack}) => {
+}> = ({ projectRef, note, pinned, onSaveBody, onTogglePinned, onDelete, onClose , showBack}) => {
   const { t } = useI18n();
   const [draft, setDraft] = React.useState(note.body);
   const lastSentRef = React.useRef(note.body);
@@ -205,14 +225,82 @@ const NoteView: React.FC<{
   };
   React.useEffect(() => () => flushRef.current(), []);
 
+  const insertRef = React.useRef<((markdown: string) => void) | null>(null);
+  const fileInputRef = React.useRef<HTMLInputElement | null>(null);
+  const [attaching, setAttaching] = React.useState(false);
+
+  const attachFiles = React.useCallback(async (files: File[]) => {
+    if (!files.length || attaching) return;
+    setAttaching(true);
+    try {
+      for (const file of files) {
+        const prepared = await Promise.resolve().then(() => prepareAttachmentFile(file)).catch(() => undefined);
+        const candidate = prepared?.file ?? file;
+        const mime = prepared?.mimeType ?? candidate.type;
+        const isImage = mime.startsWith('image/') && mime !== 'image/svg+xml';
+        const isPdf = mime === 'application/pdf';
+        if (!isImage && !isPdf) {
+          toast.error(t('rightSidebar.contextNotesTodo.notes.attachUnsupported', { name: file.name }));
+          continue;
+        }
+        if (candidate.size > 10 * 1024 * 1024) {
+          toast.error(t('rightSidebar.contextNotesTodo.notes.attachTooLarge', { name: file.name }));
+          continue;
+        }
+        try {
+          const asset = await uploadNoteAsset(projectRef, note.id, candidate);
+          const markdown = assetMarkdown(candidate.name, asset.id, isImage ? 'image' : 'file');
+          if (insertRef.current) insertRef.current(markdown);
+          else setDraft((current) => `${current.trimEnd()}${current.trim() ? '\n\n' : ''}${markdown}\n`);
+        } catch {
+          toast.error(t('rightSidebar.contextNotesTodo.notes.attachFailed', { name: file.name }));
+        }
+      }
+    } finally {
+      setAttaching(false);
+    }
+  }, [attaching, note.id, projectRef, t]);
+
   return (
     <KnowledgeEntryView
       showBack={showBack}
       backLabel={t('rightSidebar.contextNotesTodo.notes.actions.back')}
       onClose={onClose}
-      meta={<NoteMeta note={note} pinned={pinned} />}
+      meta={(
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="min-w-0 flex-1 truncate typography-ui-label font-medium" dir="auto">
+            {noteCardContent(draft.trimStart().split('\n', 1)[0]).title || t('rightSidebar.contextNotesTodo.tabs.notes')}
+          </span>
+          <NoteMeta note={note} pinned={pinned} />
+        </div>
+      )}
       actions={(
         <>
+          <button
+            type="button"
+            className={KNOWLEDGE_ICON_BUTTON_CLASS}
+            disabled={attaching}
+            aria-label={t('chat.chatInput.actions.attachFiles')}
+            title={t('chat.chatInput.actions.attachFiles')}
+            data-row-tooltip={t('chat.chatInput.actions.attachFiles')}
+            onClick={() => fileInputRef.current?.click()}
+          >
+            <Icon name="attachment-2" className="size-4" />
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            multiple
+            accept="image/png,image/jpeg,image/gif,image/webp,image/heic,image/heif,application/pdf"
+            className="hidden"
+            aria-hidden="true"
+            tabIndex={-1}
+            onChange={(event) => {
+              const files = Array.from(event.target.files ?? []);
+              event.target.value = '';
+              void attachFiles(files);
+            }}
+          />
           <KnowledgePinToggle alwaysVisible pinned={pinned} onToggle={onTogglePinned} />
           <KnowledgeMenu
             alwaysVisible
@@ -233,6 +321,9 @@ const NoteView: React.FC<{
           onBlur={() => flushRef.current()}
           ariaLabel={t('rightSidebar.contextNotesTodo.notes.editorLabel')}
           maxLength={PROJECT_NOTE_BODY_MAX_LENGTH}
+          projectRef={projectRef}
+          onFiles={(files) => void attachFiles(files)}
+          insertRef={insertRef}
         />
       </React.Suspense>
     </KnowledgeEntryView>
@@ -244,12 +335,13 @@ export const NotesSection: React.FC<{
   notes: ProjectNote[];
   disabled: boolean;
   query: string;
+  emptyState: React.ReactNode;
   pinnedNoteIds: ReadonlySet<string>;
   onTogglePinned: (noteId: string, pinned: boolean) => Promise<boolean>;
   openNoteId: string | null;
   onOpenNote: (noteId: string | null) => void;
   split: boolean;
-}> = ({ projectRef, notes, disabled, query, pinnedNoteIds, onTogglePinned, openNoteId, onOpenNote, split }) => {
+}> = ({ projectRef, notes, disabled, query, emptyState, pinnedNoteIds, onTogglePinned, openNoteId, onOpenNote, split }) => {
   const { t } = useI18n();
   const createNote = useProjectContextStore((state) => state.createNote);
   const saveNoteBody = useProjectContextStore((state) => state.saveNoteBody);
@@ -321,6 +413,7 @@ export const NotesSection: React.FC<{
   const openView = openNote ? (
     <NoteView
       key={openNote.id}
+      projectRef={projectRef}
       note={openNote}
       pinned={pinnedNoteIds.has(openNote.id)}
       onSaveBody={handleSaveBody}
@@ -332,7 +425,7 @@ export const NotesSection: React.FC<{
   ) : null;
 
   const list = (
-    <div className="space-y-2">
+    <div className="flex min-h-full flex-col gap-2">
       <KnowledgeComposer
         multiline
         placeholder={t('rightSidebar.contextNotesTodo.notes.placeholder')}
@@ -345,16 +438,13 @@ export const NotesSection: React.FC<{
       />
 
       {visibleNotes.length === 0 ? (
-        query.trim() ? (
-          <p className="px-1 typography-meta text-muted-foreground">
-            {t('rightSidebar.contextNotesTodo.search.noResults', { query: query.trim() })}
-          </p>
-        ) : null
+        emptyState
       ) : (
         <ul className="flex flex-col gap-1.5">
           {visibleNotes.map((note) => (
             <NoteCard
               key={note.id}
+              projectRef={projectRef}
               selected={split && note.id === openNoteId}
               note={note}
               pinned={pinnedNoteIds.has(note.id)}

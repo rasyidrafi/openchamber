@@ -42,6 +42,15 @@ export const revisionOf = (bytes: Uint8Array | string): string => createHash('sh
 
 export const fileItem = (bytes: Uint8Array, meta: JsonObject = {}): ItemBody => ({ body: bytes, contentType: FILE_CONTENT_TYPE, meta });
 
+export const jsonObjectOf = (fields: { [key: string]: JsonValue }): JsonObject => {
+  const out: JsonObject = Object.create(null);
+  for (const key of Object.keys(fields)) {
+    const value = fields[key];
+    if (value !== undefined) out[key] = value;
+  }
+  return out;
+};
+
 export const createLock = () => {
   let tail: Promise<void> = Promise.resolve();
   return <Result>(task: () => Promise<Result>): Promise<Result> => {

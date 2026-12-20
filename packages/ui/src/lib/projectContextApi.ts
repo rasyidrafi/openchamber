@@ -23,6 +23,7 @@ export interface ProjectPlanLink {
   source?: 'shared' | 'personal';
   progress?: ProjectPlanProgress;
   session?: ProjectPlanSession;
+  attachments?: ProjectAttachment[];
 }
 
 export interface ProjectPlanProgress {
@@ -44,7 +45,7 @@ const machinePlansSchema = z.object({
 });
 
 const toPlanLink = (plan: ProjectPlanLink): ProjectPlanLink => {
-  const { progress, session, ...link } = plan;
+  const { progress, session, attachments: _attachments, ...link } = plan;
   const parsedProgress = planProgressSchema.safeParse(progress);
   const parsedSession = planSessionSchema.safeParse(session);
   const checked: ProjectPlanLink = link;
@@ -55,6 +56,15 @@ const toPlanLink = (plan: ProjectPlanLink): ProjectPlanLink => {
 
 export type ProjectNoteSource = 'manual' | 'selection' | 'agent';
 
+export interface ProjectAttachment {
+  id: string;
+  filename: string;
+  mime: string;
+  size: number;
+  sha256: string;
+  createdAt: number;
+}
+
 export interface ProjectNote {
   id: string;
   body: string;
@@ -64,6 +74,7 @@ export interface ProjectNote {
   pinned: boolean;
   origin?: { sessionId: string; messageId?: string };
   planId?: string;
+  attachments?: ProjectAttachment[];
 }
 
 export interface ProjectContextData {
@@ -82,6 +93,7 @@ interface ProjectPlanContent extends ProjectPlanLink {
   body: string;
   raw: string;
   path?: string;
+  attachments?: ProjectAttachment[];
 }
 
 export interface ProjectRef {
@@ -158,6 +170,24 @@ const readErrorMessage = async (response: Response, fallback: string): Promise<s
   (await readError(response, fallback)).message
 );
 
+const attachmentSchema = z.object({
+  id: z.string().min(1), filename: z.string().min(1), mime: z.string().min(1),
+  size: z.number().nonnegative(), sha256: z.string().min(1), createdAt: z.number().nonnegative(),
+});
+const attachmentsSchema = z.array(attachmentSchema);
+const noteSchema = z.object({ attachments: attachmentsSchema.optional() }).passthrough();
+const planLinkAttachmentsSchema = z.object({ attachments: attachmentsSchema.optional() }).passthrough();
+const noteWithAttachments = (note: ProjectNote): ProjectNote => {
+  const parsed = noteSchema.safeParse(note);
+  if (!parsed.success || !parsed.data.attachments?.length) return note;
+  return { ...note, attachments: parsed.data.attachments };
+};
+const planWithAttachments = (plan: ProjectPlanLink): ProjectPlanLink => {
+  const parsed = planLinkAttachmentsSchema.safeParse(plan);
+  if (!parsed.success || !parsed.data.attachments?.length) return plan;
+  return { ...plan, attachments: parsed.data.attachments };
+};
+
 const parseContext = (payload: unknown): ProjectContextData => {
   const record = payload as Partial<ProjectContextData> | null;
   if (!record || typeof record !== 'object') {
@@ -165,9 +195,9 @@ const parseContext = (payload: unknown): ProjectContextData => {
   }
   const store = record.notesTodosStore ?? null;
   return {
-    notes: Array.isArray(record.notes) ? record.notes : [],
+    notes: Array.isArray(record.notes) ? record.notes.map(noteWithAttachments) : [],
     todos: Array.isArray(record.todos) ? record.todos : [],
-    plans: Array.isArray(record.plans) ? record.plans.map(toPlanLink) : [],
+    plans: Array.isArray(record.plans) ? record.plans.map(toPlanLink).map(planWithAttachments) : [],
     sharedPlansDir: typeof record.sharedPlansDir === 'string' ? record.sharedPlansDir : null,
     sharedPlansError: typeof record.sharedPlansError === 'string' ? record.sharedPlansError : null,
     notesTodosStore: store !== null && NOTES_TODOS_STORE_TOKEN.test(store) ? store : null,
@@ -472,3 +502,49 @@ export const linkProjectPlanSession = async (
 
 export const shareProjectPlan = (project: ProjectRef, planId: string) => movePlan(project, planId, 'share');
 export const unshareProjectPlan = (project: ProjectRef, planId: string) => movePlan(project, planId, 'unshare');
+
+const assetUploadSchema = z.object({ asset: z.object({ id: z.string(), filename: z.string(), mime: z.string(), size: z.number(), sha256: z.string() }) });
+
+interface AssetUpload {
+  id: string;
+  filename: string;
+  mime: string;
+  size: number;
+  sha256: string;
+  createdAt?: number;
+}
+
+
+const uploadAsset = async (
+  project: ProjectRef,
+  kind: 'note' | 'plan',
+  ownerId: string,
+  file: File,
+): Promise<AssetUpload> => {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const url = kind === 'note'
+    ? `${basePath(requireProjectId(project))}/notes/${encodeURIComponent(ownerId)}/assets`
+    : `${basePath(requireProjectId(project))}/plans/${encodeURIComponent(ownerId)}/assets`;
+  const response = await runtimeFetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': file.type || 'application/octet-stream',
+      'x-filename': encodeURIComponent(file.name),
+    },
+    body: bytes,
+  });
+  if (!response.ok) {
+    throw new Error(await readErrorMessage(response, `Failed to attach file to ${kind}`));
+  }
+  const payload = assetUploadSchema.safeParse(await response.json());
+  if (!payload.success) {
+    throw new Error('Malformed attachment response');
+  }
+  return payload.data.asset;
+};
+
+export const uploadNoteAsset = (project: ProjectRef, noteId: string, file: File): Promise<AssetUpload> =>
+  uploadAsset(project, 'note', noteId, file);
+
+export const uploadPlanAsset = (project: ProjectRef, planId: string, file: File): Promise<AssetUpload> =>
+  uploadAsset(project, 'plan', planId, file);

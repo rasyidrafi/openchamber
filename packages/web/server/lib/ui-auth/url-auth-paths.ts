@@ -50,6 +50,7 @@ const isUrlAuthReadableHttpPath = (pathname: string) => {
     || SOURCE_CONTROL_UPLOAD_PREFIXES.some((prefix) => pathname.startsWith(prefix))
     || pathname.startsWith('/api/preview/proxy/')
     || /^\/api\/projects\/[^/]+\/icon$/.test(pathname)
+    || /^\/api\/project-context\/[^/]+\/notes\/assets\/[^/]+$/.test(pathname)
     || pathname === '/api/guests'
     || /^\/api\/guests\/[a-z][a-z0-9-]*\//.test(pathname)
     || SPACE_RAW_FILE_PATH.test(pathname);

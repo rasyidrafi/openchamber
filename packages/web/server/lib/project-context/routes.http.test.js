@@ -197,6 +197,43 @@ describe('plan links over HTTP', () => {
   }));
 });
 
+describe('note assets over HTTP', () => {
+  const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00]);
+  const pngUrl = `data:image/png;base64,${PNG.toString('base64')}`;
+
+  it('uploads, serves and deletes a note image with its note', () => withRuntime(async ({ app }) => {
+    const created = await request(app).post(`${BASE}/notes`).send({ body: 'N' }).expect(201);
+    const noteId = created.body.note.id;
+    const uploaded = await request(app)
+      .post(`${BASE}/notes/${noteId}/assets`)
+      .send({ filename: 'shot.png', mimeType: 'image/png', dataUrl: pngUrl })
+      .expect(201);
+    expect(uploaded.body.asset).toMatchObject({ filename: 'shot.png', mime: 'image/png', size: PNG.length });
+    expect(uploaded.body.asset.sha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(uploaded.body.asset).not.toHaveProperty('noteId');
+    const assetId = uploaded.body.asset.id;
+    const served = await request(app).get(`${BASE}/notes/assets/${assetId}`).expect(200);
+    expect(served.headers['content-type']).toBe('image/png');
+    expect(served.headers['x-content-type-options']).toBe('nosniff');
+    expect(Buffer.from(served.body)).toEqual(PNG);
+    await request(app).delete(`${BASE}/notes/${noteId}`).expect(200);
+    await request(app).get(`${BASE}/notes/assets/${assetId}`).expect(404);
+  }));
+
+  it('refuses non-image payloads and unknown notes', () => withRuntime(async ({ app }) => {
+    const created = await request(app).post(`${BASE}/notes`).send({ body: 'N' }).expect(201);
+    await request(app)
+      .post(`${BASE}/notes/${created.body.note.id}/assets`)
+      .send({ filename: 'x.txt', mimeType: 'text/plain', dataUrl: `data:text/plain;base64,${Buffer.from('hi').toString('base64')}` })
+      .expect(400);
+    await request(app)
+      .post(`${BASE}/notes/gone/assets`)
+      .send({ filename: 'shot.png', mimeType: 'image/png', dataUrl: pngUrl })
+      .expect(404);
+    await request(app).get(`${BASE}/notes/assets/nope`).expect(404);
+  }));
+});
+
 describe('project context routes over HTTP', () => {
   it('reads the context', async () => {
     const { app } = createApp();

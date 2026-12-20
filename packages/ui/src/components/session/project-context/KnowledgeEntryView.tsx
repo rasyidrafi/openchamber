@@ -36,11 +36,11 @@ export const KnowledgeEntryView: React.FC<{
       onClose();
     }}
   >
-    <div className="flex min-h-7 flex-shrink-0 items-center gap-1.5 pb-2">
+    <div className="flex shrink-0 items-center gap-2 border-b border-edge-muted px-3 py-1.5">
       {showBack ? <KnowledgeBackButton label={backLabel} onClick={onClose} /> : null}
       <div className="min-w-0 flex-1">{meta}</div>
       {actions ? <div className="-me-1 flex flex-shrink-0 items-center gap-0.5">{actions}</div> : null}
     </div>
-    <div className="min-h-0 flex-1">{children}</div>
+    <div className="min-h-0 flex-1 p-3">{children}</div>
   </div>
 );
