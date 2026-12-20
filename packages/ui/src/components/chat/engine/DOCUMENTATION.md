@@ -73,7 +73,7 @@ Markdown, image export, follow stops, the scroll spy) keep working unchanged.
   `endPinningReleased`), the list keeps an anchor: the row at the viewport's
   top and its offset from it (the first row when the viewport's top is in the
   list header). A scroll moves the anchor's offset by the scroll's delta; after
-  a row or the list changes size, and on each scroll, the list moves the
+  a row, the list or its header changes size, and on each scroll, the list moves the
   viewport so the anchor keeps its offset. After each scroll the anchor then
   steps up to the row now at the viewport's top (`transcriptAnchor.ts`,
   `anchorAtTop`; not while a row's height moves, `RowMotions.moving`), and the

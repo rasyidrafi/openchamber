@@ -693,15 +693,14 @@ export class TranscriptList {
             const size = entry.borderBoxSize?.[0]?.blockSize ?? (entry.target instanceof HTMLElement ? entry.target.offsetHeight : 0);
             if (entry.target === header && size !== this.headerSize) {
                 this.headerSize = size;
+                totalChanged = true;
                 metricsChanged = true;
             } else if (entry.target === footer && size !== this.footerSize) {
                 this.footerSize = size;
                 metricsChanged = true;
-            } else if (entry.target === scroller) {
-                if (size !== this.scrollerSize) {
-                    this.scrollerSize = size;
-                    windowChanged = true;
-                }
+            } else if (entry.target === scroller && size !== this.scrollerSize) {
+                this.scrollerSize = size;
+                windowChanged = true;
             } else if (entry.target === list) {
                 totalChanged = true;
                 const width = Math.round(entry.borderBoxSize?.[0]?.inlineSize ?? list.clientWidth);
