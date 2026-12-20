@@ -667,7 +667,7 @@ export const UnifiedReviewScopeView: React.FC<UnifiedReviewScopeViewProps> = ({
     <ChangeRequestReviewContext.Provider value={changeRequestReview}>
       {commitActions.dialogs}
       <ContextPanelHeaderToolbar>
-        <div ref={toolbarRef} className="flex min-w-0 flex-1 items-center gap-1.5 py-1 pe-1">
+        <div ref={toolbarRef} className="me-1 flex min-w-0 flex-1 items-center gap-1 py-1">
           {repositoryOptions && repositoryOptions.length > 1 && onSelectRepository ? (
             <NestedRepoPicker
               repositories={repositoryOptions}

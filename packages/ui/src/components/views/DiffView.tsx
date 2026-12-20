@@ -696,7 +696,7 @@ export const DiffView: React.FC<DiffViewProps> = ({
                         {selectedPr && <Tooltip>
                             <TooltipTrigger asChild>
                                 <span className="inline-flex flex-shrink-0">
-                                    <Button variant="ghost" size="sm" disabled={comparison.loading}
+                                    <Button variant="ghost" size="sm" className="size-7 p-0" disabled={comparison.loading}
                                         aria-label={t('session.githubIssuePicker.actions.refresh')}
                                         onClick={() => void comparison.refresh()}><Icon name="refresh" className="size-4" /></Button>
                                 </span>

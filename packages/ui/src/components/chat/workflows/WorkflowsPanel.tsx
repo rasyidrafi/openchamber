@@ -132,13 +132,13 @@ const WorkflowsPanelBody: React.FC<{ directory: string | null }> = ({ directory 
 
   const lead = wide ? (
     <ButtonTooltip label={t(sidebarOpen ? 'workflows.panel.nav.hideList' : 'workflows.panel.nav.showList')} side="bottom" className="shrink-0">
-      <Button type="button" size="sm" variant="ghost" aria-pressed={sidebarOpen} onClick={() => setSidebarOpen(!sidebarOpen)} aria-label={t(sidebarOpen ? 'workflows.panel.nav.hideList' : 'workflows.panel.nav.showList')} className="oc-quiet-icon">
+      <Button type="button" size="sm" variant="ghost" aria-pressed={sidebarOpen} onClick={() => setSidebarOpen(!sidebarOpen)} aria-label={t(sidebarOpen ? 'workflows.panel.nav.hideList' : 'workflows.panel.nav.showList')} className="size-7 p-0">
         <Icon name="layout-left" className="size-4" />
       </Button>
     </ButtonTooltip>
   ) : nothingYet && screen.kind !== 'new' ? null : (
     <ButtonTooltip label={t('workflows.panel.nav.back')} side="bottom" className="shrink-0">
-      <Button type="button" size="sm" variant="ghost" onClick={() => setScreen(nothingYet ? RUN_SCREEN : { kind: 'list' })} aria-label={t('workflows.panel.nav.back')}>
+      <Button type="button" size="sm" variant="ghost" className="size-7 p-0" onClick={() => setScreen(nothingYet ? RUN_SCREEN : { kind: 'list' })} aria-label={t('workflows.panel.nav.back')}>
         <Icon name="arrow-left" className="size-4" />
       </Button>
     </ButtonTooltip>

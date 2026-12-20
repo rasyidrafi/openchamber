@@ -99,7 +99,7 @@ const RunMenu: React.FC<{ run: WorkflowRun; onRunAgain: () => void; onOpenOwner:
         <Tooltip>
           <TooltipTrigger asChild>
             <DropdownMenuTrigger asChild>
-              <Button type="button" size="sm" variant="ghost" aria-label={t('workflows.panel.run.more')} className="oc-quiet-icon shrink-0">
+              <Button type="button" size="sm" variant="ghost" aria-label={t('workflows.panel.run.more')} className="size-7 shrink-0 p-0">
                 <Icon name="more" className="size-4" />
               </Button>
             </DropdownMenuTrigger>

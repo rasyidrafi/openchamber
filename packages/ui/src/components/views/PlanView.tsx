@@ -767,7 +767,7 @@ export const PlanView: React.FC<PlanViewProps> = ({ visible = true, savedProject
       <div className={cn('flex min-w-0 items-center gap-2', inPanelHeader ? 'flex-1 py-1 pe-1' : 'border-b border-edge-muted px-3 py-1.5 flex-shrink-0')}>
         {leading}
         <ActionToolbar
-          className="flex-1"
+          className="flex-1 gap-0.5 -me-1"
           start={(
             <div className="min-w-0 flex-1">
               <div className="flex min-w-0 items-center gap-2">
@@ -789,7 +789,7 @@ export const PlanView: React.FC<PlanViewProps> = ({ visible = true, savedProject
           status={hasDocument ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button type="button" variant="outline" size="xs" disabled={sendDisabled} className="typography-ui-label">
+                <Button type="button" variant="outline" size="xs" disabled={sendDisabled} className="mx-2 typography-ui-label">
                   {t('planView.actions.implement')}
                   <Icon name="arrow-down-s" className="size-3.5 text-muted-foreground" />
                 </Button>

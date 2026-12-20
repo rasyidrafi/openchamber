@@ -483,7 +483,7 @@ export const WalkthroughView = ({ directory: rootDirectory, visible = true }: Wa
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="walkthrough-header__option"
+                className="walkthrough-header__option size-7 p-0"
                 aria-label={t('walkthrough.help.guide')}
                 onClick={openWalkthroughGuide}
               >
@@ -510,7 +510,7 @@ export const WalkthroughView = ({ directory: rootDirectory, visible = true }: Wa
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="walkthrough-header__step-arrow"
+                    className="walkthrough-header__step-arrow size-7 p-0"
                     aria-label={t('walkthrough.action.previous')}
                     onClick={() => review.step(-1)}
                   >
@@ -526,7 +526,7 @@ export const WalkthroughView = ({ directory: rootDirectory, visible = true }: Wa
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="walkthrough-header__step-arrow"
+                    className="walkthrough-header__step-arrow size-7 p-0"
                     aria-label={t('walkthrough.action.next')}
                     onClick={() => review.step(1)}
                   >
@@ -559,7 +559,7 @@ export const WalkthroughView = ({ directory: rootDirectory, visible = true }: Wa
                       type="button"
                       variant="ghost"
                       size="sm"
-                      className="walkthrough-header__more data-[popup-open]:bg-interactive-hover"
+                      className="walkthrough-header__more size-7 p-0 data-[popup-open]:bg-interactive-hover"
                       aria-label={t('walkthrough.options.moreAria')}
                     />
                   }
