@@ -172,7 +172,7 @@ describe('useComposerPaste large-text choice', () => {
         await render();
         await raisePaste();
         await act(async () => offer?.resolve('attach', true));
-        const expected = 'prefix suffix [pasted-context-1.txt]';
+        const expected = 'prefix suffix [pasted-context-1.txt] ';
         expect(value).toBe(expected);
         expect(selection).toEqual({ start: expected.length, end: expected.length });
         expect(attachedFiles.map((file) => file.name)).toEqual(['pasted-context-1.txt']);

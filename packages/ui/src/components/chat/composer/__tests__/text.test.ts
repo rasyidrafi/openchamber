@@ -82,8 +82,9 @@ describe('withInlineInsertionBoundaries', () => {
         expect(withInlineInsertionBoundaries('mid', 'left', 'right')).toBe(' mid ');
     });
 
-    test('adds nothing at the very start or end', () => {
-        expect(withInlineInsertionBoundaries('mid', '', '')).toBe('mid');
+    test('leaves one space for typing after a chip in an empty draft', () => {
+        expect(withInlineInsertionBoundaries('[notes.txt]', '', '')).toBe('[notes.txt] ');
+        expect(withInlineInsertionBoundaries('[notes.txt] ', '', '')).toBe('[notes.txt] ');
     });
 
     test('respects whitespace already present', () => {

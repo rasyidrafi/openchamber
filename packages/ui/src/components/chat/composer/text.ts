@@ -53,8 +53,7 @@ export function withInlineInsertionBoundaries(
         && !/\s$/.test(before)
         && !/^\s/.test(content)
         && !/[([{]$/.test(before);
-    const needsTrailingSpace = after.length > 0
-        && !/\s$/.test(content)
+    const needsTrailingSpace = !/\s$/.test(content)
         && !/^\s/.test(after)
         && !/^[\])}.,;:!?]/.test(after);
 
