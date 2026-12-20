@@ -4,6 +4,25 @@ import { OpenChamberControlError, controlErrorFields } from './error.js';
 import type { ControlInput } from './contracts.js';
 import type { createExtensionWaitsRuntime } from '../extension-waits/runtime.js';
 import type { createPrWatchRuntime } from '../pr-watch/runtime.js';
+import type { createWatchRuntime } from '../watch/runtime.js';
+import { asNonEmptyString } from '../shared/guards.js';
+
+export const dispatchWatch = async ({ action, input, contextSessionId, hubCaller, watchRuntime, readSettings }: {
+  action: string;
+  input: ControlInput;
+  contextSessionId?: string | undefined;
+  hubCaller: unknown;
+  watchRuntime: Pick<ReturnType<typeof createWatchRuntime>, 'execute'> | undefined;
+  readSettings: () => Promise<{ agentControlToolEnabled?: unknown } | null>;
+}) => {
+  if (!watchRuntime) throw new OpenChamberControlError('Watch is unavailable on this server', 503);
+  const owner = asNonEmptyString(contextSessionId);
+  if (!owner || hubCaller) throw new OpenChamberControlError('Use Watch from the session receiving the reports', 400);
+  if (action === 'watch.start' && input.mode === 'quota' && (await readSettings())?.agentControlToolEnabled === false) {
+    throw new OpenChamberControlError('The control tool is turned off in OpenChamber settings, so new usage watches cannot start', 403);
+  }
+  return watchRuntime.execute(owner, action, { ...input });
+};
 
 export interface WaitActionRequest {
   action: string;

@@ -46,7 +46,7 @@ export const createDynamicAgentToolPluginFragment = () => {
     includeWorkflow: true,
   });
 
-  const renderWithShare = buildAgentToolEntries({
+  const { render: renderWithShare, usage: usageReadOnly } = buildAgentToolEntries({
     includeControl: false,
     includeSchedule: false,
     includeWeb: false,
@@ -57,11 +57,11 @@ export const createDynamicAgentToolPluginFragment = () => {
     includeShare: true,
     includeImage: false,
     includeSecret: false,
-    includeUsage: false,
+    includeUsage: true,
     includeTerminal: false,
     includeActions: false,
     includeWorkflow: false,
-  }).render;
+  });
 
   const blocks = [
     `      for (const existing of tools.list()) {
@@ -86,7 +86,9 @@ ${allEntries.schedule}      }`,
     `      if (enabled.image) {
         for (const id of ${JSON.stringify(OPENCODE_TOOLS_REPLACED_BY_IMAGE)}) tools.remove(id)
 ${allEntries.image}      }`,
-    `      if (enabled.usage) {\n${allEntries.usage}      }`,
+    `      if (enabled.usage) {
+        if (enabled.control) {\n${allEntries.usage}        } else {\n${usageReadOnly}        }
+      }`,
     `      if (enabled.terminal) {\n${allEntries.terminal}      }`,
     `      if (enabled.actions) {\n${allEntries.actions}      }`,
     `      if (enabled.workflow) {\n${allEntries.workflow}      }`,
@@ -94,7 +96,8 @@ ${allEntries.image}      }`,
 
   const hooksSetup = `    const gateControlTools = async (draft) => {
       const gated = ${JSON.stringify([WORKFLOW_ANSWER_TOOL, REPORT_TOOL])}.filter((name) => draft.tools && Object.hasOwn(draft.tools, name))
-      if (gated.length === 0) return
+      const compact = draft.tools && ["openchamber_lead", "openchamber_pool"].some((name) => Object.hasOwn(draft.tools, name))
+      if (gated.length === 0 && !compact) return
       const session = await ctx.session.get({ sessionID: draft.sessionID }).catch(() => null)
       const permissions = session?.permissions ?? session?.data?.permissions
       const subagent = Boolean(session?.parentID ?? session?.data?.parentID)
@@ -102,6 +105,7 @@ ${allEntries.image}      }`,
         const allowed = Array.isArray(permissions) && permissions.some((rule) => rule?.action === name && rule?.effect === "allow")
         if (!allowed || (subagent && name === ${JSON.stringify(REPORT_TOOL)})) delete draft.tools[name]
       }
+      if (compact) gateCompactControlTools(draft, session)
     }
     for (const name of ${JSON.stringify(MODEL_REQUEST_HOOKS)}) {
       await ctx.session.hook(name, (draft) => {

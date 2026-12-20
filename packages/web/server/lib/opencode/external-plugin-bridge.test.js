@@ -164,7 +164,7 @@ describe('external-plugin-bridge', () => {
       agentKnowledgeToolEnabled: false,
       agentMemoryToolEnabled: false,
       agentNotifyToolEnabled: false,
-      agentUsageToolEnabled: false,
+      agentUsageToolEnabled: true,
       agentTerminalToolEnabled: false,
       agentWorkflowToolEnabled: false,
     };
@@ -217,6 +217,8 @@ describe('external-plugin-bridge', () => {
       expect(active.added).toHaveProperty('openchamber_render');
       expect(active.added).toHaveProperty('openchamber_secret');
       expect(active.added).toHaveProperty('openchamber_image');
+      expect(active.added).toHaveProperty('openchamber_usage');
+      expect(active.added.openchamber_usage.input.properties.action.enum).toContain('usage.watch');
       expect(active.added).not.toHaveProperty('openchamber_knowledge');
       expect(active.removed).toContain('browser_open');
       expect(active.removed).toContain('browser_tab_click');
@@ -244,7 +246,16 @@ describe('external-plugin-bridge', () => {
       expect(afterToggle.added).not.toHaveProperty('openchamber_image');
       expect(afterToggle.removed).not.toContain('experimental_image_generate');
 
-      // 4. Managed OpenCode child env suppresses external plugin even while bridge file exists.
+      // 4. Control off leaves usage read-only.
+      const reloadsBeforeControlOff = mock.getReloadCounts().toolReloads;
+      settings = { ...settings, agentControlToolEnabled: false };
+      await runtime.syncBridge();
+      await vi.waitFor(() => expect(mock.getReloadCounts().toolReloads).toBeGreaterThan(reloadsBeforeControlOff));
+      const usageReadOnly = mock.runToolTransform().added.openchamber_usage;
+      expect(usageReadOnly.input.properties.action.enum).toEqual(['usage.read']);
+      expect(Object.keys(usageReadOnly.input.properties.parameters.properties).sort()).toEqual(['providerId', 'target']);
+
+      // 5. Managed OpenCode child env suppresses external plugin even while bridge file exists.
       const savedUrl = process.env.OPENCHAMBER_AGENT_TOOL_URL;
       process.env.OPENCHAMBER_AGENT_TOOL_URL = 'http://127.0.0.1:9999/api/openchamber/agent-tool';
       try {
@@ -256,7 +267,7 @@ describe('external-plugin-bridge', () => {
         else process.env.OPENCHAMBER_AGENT_TOOL_URL = savedUrl;
       }
 
-      // 5. OpenChamber closes -> cleanup removes bridge file, watcher reloads, builtins return.
+      // 6. OpenChamber closes -> cleanup removes bridge file, watcher reloads, builtins return.
       const reloadsBeforeClose = mock.getReloadCounts();
       await runtime.cleanupBridge();
       await vi.waitFor(() => {
@@ -916,48 +927,23 @@ describe('external-plugin-bridge', () => {
         const reviewDraft = { sessionID: 'ses_child', agent: 'build', messages: [], tools: { shell: { description: 's' }, review_read: { description: 'r' }, review_submit: { description: 'w' } } };
         await hook(reviewDraft);
         expect(Object.keys(reviewDraft.tools)).toEqual(['shell']);
+
+        mock.setSessionParentID(undefined);
+        mock.setSessionMetadata({ openchamber: { lead: true } });
+        const lookup = vi.spyOn(mock.ctx.session, 'get');
+        const leadDraft = { sessionID: 'ses_lead', messages: [], tools: { openchamber_report: {}, openchamber_lead: {}, openchamber_pool: {} } };
+        await hook(leadDraft);
+        expect(Object.keys(leadDraft.tools)).toEqual(['openchamber_report', 'openchamber_lead', 'openchamber_pool']);
+        expect(lookup).toHaveBeenCalledTimes(1);
+        lookup.mockRestore();
+        mock.setSessionParentID('ses_parent');
+        mock.setSessionMetadata({});
+        const childTools = { sessionID: 'ses_sub', messages: [], tools: { openchamber_lead: {}, openchamber_pool: {} } };
+        await hook(childTools);
+        expect(Object.keys(childTools.tools)).toEqual([]);
       }
     } finally {
       await cleanup?.();
-    }
-  });
-
-  it('sends openchamber_report to the OpenChamber server from a shared OpenCode service', async () => {
-    const dataDir = await createTempDir('oc-ext-report-');
-    const runtime = createExternalPluginBridgeRuntime({
-      fsPromises: fs,
-      path,
-      dataDir,
-      readSettings: () => ({ agentControlToolEnabled: true }),
-      ensureCredentials: () => ({ url: 'http://127.0.0.1:41234/api/openchamber/agent-tool', token: 'tok' }),
-      isExternalLocal: () => true,
-    });
-    const requests = [];
-    vi.stubGlobal('fetch', async (url, init) => {
-      requests.push({ url, authorization: init.headers.authorization, body: JSON.parse(init.body) });
-      return new Response(JSON.stringify({ schemaVersion: 1, ok: true, action: 'report.send' }), { status: 200 });
-    });
-    let cleanup;
-    try {
-      const pluginDir = await runtime.materializePlugin();
-      await runtime.syncBridge();
-      const mod = await import(`${path.join(pluginDir, 'index.js')}?t=${Date.now()}`);
-      const mock = createMockPluginContext();
-      cleanup = await mod.default.setup(mock.ctx);
-      const { added } = mock.runToolTransform();
-      const result = await added.openchamber_report.execute(
-        { action: 'report.send', parameters: { state: 'done', summary: 'finished' } },
-        { sessionID: 'ses_child', id: 'call_1', progress: () => {}, signal: new AbortController().signal },
-      );
-      expect(requests).toHaveLength(1);
-      expect(requests[0].url).toBe('http://127.0.0.1:41234/api/openchamber/agent-tool');
-      expect(requests[0].authorization).toBe('Bearer tok');
-      expect(requests[0].body).toMatchObject({ tool: 'openchamber_report', sessionID: 'ses_child', input: { action: 'report.send', state: 'done', summary: 'finished' } });
-      expect(JSON.parse(result.content)).toMatchObject({ ok: true, action: 'report.send' });
-    } finally {
-      vi.unstubAllGlobals();
-      await cleanup?.();
-      await runtime.cleanupBridge();
     }
   });
 

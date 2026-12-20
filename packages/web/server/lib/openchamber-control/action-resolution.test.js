@@ -31,8 +31,14 @@ describe('a namespace the tool name already implies', () => {
     expect(resolveAgentToolAction('read', 'openchamber_usage')).toEqual({ action: 'usage.read' });
     expect(resolveAgentToolAction('usage.read', 'openchamber_usage')).toEqual({ action: 'usage.read' });
     expect(resolveAgentToolAction('get', 'openchamber_usage').error).toContain('usage.read');
+    expect(resolveAgentToolAction('watch.start', 'openchamber_usage').error).toBeDefined();
     // The memory tool's `read` stays its own.
     expect(resolveAgentToolAction('read', 'openchamber_memory')).toEqual({ action: 'memory.read' });
+  });
+
+  test('keeps lead team in the lead tool', () => {
+    expect(resolveAgentToolAction('team', 'openchamber_lead')).toEqual({ action: 'lead.team' });
+    expect(resolveAgentToolAction('lead.team', 'openchamber').error).toBeDefined();
   });
 
   test('keeps a fully qualified action as it is', () => {

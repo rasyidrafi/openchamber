@@ -1956,6 +1956,24 @@ describe('usage.read', () => {
   });
 });
 
+describe('usage watch', () => {
+  it('checks the control setting for quota watches while leaving other watch actions available', async () => {
+    let enabled = false;
+    const execute = vi.fn(async () => ({ accepted: true }));
+    const { service } = createService({
+      readSettingsFromDiskMigrated: async () => ({ agentControlToolEnabled: enabled }),
+      watchRuntime: { execute },
+    });
+    const options = { contextSessionId: 'ses_owner' };
+    await expect(service.execute('watch.start', { mode: 'quota' }, '/repo', options)).rejects.toMatchObject({ statusCode: 403 });
+    expect(execute).not.toHaveBeenCalled();
+    await expect(service.execute('watch.start', { mode: 'immediate' }, '/repo', options)).resolves.toEqual({ accepted: true });
+    enabled = true;
+    await expect(service.execute('watch.start', { mode: 'quota' }, '/repo', options)).resolves.toEqual({ accepted: true });
+    expect(execute).toHaveBeenLastCalledWith('ses_owner', 'watch.start', { mode: 'quota' });
+  });
+});
+
 describe('terminal.read', () => {
   const runtime = {
     listTerminals: () => [{ sessionId: 'term-1', cwd: '/repo', status: 'running', createdAt: 1, mode: 'interactive', purpose: 'shell' }],

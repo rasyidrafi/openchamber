@@ -171,14 +171,19 @@ the user can want independently:
 - `openchamber_usage` — `usage.read`, the provider quotas Settings → Usage
   shows (`../openchamber-control/usage-read.js`): every configured provider's
   result as the page gets it, without `accountLabel`, or one with
-  `providerId`. Off by default:
+  `providerId`, and accepts `target` like the control tool. Off by default:
   enabled only while `agentUsageToolEnabled` is `true`, and the action reads
   the setting on every call and refuses while it is not. Each call runs the
   page's readers again, so the description tells agents to read once per
   decision and that a rate-limited provider answers with its last sample. It
   sits behind Code Mode like notify, since the chat draws nothing from its
   call, and its catalog line says to read it when the user asks about limits
-  or a model choice depends on them, never before every task.
+  or a model choice depends on them, never before every task. While the
+  control tool is off it exposes only `usage.read` with `providerId` and
+  `target`; with the control tool on it gains `usage.watch`, and the control
+  service refuses new quota `watch.start` calls while
+  `agentControlToolEnabled` is `false` so a stale plugin cannot start one
+  (existing watches keep running).
 - `openchamber_terminal` — `terminal.list` and `terminal.read`, the terminal
   panel read-only (`../openchamber-control/terminal-read.js`): the terminals
   open in the session's folder and one's retained output as plain text. Off by
@@ -246,6 +251,9 @@ the user can want independently:
   callback takes the session OpenCode reported, never a payload field, so one
   session cannot report for another. Its description and inputs live in
   `gated-tools.ts`, next to the workflow answer tool's and the deny rules.
+- `openchamber_lead` and `openchamber_pool` expose lead and pool actions through
+  compact Code Mode schemas. Both use the `openchamber` permission. Their
+  declarations are gated by the calling session's lead or pool role.
 
 Both default to on, are toggled in Settings → General → OpenChamber Tools, and take
 effect in the running OpenCode within a couple of seconds: OpenChamber rewrites
@@ -291,8 +299,8 @@ both settings are `false`.
   All other actions of the four tools require a visible row before the
   callback. Only the host can mark a call as visible. The result
   adds saved image paths or the proposed run ID to the row; no secret value
-  or command output goes into card metadata. `openchamber_workflow_answer`,
-  `openchamber_report` and `openchamber_interim` stay direct for the reasons in their entries above.
+  or command output goes into card metadata. `openchamber_workflow_answer`
+  stays direct for the reason in its entry above.
 - Behind Code Mode each tool also registers a namespace of its own name with
   a one-line description (`toolNamespaces`). The catalog always
   lists namespaces with their descriptions but tools only within a small
@@ -735,12 +743,11 @@ a directory with a package manifest resolving its entrypoint. The plugin imports
 nothing and declares plain JSON Schema. Its generated comments and source text
 remain unchanged by the server's TypeScript conversion.
 
-### Why the answer and report tools are denied in the config and allowed per session
+### Why the workflow answer tool is denied in the config and allowed per session
 
 OpenCode applies configuration rules to every agent before reading the session's
-own rules. The managed rules deny the workflow answer tool and the report tool
-globally, while a workflow agent's session allows the first and a session
-another agent runs allows the second. A tool left visible to every session
+own rules. The managed rules deny the workflow answer tool globally, while a
+workflow agent's session allows it. A tool left visible to every session
 costs its schema on every request and gets called where the server refuses it.
 An external OpenCode has no managed config, so the bridge plugin's `context`,
 `compaction` and `generate` hooks remove both from a request unless the

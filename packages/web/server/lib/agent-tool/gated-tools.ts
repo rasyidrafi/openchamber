@@ -15,12 +15,12 @@ export const WORKFLOW_ANSWER_PARAMETER_PROPERTIES = {
 export const WORKFLOW_ANSWER_TOOL_DESCRIPTION = 'Hand over your answer when your prompt asks for one matching a JSON Schema. It is checked on the spot: a mismatch says what to fix, so call again until it is accepted, then end your turn.';
 
 export const REPORT_PARAMETER_PROPERTIES = {
-  state: { type: 'string', enum: [...REPORT_STATES], description: 'done: the work is finished. waiting: something you started will wake this session. needs-decision: you cannot go on without an answer. failed: something stopped you' },
-  summary: { type: 'string', description: 'For the agent that runs this session: brief and to the point, the result or where things stand, in plain words' },
-  waitingFor: { type: 'string', description: 'waiting: short phrase for what will wake this session, such as the background command or subagent you started' },
+  state: { type: 'string', enum: [...REPORT_STATES], description: 'Required. done: finished; waiting: something will wake this session; needs-decision: an answer is needed; failed: work stopped' },
+  summary: { type: 'string', description: 'Required. Brief result or status for the agent running this session' },
+  waitingFor: { type: 'string', description: 'waiting: what will wake this session; defaults to summary' },
   waitingOn: { type: 'array', items: { type: 'string' }, description: 'waiting: the ids of what will wake this session: a background shell (sh_…), a subagent or session (ses_…), a wait or a workflow run. Left out, the wait is bound to everything this session runs now. You are woken when one of them ends or is gone' },
-  minutes: { type: 'integer', minimum: 1, maximum: REPORT_MAX_MINUTES, description: 'waiting: how long that should take' },
-  question: { type: 'string', description: 'needs-decision: the decision you need, in plain text' },
+  minutes: { type: 'integer', minimum: 1, maximum: REPORT_MAX_MINUTES, description: 'waiting: estimate in minutes; defaults to 20' },
+  question: { type: 'string', description: 'needs-decision: the decision needed; defaults to summary' },
   waitOver: { type: 'boolean', description: 'waiting, needs-decision: true when what you reported waiting for before has come or is no longer needed. Left out, that wait goes on with its first report time and first estimate, also across a question and its answer' },
 };
 
@@ -41,9 +41,10 @@ export const FETCH_WHEN_SERVER_ANSWERS = `const fetchWhenServerAnswers = async (
 
 export const REPORT_SUBAGENT_HOOK = `
     const removeReportFromSubagents = async (draft) => {
-      if (!draft.tools || !Object.hasOwn(draft.tools, ${JSON.stringify(REPORT_TOOL)})) return
+      if (!draft.tools || ![${JSON.stringify(REPORT_TOOL)}, "openchamber_lead", "openchamber_pool"].some((name) => Object.hasOwn(draft.tools, name))) return
       const session = await ctx.session.get({ sessionID: draft.sessionID }).catch(() => null)
       if (session?.parentID ?? session?.data?.parentID) delete draft.tools[${JSON.stringify(REPORT_TOOL)}]
+      gateCompactControlTools(draft, session)
     }
     for (const name of ${JSON.stringify(MODEL_REQUEST_HOOKS)}) await ctx.session.hook(name, removeReportFromSubagents)${INTERIM_NOTE_HOOK}`;
 

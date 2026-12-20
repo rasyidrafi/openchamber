@@ -15,7 +15,7 @@ import { createImageGenerationAction } from './generate-image.js';
 import { createSecretRequests } from './secret-request.js';
 import { createUsageReadAction } from './usage-read.js';
 import { createTerminalReadAction } from './terminal-read.js';
-import { dispatchWait, type WaitActionRequest } from './waits.js';
+import { dispatchWait, dispatchWatch, type WaitActionRequest } from './waits.js';
 import { createModelSearch, modelPreferences } from './model-search.js';
 import { createRemoteChildren, NOT_REMOTE, type MachineWork, type RemoteCreateOptions } from './remote-children.js';
 import type { HubCaller } from '../node-self/routes.js';
@@ -999,7 +999,7 @@ export const createOpenChamberControlService = (dependencies: ControlDependencie
       }
       if (action === 'projects.list') return { projects: await projects() };
       if (action === 'models.list') return modelPreferences(await readSettingsFromDiskMigrated());
-      if (action === 'models.search') return searchModels(input, contextDirectory);
+      if (action === 'models.search') return { ...(await searchModels(input, contextDirectory)), preferences: modelPreferences(await readSettingsFromDiskMigrated()) };
       if (action === 'schedule.status') return scheduledTaskService.status();
       if (action.startsWith('schedule.')) {
         const taskID = asNonEmptyString(input.taskId);
@@ -1061,12 +1061,7 @@ export const createOpenChamberControlService = (dependencies: ControlDependencie
         }
         return sessionLinks.link({ sessionId: sessionID, directory, link });
       }
-      if (action.startsWith('watch.')) {
-        if (!watchRuntime) throw new OpenChamberControlError('Watch is unavailable on this server', 503);
-        const owner = asNonEmptyString(options.contextSessionId);
-        if (!owner || options.hubCaller) throw new OpenChamberControlError('Use Watch from the session receiving the reports', 400);
-        return await watchRuntime.execute(owner, action, { ...input });
-      }
+      if (action.startsWith('watch.')) return await dispatchWatch({ action, input, contextSessionId: options.contextSessionId, hubCaller: options.hubCaller, watchRuntime, readSettings: readSettingsFromDiskMigrated });
       if (action === 'pr.watch' || action === 'pr.unwatch' || action === 'wait.list' || action === 'wait.start' || action === 'wait.stop') {
         const sessionID = asNonEmptyString(options.contextSessionId) || '';
         const resolveDirectory = async () => (await resolveSessionDirectory(sessionID)) || asNonEmptyString(contextDirectory);

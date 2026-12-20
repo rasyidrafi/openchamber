@@ -70,14 +70,13 @@ const parseReport = (input: ControlInput) => {
     }))];
     throw new OpenChamberControlError(`${fields.map((field) => FIELD_RULES[field]).join('; ') || 'The report could not be read'}. ${AGAIN}`, 400);
   }
-  const { state, waitingFor, minutes, question } = parsed.data;
-  if (state === 'waiting' && (waitingFor === undefined || minutes === undefined)) {
-    throw new OpenChamberControlError(`waiting needs waitingFor, what will wake this session, and minutes, how long that should take. ${AGAIN}`, 400);
-  }
-  if (state === 'needs-decision' && question === undefined) {
-    throw new OpenChamberControlError(`needs-decision needs question: the decision you need, in plain text. ${AGAIN}`, 400);
-  }
-  return parsed.data;
+  const { state, summary } = parsed.data;
+  return {
+    ...parsed.data,
+    waitingFor: state === 'waiting' ? parsed.data.waitingFor ?? summary : parsed.data.waitingFor,
+    minutes: state === 'waiting' ? parsed.data.minutes ?? 20 : parsed.data.minutes,
+    question: state === 'needs-decision' ? parsed.data.question ?? summary : parsed.data.question,
+  };
 };
 
 export const createSessionReport = ({ updateSessionMetadata, readSession, readLastIdleId, readWork, now = Date.now }: SessionReportDependencies) => {
