@@ -33,7 +33,7 @@ export function SettingsMachineUnavailable({ area, machine, name, reason, onRetr
   const select = React.useContext(SettingsTargetSelection);
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col overflow-y-auto">
-      {reason === 'checkout' && <SettingsProjectSelector className="w-56 max-w-full px-4 pt-3" />}
+      {reason === 'checkout' && area !== 'library' && <SettingsProjectSelector className="w-56 max-w-full px-4 pt-3" />}
       <ContentState
         className="my-auto h-auto flex-none"
         icon={(

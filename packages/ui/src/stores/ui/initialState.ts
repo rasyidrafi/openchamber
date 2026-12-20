@@ -75,6 +75,7 @@ export const createInitialUIState = (): Pick<UIStore,
   | 'worktreesPageProjectId'
   | 'spacesPageProjectId'
   | 'isSettingsDialogOpen'
+  | 'libraryDraftDirty'
   | 'isNewWorktreeDialogOpen'
   | 'newWorktreeDialogProject'
   | 'isModelSelectorOpen'
@@ -329,6 +330,7 @@ export const createInitialUIState = (): Pick<UIStore,
   worktreesPageProjectId: null,
   spacesPageProjectId: null,
   isSettingsDialogOpen: false,
+  libraryDraftDirty: false,
   isNewWorktreeDialogOpen: false,
   newWorktreeDialogProject: null,
   isModelSelectorOpen: false,

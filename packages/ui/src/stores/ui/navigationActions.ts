@@ -49,6 +49,7 @@ export const createNavigationActions: UIStoreSlice<
   | 'forceCloseGuestPage'
   | 'closeMainSurfaces'
   | 'setSettingsDialogOpen'
+  | 'setLibraryDraftDirty'
   | 'setNewWorktreeDialogOpen'
   | 'setModelSelectorOpen'
   | 'setSidebarSection'
@@ -304,6 +305,7 @@ export const createNavigationActions: UIStoreSlice<
   },
 
   setSettingsDialogOpen: (open) => {
+    if (!open && get().libraryDraftDirty) return;
     set((state) => {
       if (!open) {
         return { isSettingsDialogOpen: false };
@@ -313,6 +315,10 @@ export const createNavigationActions: UIStoreSlice<
       }
       return { isSettingsDialogOpen: true, settingsHasOpenedOnce: true };
     });
+  },
+
+  setLibraryDraftDirty: (dirty) => {
+    if (get().libraryDraftDirty !== dirty) set({ libraryDraftDirty: dirty });
   },
 
   setNewWorktreeDialogOpen: (open, project = null) => {

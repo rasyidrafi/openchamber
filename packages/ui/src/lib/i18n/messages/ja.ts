@@ -1,4 +1,7 @@
 import type { I18nKey } from './en';
+import { libraryScopeI18n } from './libraryScope.i18n';
+import { libraryBulkTextI18n } from './libraryBulkText.i18n';
+import { libraryBulkCatalogI18n } from './libraryBulkCatalog.i18n';
 import { settingsDict } from './ja.settings';
 import { linearIssuePickerI18n } from './linear-issue-picker.i18n';
 import { machineWorkI18n } from './machine-work.i18n';
@@ -181,6 +184,9 @@ export const dict: Record<I18nKey, string> = {
   'chat.liveActivity.usedSubagents': '{count} サブエージェントを使用',
   'sessions.sidebar.projectAction.active': 'プロジェクトアクション実行中',
   ...settingsDict,
+  ...libraryScopeI18n.ja,
+  ...libraryBulkTextI18n.ja,
+  ...libraryBulkCatalogI18n.ja,
   ...selectionApprovalI18n.ja,
   ...pendingSteerI18n.ja,
   'gitView.operation.title': 'Git 操作',

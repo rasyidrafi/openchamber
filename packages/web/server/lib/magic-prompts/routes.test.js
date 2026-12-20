@@ -9,6 +9,8 @@ import { execFileSync } from 'child_process';
 import { resolvePrimaryWorktreeRoot, resolveWorktreeTopLevel } from '../git/service.js';
 import { registerCommonRequestMiddleware } from '../server-frame/core-routes.js';
 import { createProjectConfigRuntime } from '../projects/project-config.js';
+import { createProjectDirectoryRuntime } from '../projects/project-directory-runtime.js';
+import { createRegisteredCheckoutResolver } from '../projects/registered-checkout.js';
 import { registerMagicPromptRoutes } from './routes.js';
 
 const createFixture = async () => {
@@ -21,6 +23,8 @@ const createFixture = async () => {
 
   const app = express();
   registerCommonRequestMiddleware(app, { express });
+  const paths = createProjectDirectoryRuntime({ fsPromises, path, normalizeDirectoryPath: (value) => value,
+    readSettingsFromDiskMigrated: async () => ({ projects }), sanitizeProjects: (value) => value });
   registerMagicPromptRoutes(app, {
     fsPromises,
     path,
@@ -28,6 +32,7 @@ const createFixture = async () => {
     projectConfigRuntime: createProjectConfigRuntime({ fsPromises, path, projectsDirPath: path.join(dataDir, 'projects') }),
     readSettingsFromDisk: async () => ({ projects }),
     sanitizeProjects: (input) => input,
+    resolveRegisteredCheckout: createRegisteredCheckoutResolver(paths.resolveOptionalProjectDirectory, async () => projects),
     resolvePrimaryWorktreeRoot,
     resolveWorktreeTopLevel,
   });
@@ -64,6 +69,24 @@ const withFixture = async (run) => {
     await fixture.cleanup();
   }
 };
+
+it('checks exact override presence and the registered checkout before applying one text', async () => withFixture(async ({ app, repo, projects, setGlobal, setProject, sharedPathOf, writeShared }) => {
+  await setGlobal('fixture', 'default');
+  await writeShared(repo, { version: 1, magicPrompts: { other: 'keep' }, unrelated: { keep: true } });
+  const projectRoute = `/api/magic-prompts/fixture/text?scope=project&projectId=repo&directory=${encodeURIComponent(repo)}`;
+  const change = (expectedText, text) => request(app).put(projectRoute).send({ expectedText, text, projectPath: repo });
+  await change(null, '').expect(200);
+  await setProject('repo', 'fixture', 'intervening');
+  await change('', 'stale').expect(409);
+  projects[0].path = path.join(repo, 'moved');
+  await change('intervening', 'wrong checkout').expect(409);
+  expect(JSON.parse(await fsPromises.readFile(sharedPathOf(repo), 'utf8'))).toMatchObject({
+    unrelated: { keep: true }, magicPrompts: { fixture: 'intervening', other: 'keep' },
+  });
+  await request(app).put('/api/magic-prompts/fixture/text').send({ text: 'unguarded' }).expect(400);
+  await request(app).put('/api/magic-prompts/fixture/text').send({ expectedText: '', text: 'stale' }).expect(409);
+  await request(app).put('/api/magic-prompts/fixture/text').send({ expectedText: 'default', text: 'edited' }).expect(200);
+}));
 
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, stdio: 'pipe' });
 

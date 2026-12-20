@@ -1,4 +1,7 @@
 import type { I18nKey } from './en';
+import { libraryScopeI18n } from './libraryScope.i18n';
+import { libraryBulkTextI18n } from './libraryBulkText.i18n';
+import { libraryBulkCatalogI18n } from './libraryBulkCatalog.i18n';
 import { settingsDict } from './ko.settings';
 import { linearIssuePickerI18n } from './linear-issue-picker.i18n';
 import { machineWorkI18n } from './machine-work.i18n';
@@ -181,6 +184,9 @@ export const dict: Record<I18nKey, string> = {
   'chat.liveActivity.usedSubagents': '하위 에이전트 {count}개 사용',
   'sessions.sidebar.projectAction.active': '프로젝트 작업 실행 중',
   ...settingsDict,
+  ...libraryScopeI18n.ko,
+  ...libraryBulkTextI18n.ko,
+  ...libraryBulkCatalogI18n.ko,
   ...selectionApprovalI18n.ko,
   ...pendingSteerI18n.ko,
   'gitView.operation.title': 'Git 작업',

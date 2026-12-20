@@ -23,7 +23,7 @@ Relative imports and the API headings retain `.js` specifiers for emitted JavaSc
 
 - The in-memory scan and metadata caches are authoritative. A disk write that fails or is skipped keeps every entry for the running process, and the next successful write persists the current entries.
 - The data directory is resolved on every call, so a test can point `OPENCHAMBER_DATA_DIR` at a fresh directory. The installed-sources temp file name is unique per write, so two installs finishing together never rename each other's file away.
-- A scan of a subpath that does not exist returns `ok: true` with no items. A failed `ls-tree` reads as an empty catalog, so a mistyped or removed subpath shows no skills instead of an error.
+- A scan of a subpath that does not exist returns `ok: true` with no items. A failed `ls-tree` returns a scan error so the catalog cannot report an authoritative empty result.
 - A root-level `SKILL.md` is dropped from scan results. OpenCode names a skill after the folder that holds it, and a file at the repository root has no such folder name.
 - Explicit and default subpaths preserve spaces, including at either end. A subpath written in a shorthand source (`owner/repo/<subpath>`) is trimmed at its ends; the subpath field keeps it exact. Git's sparse patterns are line-based, so scan uses a literal tree lookup for a subpath with a line break and install refuses folder names it cannot pass as a single pattern. On Windows it also refuses components ending in a space or dot, which may resolve as a different name.
 - Install coalesces repeated selections of an exact path. Distinct selected folders that would install under the same name are skipped, leaving the installed copy and unrelated selections intact.
@@ -53,6 +53,10 @@ keeps remote changes from replacing or deleting an edited installation.
 Web catalog installs register provenance under the skill mutation queue,
 including direct Git installs. Registry reads for sync are strict; the
 Installed badge continues to accept older records with no commit.
+
+### Why a confirmed catalog selection uses a dedicated pinned install route
+
+Catalog scans return the commit of the tree that supplied the displayed selection. `POST /api/config/skills/install-pinned` requires that revision, a credential-free repository source, and an explicit user or project destination. It skips conflicting directories and resolves Git identities on the receiving server. An older server rejects the dedicated route rather than treating the request as an unpinned install. A cached scan created before this contract has no revision and must be refreshed before confirmation.
 
 `../opencode/config-files.d.ts` exposes the existing `OPENCODE_CONFIG_DIR` string used
 by `install.ts`. Its implementation derives the path from environment variables

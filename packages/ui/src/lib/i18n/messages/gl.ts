@@ -1,4 +1,7 @@
 import type { LocaleDictionary } from './en';
+import { libraryScopeI18n } from './libraryScope.i18n';
+import { libraryBulkTextI18n } from './libraryBulkText.i18n';
+import { libraryBulkCatalogI18n } from './libraryBulkCatalog.i18n';
 import { settingsDict } from './gl.settings';
 import { linearIssuePickerI18n } from './linear-issue-picker.i18n';
 import { machineWorkI18n } from './machine-work.i18n';
@@ -180,6 +183,9 @@ export const dict: LocaleDictionary = {
   "chat.liveActivity.usedSubagents": "{count} subaxentes usados",
   "sessions.sidebar.projectAction.active": "Acción do proxecto en curso",
   ...settingsDict,
+  ...libraryScopeI18n.gl,
+  ...libraryBulkTextI18n.gl,
+  ...libraryBulkCatalogI18n.gl,
   ...selectionApprovalI18n.gl,
   ...pendingSteerI18n.gl,
   "gitView.context.configure": "Configurar o repositorio",

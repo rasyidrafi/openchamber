@@ -1,4 +1,7 @@
 import type { I18nKey } from './en';
+import { libraryScopeI18n } from './libraryScope.i18n';
+import { libraryBulkTextI18n } from './libraryBulkText.i18n';
+import { libraryBulkCatalogI18n } from './libraryBulkCatalog.i18n';
 import { settingsDict } from './zh-TW.settings';
 import { linearIssuePickerI18n } from './linear-issue-picker.i18n';
 import { machineWorkI18n } from './machine-work.i18n';
@@ -181,6 +184,9 @@ export const dict: Record<I18nKey, string> = {
   'chat.liveActivity.usedSubagents': '使用了 {count} 個子代理',
   'sessions.sidebar.projectAction.active': '專案操作正在執行',
   ...settingsDict,
+  ...libraryScopeI18n['zh-TW'],
+  ...libraryBulkTextI18n['zh-TW'],
+  ...libraryBulkCatalogI18n['zh-TW'],
   ...selectionApprovalI18n['zh-TW'],
   ...pendingSteerI18n['zh-TW'],
   'gitView.operation.title': 'Git 操作',

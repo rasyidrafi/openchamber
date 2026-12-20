@@ -1,4 +1,7 @@
 import type { I18nKey } from './en';
+import { libraryScopeI18n } from './libraryScope.i18n';
+import { libraryBulkTextI18n } from './libraryBulkText.i18n';
+import { libraryBulkCatalogI18n } from './libraryBulkCatalog.i18n';
 import { settingsDict } from './es.settings';
 import { linearIssuePickerI18n } from './linear-issue-picker.i18n';
 import { machineWorkI18n } from './machine-work.i18n';
@@ -181,6 +184,9 @@ export const dict: Record<I18nKey, string> = {
   'chat.liveActivity.usedSubagents': '{count} subagentes utilizados',
   'sessions.sidebar.projectAction.active': 'Acción del proyecto en curso',
   ...settingsDict,
+  ...libraryScopeI18n.es,
+  ...libraryBulkTextI18n.es,
+  ...libraryBulkCatalogI18n.es,
   ...selectionApprovalI18n.es,
   ...pendingSteerI18n.es,
   'gitView.context.configure': 'Configurar repositorio',

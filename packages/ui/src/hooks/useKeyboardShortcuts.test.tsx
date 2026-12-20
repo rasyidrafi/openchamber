@@ -199,6 +199,11 @@ test('Settings shortcuts work without a chat sync owner or session requests', as
         return event;
       };
       expect((await press('n', 'KeyN', true)).defaultPrevented).toBe(false);
+      useUIStore.getState().setLibraryDraftDirty(true);
+      expect((await press('k', 'KeyK', true)).defaultPrevented).toBe(true);
+      expect((await press('s', 'KeyS')).defaultPrevented).toBe(true);
+      expect(useUIStore.getState().isSettingsDialogOpen).toBe(true);
+      useUIStore.getState().setLibraryDraftDirty(false);
       expect((await press('k', 'KeyK', true)).defaultPrevented).toBe(true);
       expect((await press('s', 'KeyS')).defaultPrevented).toBe(true);
       expect(useUIStore.getState().isSettingsDialogOpen).toBe(false);

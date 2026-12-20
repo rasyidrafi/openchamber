@@ -65,7 +65,7 @@ import { registerTrackedItemsRoutes } from '../tracked-items/routes.js';
 import { registerOpenChamberSessionRoutes } from '../openchamber-sessions/routes.js';
 import { registerOpenChamberControlRoutes } from '../openchamber-control/routes.js';
 import { registerMarkdownImageGrantRoutes } from '../markdown-image-grants/routes.js';
-import { registerSkillRoutes } from '../opencode/skill-routes.js';
+import { registerRuntimeSkillRoutes } from './skill-routes-runtime.js';
 import { registerPluginRoutes } from '../opencode/plugin-routes.js';
 import { getNpmInfo } from '../npm/npm-registry.js';
 import { parseNpmSpec, parsePathSpec, isExactSemver } from '../opencode/plugin-spec.js';
@@ -75,6 +75,8 @@ import { getAgentSources, getAgentConfig, getAgentPermissions, createAgent, upda
 import { getCommandSources, getCommandConfig, createCommand, updateCommand, deleteCommand } from '../opencode/commands.js';
 import { listMcpConfigs, getMcpConfig, createMcpConfig, updateMcpConfig, deleteMcpConfig } from '../opencode/mcp.js';
 import { listSnippets, getSnippet, createSnippet, updateSnippet, deleteSnippet, expandSnippets, previewSnippet } from '../snippets/snippets.js';
+import { registerSnippetBodyRoutes } from '../snippets/routes.js';
+import { createRegisteredCheckoutResolver } from '../projects/registered-checkout.js';
 import {
   listPluginEntries,
   getPluginEntry,
@@ -92,15 +94,6 @@ import {
   encodePluginId,
   decodePluginId,
 } from '../opencode/plugins.js';
-import { SKILL_DIR, SKILL_SCOPE } from '../opencode/config-files.js';
-import { readSkillSupportingFile, writeSkillSupportingFile, deleteSkillSupportingFile } from '../opencode/skill-files.js';
-import { getSkillSources, discoverSkills, mergeDiscoveredSkills, createSkill, updateSkill, deleteSkill, renameSkill, isManagedSkillPath } from '../opencode/skills.js';
-import { getCuratedSkillsSources } from '../skills-catalog/curated-sources.js';
-import { getCacheKey, scanWithCache } from '../skills-catalog/cache.js';
-import { parseSkillRepoSource } from '../skills-catalog/source.js';
-import { scanSkillsRepository } from '../skills-catalog/scan.js';
-import { installSkillsFromRepository } from '../skills-catalog/install.js';
-import { fetchGitHubRepoMetas } from '../skills-catalog/github-meta.js';
 import crypto from 'node:crypto';
 import { createSourceControlAuthStore } from '../source-control/auth-storage.js';
 import { createSourceControlProviders } from '../source-control/provider-registry.js';
@@ -171,7 +164,7 @@ type RouteDependencies =
   & Pick<Parameters<typeof registerOpenCodeRoutes>[1], 'crypto' | 'getOpenCodeResolutionSnapshot' | 'getOpenCodeUpgradeCapability' | 'upgradeOpenCodeCli' | 'getOpenCodeCompatibility' | 'installOpenCodeV2'>
   & Pick<ScheduledTaskOptions, 'projectConfigRuntime' | 'scheduledTasksRuntime' | 'sanitizeProjects' | 'readWaitingPages'>
   & Required<Pick<ScheduledTaskOptions, 'scheduledTaskService'>>
-  & Pick<Parameters<typeof registerSkillRoutes>[1], 'sanitizeSkillCatalogs' | 'isUnsafeSkillRelativePath' | 'getOpenCodePort' | 'getManagedOpenCodeProcessEnv'>
+  & Pick<Parameters<typeof registerRuntimeSkillRoutes>[1], 'sanitizeSkillCatalogs' | 'isUnsafeSkillRelativePath' | 'getOpenCodePort' | 'getManagedOpenCodeProcessEnv'>
   & {
     themeRuntime: ThemeRoutesRuntime; magicPromptRuntime?: Parameters<typeof registerMagicPromptRoutes>[1]['runtime'];
     settingsRuntime: Pick<SettingsRuntime, 'readSettingsFromDisk' | 'readSettingsFromDiskMigrated' | 'persistSettings' | 'persistResolvedSettings' | 'watchSettingsFiles' | 'reconcileExternalSettings' | 'subscribeSettingsChanges' | 'takeSetAsideSettingsFiles'>;
@@ -480,6 +473,9 @@ export const createFeatureRoutesRuntime = (dependencies: FeatureRuntimeDependenc
       getOpenCodeAuthHeaders,
     });
 
+    const resolveRegisteredCheckout = createRegisteredCheckoutResolver(resolveOptionalProjectDirectory,
+      async () => sanitizeProjects((await readSettingsFromDisk())?.projects) ?? []);
+    registerSnippetBodyRoutes(app, { resolveRegisteredCheckout });
     registerConfigEntityRoutes(app, {
       resolveProjectDirectory,
       resolveOptionalProjectDirectory,
@@ -729,12 +725,13 @@ export const createFeatureRoutesRuntime = (dependencies: FeatureRuntimeDependenc
       snapshotRoot: path.join(openchamberDataDir, 'git-ssh-operation-keys'),
     });
     configureSatelliteCredentials({ readAccount: resolveSourceControlAccount, credentialResolver: gitCredentialResolver }, readSettingsFromDisk);
-    registerSkillRoutes(app, {
+    registerRuntimeSkillRoutes(app, {
       fs,
       path,
       os,
       resolveProjectDirectory,
       resolveOptionalProjectDirectory,
+      resolveRegisteredCheckout,
       readSettingsFromDisk,
       sanitizeSkillCatalogs,
       isUnsafeSkillRelativePath,
@@ -743,26 +740,6 @@ export const createFeatureRoutesRuntime = (dependencies: FeatureRuntimeDependenc
       buildOpenCodeUrl,
       getOpenCodeAuthHeaders,
       getOpenCodePort, getManagedOpenCodeProcessEnv,
-      getSkillSources,
-      discoverSkills,
-      mergeDiscoveredSkills,
-      createSkill,
-      updateSkill,
-      deleteSkill,
-      renameSkill,
-      isManagedSkillPath,
-      readSkillSupportingFile,
-      writeSkillSupportingFile,
-      deleteSkillSupportingFile,
-      SKILL_SCOPE,
-      SKILL_DIR,
-      getCuratedSkillsSources,
-      getCacheKey,
-      scanWithCache,
-      parseSkillRepoSource,
-      scanSkillsRepository,
-      installSkillsFromRepository,
-      fetchGitHubRepoMetas,
       getProfiles,
       getProfile,
       createHttpsCredentialReference,
@@ -926,6 +903,7 @@ export const createFeatureRoutesRuntime = (dependencies: FeatureRuntimeDependenc
       path,
       openchamberDataDir, runtime: routeDependencies.magicPromptRuntime,
       projectConfigRuntime, readSettingsFromDisk, sanitizeProjects,
+      resolveRegisteredCheckout,
       resolvePrimaryWorktreeRoot, resolveWorktreeTopLevel,
     });
     registerProjectContextRoutes(app, { projectContextRuntime });

@@ -40,6 +40,7 @@ export type SkillsScanResult = {
   ok: true;
   normalizedRepo: string;
   effectiveSubpath: string | null;
+  commit: string;
   items: SkillsCatalogItem[];
 } | {
   ok: false;
@@ -136,6 +137,12 @@ export async function scanSkillsRepository({
       return { ok: false, error: { kind: 'networkError', message: msg || 'Failed to clone repository' } };
     }
 
+    const head = await runGit(['-C', tempBase, 'rev-parse', 'HEAD'], { timeoutMs: 15_000 });
+    const commit = head.stdout?.trim();
+    if (!head.ok || !commit || !/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(commit)) {
+      return { ok: false, error: { kind: 'networkError', message: 'Could not verify the catalog commit' } };
+    }
+
     const toFsPath = (posixPath: string) => path.join(tempBase, ...String(posixPath || '').split('/').filter(Boolean));
 
     const subpath = effectiveSubpath ? path.posix.normalize(effectiveSubpath.split(path.sep).join('/')).replace(/\/+$/, '').replace(/^\.$/, '') : '';
@@ -173,12 +180,7 @@ export async function scanSkillsRepository({
 
       const listResult = await runGit(listArgs, { timeoutMs: 30_000, maxBuffer: 64 * 1024 * 1024 });
       if (!listResult.ok) {
-        return {
-          ok: true,
-          normalizedRepo: parsed.normalizedRepo,
-          effectiveSubpath,
-          items: [],
-        };
+        return { ok: false, error: { kind: 'networkError', message: 'Could not list the catalog tree' } };
       }
 
       tree = { listing: listResult.stdout, subpath };
@@ -256,6 +258,7 @@ export async function scanSkillsRepository({
       ok: true,
       normalizedRepo: parsed.normalizedRepo,
       effectiveSubpath,
+      commit,
       items,
     };
   } finally {

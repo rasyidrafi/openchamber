@@ -27,6 +27,10 @@ Where a directory's work happens: on the server this window talks to (`local`), 
 
 ## Decisions
 
+### Why remembered repository identities stay marked unread
+
+The sidebar can use a remembered identity to keep a checkout in place while a probe fails. Library bulk settings require the live identity, so reconciliation preserves the unread flag even when it recovers the previous identity and prefix.
+
 ### Why Settings marks the route kind
 
 The inventory reports the active kind, and may list several addresses for that kind. Settings marks the group and uses the first direct address for the browser action. Direct labels contain only host and port, so the browser action infers the scheme.

@@ -16,6 +16,7 @@ Neighbouring stores still own terminal state and the files view's open paths.
 ## Invariants
 
 - There is one `useUIStore` instance for all action groups.
+- Settings refuses to close while a Library bulk draft or partial result is pending. The editor clears the transient guard on discard, completion or unmount. The central close action checks it for shortcuts and callers outside the Settings window; it is never persisted.
 - Initial arrays, maps, templates, and keyboard preferences are created when
   the store initializer runs.
 - Turn-verdict notification preferences start off, and the template editor

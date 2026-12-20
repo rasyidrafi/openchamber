@@ -26,6 +26,17 @@ server needs none.
 
 ## Decisions
 
+### Conditional text edits
+
+`GET /api/magic-prompts/:id/text` reads the selected scope for a conditional
+edit. `PUT` on the same route takes `text` and `expectedText`. A null
+expectation means the exact key is absent; an empty string is an explicit
+override. Project requests name an explicit registered checkout. The write
+also sends the `project.path` from the scope read.
+The target key is compared under the existing write lock. A different key
+changing does not block the edit. The separate route keeps older servers
+from treating a conditional request as an unconditional save.
+
 ### Why the server resolves the owner and not the client
 
 The client knows projects and worktrees only as far as its stores have loaded them, so a cold start or an undiscovered worktree gave a wrong owner. The server reads the project list and git at read time, so every client gets one answer.

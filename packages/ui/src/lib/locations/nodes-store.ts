@@ -139,7 +139,7 @@ const matchedAgain = (project: NodeProject, before: NodeProject, mark: NodeMark)
   const directories = [...new Set([...kept, ...read])];
   const directory = directories[0] ?? null;
   if (project.identity === identity && project.hubProjectDirectory === directory && JSON.stringify(project.hubProjectDirectories) === JSON.stringify(directories)) return project;
-  return { ...project, identityUnread: undefined, identity, prefix, hubProjectDirectory: directory, hubProjectDirectories: directories };
+  return { ...project, identity, prefix, hubProjectDirectory: directory, hubProjectDirectories: directories };
 };
 
 const acceptedMark = (mark: NodeMark, previous?: NodeMark): NodeMark => {

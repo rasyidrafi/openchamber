@@ -12,6 +12,17 @@ This module owns snippet files: discovery, CRUD and hashtag expansion. The `/api
 
 ## Decisions
 
+### Conditional canonical body edits
+
+`GET` and `PUT /api/config/snippets/:name/body` require `scope=global` or
+`scope=project` with an explicit registered checkout directory. A supplied
+`projectId` must agree with that registration.
+The lookup uses the canonical filename in exactly that scope. PUT requires
+the `expectedRevision` from GET and the new `content`. Replacing the body
+keeps the original frontmatter bytes, including keys the editor does not use.
+The revision binds the checkout-specific file path and full file bytes; a
+changed or removed file answers 409 without publishing a write.
+
 ### Sync imports preserve markdown bytes
 
 `createGlobalSnippetFiles` lists actual snippet files and exposes a conditional

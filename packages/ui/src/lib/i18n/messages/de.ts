@@ -1,4 +1,7 @@
 import { settingsDict } from './de.settings';
+import { libraryScopeI18n } from './libraryScope.i18n';
+import { libraryBulkTextI18n } from './libraryBulkText.i18n';
+import { libraryBulkCatalogI18n } from './libraryBulkCatalog.i18n';
 import { linearIssuePickerI18n } from './linear-issue-picker.i18n';
 import { machineWorkI18n } from './machine-work.i18n';
 import { referencePickerI18n } from './reference-picker.i18n';
@@ -180,6 +183,9 @@ export const dict = {
   'chat.liveActivity.usedSubagents': '{count} Unteragenten eingesetzt',
   'sessions.sidebar.projectAction.active': 'Projektaktion aktiv',
   ...settingsDict,
+  ...libraryScopeI18n.de,
+  ...libraryBulkTextI18n.de,
+  ...libraryBulkCatalogI18n.de,
   ...selectionApprovalI18n.de,
   ...pendingSteerI18n.de,
   'gitView.operation.title': 'Git-Vorgang',

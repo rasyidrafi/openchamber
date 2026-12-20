@@ -6,6 +6,7 @@ import {
   createSnippet,
   createGlobalSnippetFiles,
   deleteSnippet,
+  editCanonicalSnippetBody,
   expandSnippets,
   getSnippet,
   listSnippets,
@@ -40,6 +41,21 @@ describe('snippets', () => {
     expect(store.importFile('fixture.md', () => null)).toBe('duplicate');
     expect(fs.readFileSync(target)).toEqual(markup);
     expect(fs.readFileSync(path.join(projectDir, 'snippets', 'FIXTURE.md'), 'utf8')).toBe('legacy');
+  });
+
+  test('updates only the canonical body, preserving exact frontmatter and rejecting stale edits', () => {
+    const prefix = '---\r\ncustom: keep # comment\r\naliases: [other]\r\n---\r\n';
+    const target = '.opencode/snippet/fixture.md';
+    writeSnippet(target, prefix + 'old');
+    const destination = { scope: 'project', directory: projectDir };
+    expect(editCanonicalSnippetBody('other', destination)).toEqual({ status: 'missing' });
+    const baseline = editCanonicalSnippetBody('fixture', destination);
+    expect(baseline).toMatchObject({ status: 'ok', content: 'old' });
+    writeSnippet(target, prefix + 'intervening');
+    const edit = (expectedRevision) => editCanonicalSnippetBody('fixture', destination, { expectedRevision, content: 'new body' });
+    expect(edit(baseline.revision)).toEqual({ status: 'changed' });
+    expect(edit(editCanonicalSnippetBody('fixture', destination).revision)).toMatchObject({ status: 'ok', content: 'new body' });
+    expect(fs.readFileSync(path.join(projectDir, target), 'utf8')).toBe(prefix + 'new body');
   });
 
   test('loads project snippets with aliases and description', () => {

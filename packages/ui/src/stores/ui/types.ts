@@ -182,6 +182,7 @@ export interface UIStore {
   worktreesPageProjectId: string | null;
   spacesPageProjectId: string | null;
   isSettingsDialogOpen: boolean;
+  libraryDraftDirty: boolean;
   isNewWorktreeDialogOpen: boolean;
   newWorktreeDialogProject: { id: string; path: string } | null;
   isModelSelectorOpen: boolean;
@@ -478,6 +479,7 @@ export interface UIStore {
   setSpacesPageProjectId: (projectId: string | null) => void;
   closeMainSurfaces: () => void;
   setSettingsDialogOpen: (open: boolean) => void;
+  setLibraryDraftDirty: (dirty: boolean) => void;
   setNewWorktreeDialogOpen: (open: boolean, project?: UIStore['newWorktreeDialogProject']) => void;
   setModelSelectorOpen: (open: boolean) => void;
   applyTheme: () => void;

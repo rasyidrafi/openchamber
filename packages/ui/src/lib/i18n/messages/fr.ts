@@ -1,4 +1,7 @@
 import type { LocaleDictionary } from './en';
+import { libraryScopeI18n } from './libraryScope.i18n';
+import { libraryBulkTextI18n } from './libraryBulkText.i18n';
+import { libraryBulkCatalogI18n } from './libraryBulkCatalog.i18n';
 import { settingsDict } from './fr.settings';
 import { linearIssuePickerI18n } from './linear-issue-picker.i18n';
 import { machineWorkI18n } from './machine-work.i18n';
@@ -181,6 +184,9 @@ export const dict: LocaleDictionary = {
   'chat.liveActivity.usedSubagents': '{count} sous-agents utilisés',
   'sessions.sidebar.projectAction.active': 'Action du projet en cours',
   ...settingsDict,
+  ...libraryScopeI18n.fr,
+  ...libraryBulkTextI18n.fr,
+  ...libraryBulkCatalogI18n.fr,
   ...selectionApprovalI18n.fr,
   ...pendingSteerI18n.fr,
   'gitView.operation.title': 'Opération Git',
