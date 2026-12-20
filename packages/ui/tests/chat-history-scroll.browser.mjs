@@ -97,12 +97,13 @@ const rowContext = {
 };
 const hub = new IslandHub();
 const listRef = { current: null };
+const motionRef = { current: null };
 function Transcript({ rows, footerHeight }) {
     const nativeContext = useNativeContext(hub, 'history-fixture', undefined);
     const transcript = useTranscriptList({
         sessionKey: 'history-fixture', rows, stickyRowIndices: undefined, endPinningReleased: true,
         showReasoningTraces: false, collapsibleThinkingBlocks: false, registerList,
-        listRef, hub, rowContext, nativeContext,
+        listRef, motionRef, hub, rowContext, nativeContext,
     });
     // Start with the load-older slot above the first row.
     return <>
