@@ -1,6 +1,7 @@
 /** Project knowledge panel (notes, todos, plans, memory): row actions, undo and composers — merged into each locale's main dictionary. */
 export const projectKnowledgeI18n = {
   en: {
+    'rightSidebar.contextNotesTodo.notes.empty': 'No notes yet. Add a note above to keep it with this project.',
     'rightSidebar.contextNotesTodo.notes.selectHint': 'Select a note to read or edit it.',
     'rightSidebar.contextNotesTodo.memory.selectHint': 'Select a memory to read or edit it.',
     'rightSidebar.contextNotesTodo.plans.selectHint': 'Select a plan to open it.',
@@ -43,6 +44,7 @@ export const projectKnowledgeI18n = {
     'rightSidebar.contextNotesTodo.toast.movePlanUnsaved': 'The plan\'s latest edits could not be saved, so it stayed where it was.',
   },
   uk: {
+    'rightSidebar.contextNotesTodo.notes.empty': 'Нотаток ще немає. Додайте нотатку до проєкту в полі вище.',
     'rightSidebar.contextNotesTodo.notes.selectHint': 'Виберіть нотатку, щоб прочитати чи змінити її.',
     'rightSidebar.contextNotesTodo.memory.selectHint': 'Виберіть запис, щоб прочитати чи змінити його.',
     'rightSidebar.contextNotesTodo.plans.selectHint': 'Виберіть план, щоб відкрити його.',
@@ -85,6 +87,7 @@ export const projectKnowledgeI18n = {
     'rightSidebar.contextNotesTodo.toast.movePlanUnsaved': 'Останні зміни в плані не вдалося зберегти, тому він лишився на місці.',
   },
   de: {
+    'rightSidebar.contextNotesTodo.notes.empty': 'Noch keine Notizen. Füge oben eine Notiz zu diesem Projekt hinzu.',
     'rightSidebar.contextNotesTodo.notes.selectHint': 'Wähle eine Notiz, um sie zu lesen oder zu bearbeiten.',
     'rightSidebar.contextNotesTodo.memory.selectHint': 'Wähle einen Eintrag, um ihn zu lesen oder zu bearbeiten.',
     'rightSidebar.contextNotesTodo.plans.selectHint': 'Wähle einen Plan, um ihn zu öffnen.',
@@ -127,6 +130,7 @@ export const projectKnowledgeI18n = {
     'rightSidebar.contextNotesTodo.toast.movePlanUnsaved': 'Die letzten Änderungen am Plan konnten nicht gespeichert werden, daher bleibt er, wo er war.',
   },
   fr: {
+    'rightSidebar.contextNotesTodo.notes.empty': 'Aucune note pour le moment. Ajoutez une note à ce projet dans le champ ci-dessus.',
     'rightSidebar.contextNotesTodo.notes.selectHint': 'Sélectionnez une note pour la lire ou la modifier.',
     'rightSidebar.contextNotesTodo.memory.selectHint': 'Sélectionnez une mémoire pour la lire ou la modifier.',
     'rightSidebar.contextNotesTodo.plans.selectHint': 'Sélectionnez un plan pour l\'ouvrir.',
@@ -169,6 +173,7 @@ export const projectKnowledgeI18n = {
     'rightSidebar.contextNotesTodo.toast.movePlanUnsaved': 'Les dernières modifications du plan n’ont pas pu être enregistrées, il reste donc à sa place.',
   },
   es: {
+    'rightSidebar.contextNotesTodo.notes.empty': 'Aún no hay notas. Añade una nota a este proyecto en el campo de arriba.',
     'rightSidebar.contextNotesTodo.notes.selectHint': 'Selecciona una nota para leerla o editarla.',
     'rightSidebar.contextNotesTodo.memory.selectHint': 'Selecciona una memoria para leerla o editarla.',
     'rightSidebar.contextNotesTodo.plans.selectHint': 'Selecciona un plan para abrirlo.',
@@ -211,6 +216,7 @@ export const projectKnowledgeI18n = {
     'rightSidebar.contextNotesTodo.toast.movePlanUnsaved': 'No se pudieron guardar los últimos cambios del plan, así que se quedó donde estaba.',
   },
   'pt-BR': {
+    'rightSidebar.contextNotesTodo.notes.empty': 'Ainda não há notas. Adicione uma nota a este projeto no campo acima.',
     'rightSidebar.contextNotesTodo.notes.selectHint': 'Selecione uma nota para ler ou editar.',
     'rightSidebar.contextNotesTodo.memory.selectHint': 'Selecione uma memória para ler ou editar.',
     'rightSidebar.contextNotesTodo.plans.selectHint': 'Selecione um plano para abri-lo.',
@@ -253,6 +259,7 @@ export const projectKnowledgeI18n = {
     'rightSidebar.contextNotesTodo.toast.movePlanUnsaved': 'Não foi possível salvar as últimas alterações do plano, então ele ficou onde estava.',
   },
   nl: {
+    'rightSidebar.contextNotesTodo.notes.empty': 'Nog geen notities. Voeg hierboven een notitie aan dit project toe.',
     'rightSidebar.contextNotesTodo.notes.selectHint': 'Kies een notitie om die te lezen of te bewerken.',
     'rightSidebar.contextNotesTodo.memory.selectHint': 'Kies een geheugenitem om het te lezen of te bewerken.',
     'rightSidebar.contextNotesTodo.plans.selectHint': 'Kies een plan om het te openen.',
@@ -295,6 +302,7 @@ export const projectKnowledgeI18n = {
     'rightSidebar.contextNotesTodo.toast.movePlanUnsaved': 'De laatste wijzigingen in het plan konden niet worden opgeslagen, dus het blijft waar het was.',
   },
   pl: {
+    'rightSidebar.contextNotesTodo.notes.empty': 'Nie ma jeszcze notatek. Dodaj notatkę do projektu w polu powyżej.',
     'rightSidebar.contextNotesTodo.notes.selectHint': 'Wybierz notatkę, aby ją przeczytać lub edytować.',
     'rightSidebar.contextNotesTodo.memory.selectHint': 'Wybierz wpis, aby go przeczytać lub edytować.',
     'rightSidebar.contextNotesTodo.plans.selectHint': 'Wybierz plan, aby go otworzyć.',
@@ -337,6 +345,7 @@ export const projectKnowledgeI18n = {
     'rightSidebar.contextNotesTodo.toast.movePlanUnsaved': 'Nie udało się zapisać ostatnich zmian w planie, więc został tam, gdzie był.',
   },
   tr: {
+    'rightSidebar.contextNotesTodo.notes.empty': 'Henüz not yok. Yukarıdaki alandan bu projeye bir not ekleyin.',
     'rightSidebar.contextNotesTodo.notes.selectHint': 'Okumak veya düzenlemek için bir not seçin.',
     'rightSidebar.contextNotesTodo.memory.selectHint': 'Okumak veya düzenlemek için bir hafıza kaydı seçin.',
     'rightSidebar.contextNotesTodo.plans.selectHint': 'Açmak için bir plan seçin.',
@@ -379,6 +388,7 @@ export const projectKnowledgeI18n = {
     'rightSidebar.contextNotesTodo.toast.movePlanUnsaved': 'Plandaki son değişiklikler kaydedilemedi, bu yüzden plan yerinde kaldı.',
   },
   ja: {
+    'rightSidebar.contextNotesTodo.notes.empty': 'まだノートがありません。上の欄からこのプロジェクトにノートを追加できます。',
     'rightSidebar.contextNotesTodo.notes.selectHint': '読む・編集するノートを選択してください。',
     'rightSidebar.contextNotesTodo.memory.selectHint': '読む・編集する項目を選択してください。',
     'rightSidebar.contextNotesTodo.plans.selectHint': '開くプランを選択してください。',
@@ -421,6 +431,7 @@ export const projectKnowledgeI18n = {
     'rightSidebar.contextNotesTodo.toast.movePlanUnsaved': '計画の最新の変更を保存できなかったため、計画は元の場所に残っています。',
   },
   ko: {
+    'rightSidebar.contextNotesTodo.notes.empty': '아직 노트가 없습니다. 위 입력란에서 이 프로젝트에 노트를 추가하세요.',
     'rightSidebar.contextNotesTodo.notes.selectHint': '읽거나 편집할 노트를 선택하세요.',
     'rightSidebar.contextNotesTodo.memory.selectHint': '읽거나 편집할 메모리를 선택하세요.',
     'rightSidebar.contextNotesTodo.plans.selectHint': '열 계획을 선택하세요.',
@@ -463,6 +474,7 @@ export const projectKnowledgeI18n = {
     'rightSidebar.contextNotesTodo.toast.movePlanUnsaved': '플랜의 최근 변경 사항을 저장하지 못해 플랜을 옮기지 않았습니다.',
   },
   'zh-CN': {
+    'rightSidebar.contextNotesTodo.notes.empty': '暂无笔记。在上方输入框中为此项目添加笔记。',
     'rightSidebar.contextNotesTodo.notes.selectHint': '选择一条笔记来阅读或编辑。',
     'rightSidebar.contextNotesTodo.memory.selectHint': '选择一条记忆来阅读或编辑。',
     'rightSidebar.contextNotesTodo.plans.selectHint': '选择一个计划来打开。',
@@ -505,6 +517,7 @@ export const projectKnowledgeI18n = {
     'rightSidebar.contextNotesTodo.toast.movePlanUnsaved': '无法保存计划的最新更改，因此计划保留在原处。',
   },
   'zh-TW': {
+    'rightSidebar.contextNotesTodo.notes.empty': '尚無筆記。請在上方欄位為此專案新增筆記。',
     'rightSidebar.contextNotesTodo.notes.selectHint': '選擇一則筆記來閱讀或編輯。',
     'rightSidebar.contextNotesTodo.memory.selectHint': '選擇一則記憶來閱讀或編輯。',
     'rightSidebar.contextNotesTodo.plans.selectHint': '選擇一個計畫來開啟。',
@@ -547,6 +560,7 @@ export const projectKnowledgeI18n = {
     'rightSidebar.contextNotesTodo.toast.movePlanUnsaved': '無法儲存計畫的最新變更，因此計畫保留在原處。',
   },
   ar: {
+    'rightSidebar.contextNotesTodo.notes.empty': 'لا توجد ملاحظات بعد. أضف ملاحظة لهذا المشروع في الحقل أعلاه.',
     'rightSidebar.contextNotesTodo.notes.selectHint': 'اختر ملاحظة لقراءتها أو تعديلها.',
     'rightSidebar.contextNotesTodo.memory.selectHint': 'اختر ذكرى لقراءتها أو تعديلها.',
     'rightSidebar.contextNotesTodo.plans.selectHint': 'اختر خطة لفتحها.',
@@ -589,6 +603,7 @@ export const projectKnowledgeI18n = {
     'rightSidebar.contextNotesTodo.toast.movePlanUnsaved': 'تعذّر حفظ آخر التعديلات على الخطة، لذا بقيت في مكانها.',
   },
   he: {
+    'rightSidebar.contextNotesTodo.notes.empty': 'עדיין אין הערות. אפשר להוסיף הערה לפרויקט בשדה למעלה.',
     'rightSidebar.contextNotesTodo.notes.selectHint': 'בחרו הערה כדי לקרוא או לערוך אותה.',
     'rightSidebar.contextNotesTodo.memory.selectHint': 'בחרו זיכרון כדי לקרוא או לערוך אותו.',
     'rightSidebar.contextNotesTodo.plans.selectHint': 'בחרו תוכנית כדי לפתוח אותה.',
@@ -631,6 +646,7 @@ export const projectKnowledgeI18n = {
     'rightSidebar.contextNotesTodo.toast.movePlanUnsaved': 'לא ניתן היה לשמור את השינויים האחרונים בתוכנית, ולכן היא נשארה במקומה.',
   },
   it: {
+    'rightSidebar.contextNotesTodo.notes.empty': 'Ancora nessuna nota. Aggiungi una nota a questo progetto nel campo qui sopra.',
     'rightSidebar.contextNotesTodo.notes.selectHint': "Seleziona una nota per leggerla o modificarla.",
     'rightSidebar.contextNotesTodo.memory.selectHint': "Seleziona una memoria per leggerla o modificarla.",
     'rightSidebar.contextNotesTodo.plans.selectHint': "Seleziona un piano per aprirlo.",
@@ -673,6 +689,7 @@ export const projectKnowledgeI18n = {
     'rightSidebar.contextNotesTodo.toast.movePlanUnsaved': "Impossibile salvare le ultime modifiche del piano, quindi è rimasto dov'era.",
   },
   gl: {
+    'rightSidebar.contextNotesTodo.notes.empty': 'Aínda non hai notas. Engade unha nota a este proxecto no campo de arriba.',
     "rightSidebar.contextNotesTodo.notes.selectHint": "Selecciona unha nota para lela ou editala.",
     "rightSidebar.contextNotesTodo.memory.selectHint": "Selecciona unha memoria para lela ou editala.",
     "rightSidebar.contextNotesTodo.plans.selectHint": "Selecciona un plan para abrilo.",

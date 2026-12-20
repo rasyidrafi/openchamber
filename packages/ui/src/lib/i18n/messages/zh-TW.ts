@@ -31,6 +31,8 @@ import { secretRequestI18n } from './secret-request.i18n';
 import { folderGoneI18n } from './folder-gone.i18n';
 import { questionsInChatI18n } from './questions-in-chat.i18n';
 import { sessionNoticesI18n } from './session-notices.i18n';
+import { sessionArchivedI18n } from './session-archived.i18n';
+import { btwAddToChatI18n } from './btw-add-to-chat.i18n';
 import { settingsHintsI18n } from './settings-hints.i18n';
 import { usageStatsI18n } from './usage-stats.i18n';
 import { webSearchI18n } from './websearch.i18n';
@@ -272,6 +274,8 @@ export const dict: Record<I18nKey, string> = {
   ...folderGoneI18n['zh-TW'],
   ...questionsInChatI18n['zh-TW'],
   ...sessionNoticesI18n['zh-TW'],
+  ...sessionArchivedI18n['zh-TW'],
+  ...btwAddToChatI18n['zh-TW'],
   ...settingsHintsI18n['zh-TW'],
   ...usageStatsI18n['zh-TW'],
   ...webSearchI18n['zh-TW'],
@@ -2025,6 +2029,10 @@ export const dict: Record<I18nKey, string> = {
   'planView.actions.sendToNewWorktreeSession': '傳送到新 worktree 會話',
   'planView.actions.runOnSeveralModels': '在多個模型上執行',
   'planView.actions.copyPlanContents': '複製計畫內容',
+  'planView.actions.attachFiles': '附加檔案',
+  'planView.attachUnsupported': '只能附加圖片和 PDF 檔案。已略過 {name}。',
+  'planView.attachTooLarge': '{name} 大於 10 MB，已略過。',
+  'planView.attachFailed': '無法將 {name} 附加至此計劃',
   'planView.state.loading': '載入中...',
   'diffView.binary.unavailable': '該檔案內容無法查看。',
   'diffView.state.whitespaceOnly': '此檔案僅變更了空白字元。',
@@ -2176,6 +2184,9 @@ export const dict: Record<I18nKey, string> = {
   'rightSidebar.contextNotesTodo.notes.addAria': '新增筆記',
   'rightSidebar.contextNotesTodo.notes.actions.expand': '展開筆記',
   'rightSidebar.contextNotesTodo.notes.actions.delete': '刪除筆記',
+  'rightSidebar.contextNotesTodo.notes.attachUnsupported': '只能附加圖片和 PDF 檔案。已跳過 {name}。',
+  'rightSidebar.contextNotesTodo.notes.attachTooLarge': '{name} 大於 10 MB，已跳過。',
+  'rightSidebar.contextNotesTodo.notes.attachFailed': '無法將 {name} 附加到此筆記',
   'rightSidebar.contextNotesTodo.notes.source.selection': '來自對話',
   'rightSidebar.contextNotesTodo.notes.source.agent': '來自代理',
   'rightSidebar.contextNotesTodo.search.noResults': '沒有符合「{query}」的內容。',
@@ -2950,6 +2961,7 @@ export const dict: Record<I18nKey, string> = {
   'chat.chatInput.worktreeQuick': '快速 worktree',
   'chat.chatInput.worktreeCustom': '新增 worktree…',
   'chat.chatInput.drop.insertMention': '放開以插入為提及',
+  'chat.chatInput.drop.referenceSession': '放開以引用工作階段',
   'chat.chatInput.drop.attachFiles': '將檔案拖放至此處以附加',
   'chat.chatInput.fileFallback': '檔案',
   'chat.toolOutputDialog.image.previousAria': '上一張圖片',
@@ -3814,6 +3826,7 @@ export const dict: Record<I18nKey, string> = {
   'quota.window.monthlyCredits': '每月點數',
   'quota.window.purchasedCredits': '已購買點數',
   'quota.window.freeCredits': '免費點數',
+  'quota.window.free': '免費額度',
   'quota.window.billingCycle': '計費週期',
   'quota.window.auto': '自動',
   'quota.window.api': 'API',

@@ -30,6 +30,8 @@ import { secretRequestI18n } from './secret-request.i18n';
 import { folderGoneI18n } from './folder-gone.i18n';
 import { questionsInChatI18n } from './questions-in-chat.i18n';
 import { sessionNoticesI18n } from './session-notices.i18n';
+import { sessionArchivedI18n } from './session-archived.i18n';
+import { btwAddToChatI18n } from './btw-add-to-chat.i18n';
 import { settingsHintsI18n } from './settings-hints.i18n';
 import { usageStatsI18n } from './usage-stats.i18n';
 import { webSearchI18n } from './websearch.i18n';
@@ -210,6 +212,8 @@ export const dict = {
   ...folderGoneI18n.tr,
   ...questionsInChatI18n.tr,
   ...sessionNoticesI18n.tr,
+  ...sessionArchivedI18n.tr,
+  ...btwAddToChatI18n['tr'],
   ...settingsHintsI18n.tr,
   ...usageStatsI18n.tr,
   ...webSearchI18n.tr,
@@ -1914,6 +1918,10 @@ export const dict = {
   'planView.actions.sendToNewWorktreeSession': 'Yeni worktree session\'ına gönder',
   'planView.actions.runOnSeveralModels': 'Birden çok modelde çalıştır',
   'planView.actions.copyPlanContents': 'Plan içeriğini kopyala',
+  'planView.actions.attachFiles': 'Dosya ekle',
+  'planView.attachUnsupported': 'Yalnızca görüntüler ve PDF dosyaları eklenebilir. {name} atlandı.',
+  'planView.attachTooLarge': '{name} 10 MB\'den büyük ve atlandı.',
+  'planView.attachFailed': '{name} bu plana eklenemedi',
   'planView.state.loading': 'Yükleniyor...',
   'diffView.binary.unavailable': 'Bu dosyanın içeriği görüntülenemiyor.',
   'diffView.state.whitespaceOnly': 'Bu dosyada yalnızca boşluklar değişti.',
@@ -2052,6 +2060,9 @@ export const dict = {
   'rightSidebar.contextNotesTodo.notes.addAria': 'Not ekle',
   'rightSidebar.contextNotesTodo.notes.actions.expand': 'Notu genişlet',
   'rightSidebar.contextNotesTodo.notes.actions.delete': 'Notu sil',
+  'rightSidebar.contextNotesTodo.notes.attachUnsupported': 'Yalnızca görüntüler ve PDF dosyaları eklenebilir. {name} atlandı.',
+  'rightSidebar.contextNotesTodo.notes.attachTooLarge': '{name}, 10 MB boyutundan büyük olduğu için atlandı.',
+  'rightSidebar.contextNotesTodo.notes.attachFailed': '{name} bu nota eklenemedi',
   'rightSidebar.contextNotesTodo.notes.source.selection': 'Sohbetten',
   'rightSidebar.contextNotesTodo.notes.source.agent': 'Agent\'tan',
   'rightSidebar.contextNotesTodo.search.noResults': '"{query}" ile eşleşen bir şey yok.',
@@ -2801,6 +2812,7 @@ export const dict = {
   'chat.chatInput.worktreeQuick': 'Hızlı worktree',
   'chat.chatInput.worktreeCustom': 'Yeni worktree…',
   'chat.chatInput.drop.insertMention': 'Mention olarak eklemek için bırak',
+  'chat.chatInput.drop.referenceSession': 'Oturuma atıfta bulunmak için bırak',
   'chat.chatInput.drop.attachFiles': 'Dosyaları eklemek için buraya bırak',
   'chat.chatInput.fileFallback': 'dosya',
   'chat.toolOutputDialog.image.previousAria': 'Önceki görsel',
@@ -3615,6 +3627,7 @@ export const dict = {
   'quota.window.monthlyCredits': 'Aylık Kredi',
   'quota.window.purchasedCredits': 'Satın Alınan Kredi',
   'quota.window.freeCredits': 'Ücretsiz Kredi',
+  'quota.window.free': 'Ücretsiz limit',
   'quota.window.billingCycle': 'Fatura Dönemi',
   'quota.window.auto': 'Otomatik',
   'quota.window.api': 'API',

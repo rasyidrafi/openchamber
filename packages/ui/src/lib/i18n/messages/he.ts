@@ -30,6 +30,8 @@ import { secretRequestI18n } from './secret-request.i18n';
 import { folderGoneI18n } from './folder-gone.i18n';
 import { questionsInChatI18n } from './questions-in-chat.i18n';
 import { sessionNoticesI18n } from './session-notices.i18n';
+import { sessionArchivedI18n } from './session-archived.i18n';
+import { btwAddToChatI18n } from './btw-add-to-chat.i18n';
 import { settingsHintsI18n } from './settings-hints.i18n';
 import { usageStatsI18n } from './usage-stats.i18n';
 import { webSearchI18n } from './websearch.i18n';
@@ -1909,6 +1911,10 @@ export const dict = {
   'planView.actions.sendToNewWorktreeSession': 'שלח להפעלה חדשה בעץ עבודה (worktree)',
   'planView.actions.runOnSeveralModels': 'הרץ על כמה מודלים',
   'planView.actions.copyPlanContents': 'העתק את תוכן התוכנית',
+  'planView.actions.attachFiles': 'צירוף קבצים',
+  'planView.attachUnsupported': 'ניתן לצרף רק תמונות וקבצי PDF. {name} דולג.',
+  'planView.attachTooLarge': '{name} גדול מ-10 MB ודולג.',
+  'planView.attachFailed': 'לא ניתן היה לצרף את {name} לתוכנית זו',
   'planView.state.loading': 'טוען…',
   'diffView.binary.unavailable': 'אי אפשר להציג את התוכן של הקובץ הזה.',
   'diffView.state.whitespaceOnly': 'בקובץ הזה השתנו רק רווחים.',
@@ -2053,6 +2059,9 @@ export const dict = {
   'rightSidebar.contextNotesTodo.notes.addAria': 'הוסף הערה',
   'rightSidebar.contextNotesTodo.notes.actions.expand': 'הרחב הערה',
   'rightSidebar.contextNotesTodo.notes.actions.delete': 'מחק הערה',
+  'rightSidebar.contextNotesTodo.notes.attachUnsupported': 'ניתן לצרף רק תמונות וקובצי PDF. {name} דולג.',
+  'rightSidebar.contextNotesTodo.notes.attachTooLarge': '{name} גדול מ־10 MB ודולג.',
+  'rightSidebar.contextNotesTodo.notes.attachFailed': 'הצירוף של {name} להערה זו נכשל',
   'rightSidebar.contextNotesTodo.notes.source.selection': 'מהצ\'אט',
   'rightSidebar.contextNotesTodo.notes.source.agent': 'מהסוכן',
   'rightSidebar.contextNotesTodo.search.noResults': "אין תוצאות עבור \"{query}\".",
@@ -2833,6 +2842,7 @@ export const dict = {
   'chat.chatInput.worktreeQuick': 'עץ עבודה מהיר',
   'chat.chatInput.worktreeCustom': 'עץ עבודה חדש…',
   'chat.chatInput.drop.insertMention': 'שחרר כדי להוסיף כאזכור',
+  'chat.chatInput.drop.referenceSession': 'שחרר כדי להוסיף הפניה לשיחה',
   'chat.chatInput.drop.attachFiles': 'שחרר קבצים כאן כדי לצרף',
   'chat.chatInput.fileFallback': 'קובץ',
   'chat.toolOutputDialog.image.previousAria': 'התמונה הקודמת',
@@ -3677,6 +3687,7 @@ export const dict = {
   'quota.window.monthlyCredits': 'קרדיטים חודשיים',
   'quota.window.purchasedCredits': 'קרדיטים שנרכשו',
   'quota.window.freeCredits': 'קרדיטים חינמיים',
+  'quota.window.free': 'מכסת החינם',
   'quota.window.billingCycle': 'מחזור חיוב',
   'quota.window.auto': 'אוטומטי',
   'quota.window.api': 'API',
@@ -4143,6 +4154,8 @@ export const dict = {
   ...folderGoneI18n.he,
   ...questionsInChatI18n.he,
   ...sessionNoticesI18n.he,
+  ...sessionArchivedI18n.he,
+  ...btwAddToChatI18n['he'],
   ...settingsHintsI18n.he,
   ...usageStatsI18n.he,
   ...webSearchI18n.he,

@@ -30,6 +30,8 @@ import { secretRequestI18n } from './secret-request.i18n';
 import { folderGoneI18n } from './folder-gone.i18n';
 import { questionsInChatI18n } from './questions-in-chat.i18n';
 import { sessionNoticesI18n } from './session-notices.i18n';
+import { sessionArchivedI18n } from './session-archived.i18n';
+import { btwAddToChatI18n } from './btw-add-to-chat.i18n';
 import { settingsHintsI18n } from './settings-hints.i18n';
 import { usageStatsI18n } from './usage-stats.i18n';
 import { webSearchI18n } from './websearch.i18n';
@@ -273,6 +275,8 @@ export const dict = {
   ...folderGoneI18n.it,
   ...questionsInChatI18n.it,
   ...sessionNoticesI18n.it,
+  ...sessionArchivedI18n.it,
+  ...btwAddToChatI18n['it'],
   ...settingsHintsI18n.it,
   ...usageStatsI18n.it,
   ...webSearchI18n.it,
@@ -1777,6 +1781,10 @@ export const dict = {
   'planView.actions.sendToNewWorktreeSession': "Invia a una nuova sessione worktree",
   'planView.actions.runOnSeveralModels': "Esegui su più modelli",
   'planView.actions.copyPlanContents': "Copia il contenuto del piano",
+  "planView.actions.attachFiles": "Allega file",
+  "planView.attachUnsupported": "È possibile allegare solo immagini e file PDF. {name} è stato ignorato.",
+  "planView.attachTooLarge": "{name} supera i 10 MB ed è stato ignorato.",
+  "planView.attachFailed": "Impossibile allegare {name} a questo piano",
   'planView.state.loading': "Caricamento...",
   'diffView.binary.unavailable': "Impossibile visualizzare il contenuto di questo file.",
   'diffView.state.whitespaceOnly': "In questo file sono cambiati solo gli spazi.",
@@ -1928,6 +1936,9 @@ export const dict = {
   'rightSidebar.contextNotesTodo.notes.addAria': "Aggiungi nota",
   'rightSidebar.contextNotesTodo.notes.actions.expand': "Espandi nota",
   'rightSidebar.contextNotesTodo.notes.actions.delete': "Elimina nota",
+  'rightSidebar.contextNotesTodo.notes.attachUnsupported': 'È possibile allegare solo immagini e file PDF. {name} è stato ignorato.',
+  'rightSidebar.contextNotesTodo.notes.attachTooLarge': '{name} supera i 10 MB ed è stato ignorato.',
+  'rightSidebar.contextNotesTodo.notes.attachFailed': 'Impossibile allegare {name} a questa nota',
   'rightSidebar.contextNotesTodo.notes.source.selection': "Dalla chat",
   'rightSidebar.contextNotesTodo.notes.source.agent': "Dall'agente",
   'rightSidebar.contextNotesTodo.search.noResults': "Nessun risultato per \"{query}\".",
@@ -2673,6 +2684,7 @@ export const dict = {
   'chat.chatInput.worktreeQuick': "Worktree rapido",
   'chat.chatInput.worktreeCustom': "Nuovo worktree…",
   'chat.chatInput.drop.insertMention': "Rilascia per inserire come menzione",
+  'chat.chatInput.drop.referenceSession': 'Rilascia per fare riferimento alla sessione',
   'chat.chatInput.drop.attachFiles': "Rilascia qui i file per allegarli",
   'chat.chatInput.fileFallback': "file",
   'chat.toolOutputDialog.image.previousAria': "Immagine precedente",
@@ -3509,6 +3521,7 @@ export const dict = {
   'quota.window.monthlyCredits': "Crediti mensili",
   'quota.window.purchasedCredits': "Crediti acquistati",
   'quota.window.freeCredits': "Crediti gratuiti",
+  'quota.window.free': "Assegnazione gratuita",
   'quota.window.billingCycle': "Ciclo di fatturazione",
   'quota.window.auto': "Auto",
   'quota.window.api': "API",

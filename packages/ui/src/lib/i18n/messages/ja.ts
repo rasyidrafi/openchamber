@@ -31,6 +31,8 @@ import { secretRequestI18n } from './secret-request.i18n';
 import { folderGoneI18n } from './folder-gone.i18n';
 import { questionsInChatI18n } from './questions-in-chat.i18n';
 import { sessionNoticesI18n } from './session-notices.i18n';
+import { sessionArchivedI18n } from './session-archived.i18n';
+import { btwAddToChatI18n } from './btw-add-to-chat.i18n';
 import { settingsHintsI18n } from './settings-hints.i18n';
 import { usageStatsI18n } from './usage-stats.i18n';
 import { webSearchI18n } from './websearch.i18n';
@@ -272,6 +274,8 @@ export const dict: Record<I18nKey, string> = {
   ...folderGoneI18n.ja,
   ...questionsInChatI18n.ja,
   ...sessionNoticesI18n.ja,
+  ...sessionArchivedI18n.ja,
+  ...btwAddToChatI18n['ja'],
   ...settingsHintsI18n.ja,
   ...usageStatsI18n.ja,
   ...webSearchI18n.ja,
@@ -2038,6 +2042,10 @@ export const dict: Record<I18nKey, string> = {
   'planView.actions.sendToNewWorktreeSession': '新しいワークツリーセッションに送信',
   'planView.actions.runOnSeveralModels': '複数のモデルで実行',
   'planView.actions.copyPlanContents': '計画内容をコピー',
+  'planView.actions.attachFiles': 'ファイルを添付',
+  'planView.attachUnsupported': '添付できるのは画像とPDFファイルのみです。{name} はスキップされました。',
+  'planView.attachTooLarge': '{name} は 10 MB を超えるためスキップされました。',
+  'planView.attachFailed': '{name} をこのプランに添付できませんでした',
   'planView.state.loading': '読み込み中...',
   'diffView.binary.unavailable': 'このファイルの内容は表示できません。',
   'diffView.state.whitespaceOnly': 'このファイルでは空白のみが変更されています。',
@@ -2189,6 +2197,9 @@ export const dict: Record<I18nKey, string> = {
   'rightSidebar.contextNotesTodo.notes.addAria': 'ノートを追加',
   'rightSidebar.contextNotesTodo.notes.actions.expand': 'ノートを展開',
   'rightSidebar.contextNotesTodo.notes.actions.delete': 'ノートを削除',
+  'rightSidebar.contextNotesTodo.notes.attachUnsupported': '添付できるのは画像とPDFファイルのみです。{name}はスキップされました。',
+  'rightSidebar.contextNotesTodo.notes.attachTooLarge': '{name}は10 MBを超えているためスキップされました。',
+  'rightSidebar.contextNotesTodo.notes.attachFailed': '{name}をこのノートに添付できませんでした',
   'rightSidebar.contextNotesTodo.notes.source.selection': 'チャットから',
   'rightSidebar.contextNotesTodo.notes.source.agent': 'エージェントから',
   'rightSidebar.contextNotesTodo.search.noResults': '「{query}」に一致するものはありません。',
@@ -2972,6 +2983,7 @@ export const dict: Record<I18nKey, string> = {
   'chat.chatInput.worktreeQuick': 'クイックワークツリー',
   'chat.chatInput.worktreeCustom': '新しいワークツリー…',
   'chat.chatInput.drop.insertMention': 'ドロップしてメンションとして挿入',
+  'chat.chatInput.drop.referenceSession': 'ドロップしてセッションを参照',
   'chat.chatInput.drop.attachFiles': 'ここにファイルをドロップして添付',
   'chat.chatInput.fileFallback': 'ファイル',
   'chat.toolOutputDialog.image.previousAria': '前の画像',
@@ -3810,6 +3822,7 @@ export const dict: Record<I18nKey, string> = {
   'quota.window.monthlyCredits': '月間クレジット',
   'quota.window.purchasedCredits': '購入済みクレジット',
   'quota.window.freeCredits': '無料クレジット',
+  'quota.window.free': '無料枠',
   'quota.window.billingCycle': '請求サイクル',
   'quota.window.auto': '自動',
   'quota.window.api': 'API',

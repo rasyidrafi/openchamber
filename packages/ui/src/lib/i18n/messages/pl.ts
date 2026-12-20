@@ -31,6 +31,8 @@ import { secretRequestI18n } from './secret-request.i18n';
 import { folderGoneI18n } from './folder-gone.i18n';
 import { questionsInChatI18n } from './questions-in-chat.i18n';
 import { sessionNoticesI18n } from './session-notices.i18n';
+import { sessionArchivedI18n } from './session-archived.i18n';
+import { btwAddToChatI18n } from './btw-add-to-chat.i18n';
 import { settingsHintsI18n } from './settings-hints.i18n';
 import { usageStatsI18n } from './usage-stats.i18n';
 import { webSearchI18n } from './websearch.i18n';
@@ -272,6 +274,8 @@ export const dict: Record<I18nKey, string> = {
   ...folderGoneI18n.pl,
   ...questionsInChatI18n.pl,
   ...sessionNoticesI18n.pl,
+  ...sessionArchivedI18n.pl,
+  ...btwAddToChatI18n['pl'],
   ...settingsHintsI18n.pl,
   ...usageStatsI18n.pl,
   ...webSearchI18n.pl,
@@ -1631,6 +1635,7 @@ export const dict: Record<I18nKey, string> = {
   'chat.chatInput.draftPicker.noBranchesFound': 'Nie znaleziono gałęzi ani worktree.',
   'chat.chatInput.drop.attachFiles': 'Drop files here to attach',
   'chat.chatInput.drop.insertMention': 'Drop to insert as mention',
+  'chat.chatInput.drop.referenceSession': 'Upuść, aby wstawić odnośnik do sesji',
   'chat.chatInput.fileFallback': 'file',
   'chat.chatInput.placeholder.chat': 'Planuj, buduj lub pytaj. @ aby wspomnieć, $ dla umiejętności, / dla poleceń',
   'chat.chatInput.placeholder.chatCompact': 'Planuj, buduj lub pytaj',
@@ -3281,6 +3286,10 @@ export const dict: Record<I18nKey, string> = {
   'openInApp.toast.sshUnresolved': 'Nie udało się odczytać ustawień SSH tej maszyny, więc {app} nie został otwarty. Sprawdź jej polecenie SSH.',
   'openInApp.toast.sshUnsupported': '{app} nie może otworzyć tego projektu przez SSH.',
   'planView.actions.copyPlanContents': 'Kopiuj treść planu',
+  'planView.actions.attachFiles': 'Dołącz pliki',
+  'planView.attachUnsupported': 'Można dołączać tylko obrazy i pliki PDF. Pominięto {name}.',
+  'planView.attachTooLarge': '{name} ma więcej niż 10 MB i został pominięty.',
+  'planView.attachFailed': 'Nie udało się dołączyć {name} do tego planu',
   'planView.actions.implement': 'Wdróż',
   'planView.actions.improve': 'Ulepsz',
   'planView.actions.sendToNewSession': 'Wyślij do nowej sesji',
@@ -3413,6 +3422,9 @@ export const dict: Record<I18nKey, string> = {
   'rightSidebar.contextNotesTodo.notes.addAria': 'Dodaj notatkę',
   'rightSidebar.contextNotesTodo.notes.actions.expand': 'Rozwiń notatkę',
   'rightSidebar.contextNotesTodo.notes.actions.delete': 'Usuń notatkę',
+  'rightSidebar.contextNotesTodo.notes.attachUnsupported': 'Załączać można tylko obrazy i pliki PDF. Pominięto {name}.',
+  'rightSidebar.contextNotesTodo.notes.attachTooLarge': '{name} jest większy niż 10 MB i został pominięty.',
+  'rightSidebar.contextNotesTodo.notes.attachFailed': 'Nie udało się załączyć {name} do tej notatki',
   'rightSidebar.contextNotesTodo.notes.source.selection': 'Z czatu',
   'rightSidebar.contextNotesTodo.notes.source.agent': 'Od agenta',
   'rightSidebar.contextNotesTodo.search.noResults': 'Nic nie pasuje do "{query}".',
@@ -3819,6 +3831,7 @@ export const dict: Record<I18nKey, string> = {
   'quota.window.monthlyCredits': 'Kredyty miesięczne',
   'quota.window.purchasedCredits': 'Kupione kredyty',
   'quota.window.freeCredits': 'Darmowe kredyty',
+  'quota.window.free': 'Limit bezpłatny',
   'quota.window.billingCycle': 'Cykl rozliczeniowy',
   'quota.window.auto': 'Automatyczny',
   'quota.window.api': 'API',
