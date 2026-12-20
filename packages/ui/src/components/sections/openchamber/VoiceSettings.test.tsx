@@ -86,13 +86,22 @@ describe('VoiceSettings endpoint paths', () => {
     Array.from(host.querySelectorAll('input')).find((element) => element.placeholder === placeholder)
   );
 
+  const openCallSettings = async () => {
+    const manage = host.querySelector<HTMLButtonElement>('[aria-label="Voice call: Models and providers"]')!;
+    await act(async () => manage.click());
+    return host.querySelector('[data-settings-item="voice.call"]')!;
+  };
+
   test('shows a prompt when no voice call model is selected', async () => {
     globalThis.fetch = async (input) => String(input).includes('/api/voice-call/config')
       ? Response.json({ enabled: false, baseUrl: '', model: '', voice: '', hasApiKey: false, configured: false, canConfigure: true, transport: 'datachannel' })
       : Response.json({});
     await act(async () => root.render(<I18nProvider><VoiceSettings /></I18nProvider>));
-    const card = host.querySelector('[data-settings-item="voice.call"]')!;
+    expect(host.querySelector('[aria-label="Server URL"]')).toBeNull();
+    const card = await openCallSettings();
     expect(card.querySelector('[aria-label="Model"]')?.textContent).toBe('Select model...');
+    await act(async () => Array.from(host.querySelectorAll('button')).find(button => button.textContent === 'Voice')?.click());
+    expect(host.querySelector('[data-settings-item="voice.input"]')).not.toBeNull();
   });
 
   test('saves voice call settings and reloads without exposing the key', async () => {
@@ -112,7 +121,7 @@ describe('VoiceSettings endpoint paths', () => {
       return Response.json({});
     };
     await act(async () => root.render(<I18nProvider><VoiceSettings /></I18nProvider>));
-    const card = host.querySelector('[data-settings-item="voice.call"]')!;
+    const card = await openCallSettings();
     const address = card.querySelector<HTMLInputElement>('[aria-label="Server URL"]')!;
     const key = card.querySelector<HTMLInputElement>('[aria-label="API key"]')!;
     await act(async () => {
@@ -126,8 +135,9 @@ describe('VoiceSettings endpoint paths', () => {
     expect(changes).toBe(1);
     expect(key.value).toBe('');
     await act(async () => root.render(<I18nProvider><div /></I18nProvider>));
+    useVoiceTab.getState().setTab('voice');
     await act(async () => root.render(<I18nProvider><VoiceSettings /></I18nProvider>));
-    const reloaded = host.querySelector('[data-settings-item="voice.call"]')!;
+    const reloaded = await openCallSettings();
     expect(reloaded.querySelector<HTMLInputElement>('[aria-label="Server URL"]')?.value).toBe('https://other.example/v1');
     expect(reloaded.querySelector<HTMLInputElement>('[aria-label="API key"]')?.value).toBe('');
     expect(reloaded.textContent).not.toContain('private-key');
@@ -141,8 +151,8 @@ describe('VoiceSettings endpoint paths', () => {
     const card = host.querySelector('[data-settings-item="voice.call"]')!;
     expect(card.textContent).toContain('This client cannot change voice call settings.');
     expect(card.textContent).toContain('The voice is controlled by your account.');
-    expect(card.querySelectorAll('input:enabled, select:enabled')).toHaveLength(0);
-    expect(Array.from(card.querySelectorAll('button')).some(button => button.textContent === 'Save')).toBe(false);
+    expect(card.textContent).toContain('codex/gpt-live-1.1-codex');
+    expect(card.querySelectorAll('input, select, button')).toHaveLength(0);
   });
 
   test('shows the selected Kokoro speaker and requires acceptance before downloading Supertonic', async () => {

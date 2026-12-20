@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-type VoiceTab = 'voice' | 'recognition' | 'speech';
+type VoiceTab = 'voice' | 'recognition' | 'speech' | 'call';
 export const useVoiceTab = create<{ tab: VoiceTab; setTab: (tab: VoiceTab) => void }>(set => ({
     tab: 'voice',
     setTab: tab => set({ tab }),
@@ -8,6 +8,7 @@ export const useVoiceTab = create<{ tab: VoiceTab; setTab: (tab: VoiceTab) => vo
 
 export function useVoiceDetail(active: boolean) {
     return useVoiceTab(({ tab }) => !active || tab === 'voice' ? null
+        : tab === 'call' ? 'settings.voice.call.title'
         : tab === 'recognition' ? 'settings.voice.page.section.speechRecognition' : 'settings.voice.page.assistant');
 }
 

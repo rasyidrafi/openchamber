@@ -42,7 +42,7 @@ import { z } from 'zod';
 import { installedVoiceOptions, holosPreview, previews, type LocalSpeechModel, type VoiceOption } from './installedVoiceOptions';
 import { LongVoicePicker } from './LongVoicePicker';
 
-import { useVoiceTab } from './voiceSettingsTabs';
+import { useVoiceDetail, useVoiceTab } from './voiceSettingsTabs';
 import { VoiceModelList } from './VoiceModelList';
 import { VoiceCard, VoiceToggle, SpeechControl } from './VoiceControls';
 import { Switch } from '@/components/ui/switch';
@@ -546,7 +546,7 @@ export const VoiceSettings: React.FC = () => {
             )}
         </>
     );
-    const heading = tab === 'recognition' ? t('settings.voice.page.section.speechRecognition') : t('settings.voice.page.assistant');
+    const heading = useVoiceDetail(true);
     return (
         <div className="@container">
             {tab === 'voice' ? (
@@ -563,7 +563,7 @@ export const VoiceSettings: React.FC = () => {
                             {sttProvider === 'local' ? <LocalSttFields catalog={localTtsModels} compact /> : (
                                 <Button variant="outline" size="sm" className="h-7 w-fit max-w-full justify-between" onClick={() => setTab('recognition')}>
                                     <span className="truncate">{(sttProvider === 'opencode' ? sttOpencodeModel : sttModel) || inputProvider}</span>
-                                    <Icon name="arrow-right-s" className="size-4 rtl:rotate-180" />
+                                    <Icon name="arrow-right-s" className="size-4" />
                                 </Button>
                             )}
                             <div>
@@ -583,8 +583,8 @@ export const VoiceSettings: React.FC = () => {
                                 <SpeechControl label={t('settings.voice.page.field.speechVolume')} value={speechVolume} setValue={setSpeechVolume} volume />
                             </div>
                         </VoiceCard>
+                        <div className="col-span-full"><VoiceCallSettings /></div>
                     </div>
-                    <VoiceCallSettings />
                     {(voiceProvider === 'local' || voiceProvider === 'say') && (
                         <section className="space-y-2" data-settings-item="voice.languages">
                             <h2 className="typography-settings-group-title">{t('settings.voice.page.byLanguage')}</h2>
@@ -600,12 +600,13 @@ export const VoiceSettings: React.FC = () => {
             ) : !isMobile && (
                 <div className="mb-6 flex flex-wrap items-center gap-2">
                     <button type="button" onClick={() => setTab('voice')} className="typography-ui-label flex items-center gap-1 text-muted-foreground hover:text-foreground">
-                        <Icon name="arrow-left" className="size-4 rtl:rotate-180" />{t('settings.page.voice.title')}
+                        <Icon name="arrow-left" className="size-4" />{t('settings.page.voice.title')}
                     </button>
                     <span className="text-muted-foreground">/</span>
-                    <h2 className="typography-settings-section-title">{heading}</h2>
+                    <h2 className="typography-settings-section-title">{heading && t(heading)}</h2>
                 </div>
             )}
+            {tab === 'call' && <VoiceCallSettings detail />}
             {tab === 'recognition' && (
                 <div data-settings-item="voice.speech-recognition" className="space-y-5">
                     <SettingsFieldRow
