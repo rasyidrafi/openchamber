@@ -85,22 +85,14 @@ const BtwPanelView: React.FC<{
                 onAddToChat={onAddToChat}
             />
         );
-    } else if (panel.creating) {
-        stage = (
-            <BtwFrame key="creating">
-                <div className="flex items-center gap-2 px-4 py-4 text-sm text-muted-foreground">
-                    <Icon name="loader-4" className="size-4 animate-spin" />
-                    <span>{t('chat.btw.loading')}</span>
-                </div>
-            </BtwFrame>
-        );
-    } else if (panel.pending) {
+    } else if (panel.creating || panel.pending) {
+        const exitLabel = panel.creating ? t('chat.btw.collapseAria') : t('chat.btw.cancelAria');
         stage = (
             <BtwFrame
                 key="pending"
-                draftHint={t('chat.btw.draftHint')}
+                starting={panel.creating}
                 collapsed={panel.collapsed}
-                actions={(
+                actions={!panel.collapsed && (
                     <Tooltip>
                         <TooltipTrigger asChild>
                             <Button
@@ -108,12 +100,12 @@ const BtwPanelView: React.FC<{
                                 variant="ghost"
                                 size="icon"
                                 onClick={onExit}
-                                aria-label={t('chat.btw.cancelAria')}
+                                aria-label={exitLabel}
                             >
                                 <Icon name="close" className="size-4" />
                             </Button>
                         </TooltipTrigger>
-                        <TooltipContent side="top" sideOffset={6}>{t('chat.btw.cancelAria')}</TooltipContent>
+                        <TooltipContent side="top" sideOffset={6}>{exitLabel}</TooltipContent>
                     </Tooltip>
                 )}
             />
@@ -219,11 +211,25 @@ const BtwFrame: React.FC<{
     titleClickLabel?: string;
     collapsed?: boolean;
     headerSpinner?: boolean;
-    draftHint?: string;
+    starting?: boolean;
     maxHeight?: number;
     children?: React.ReactNode;
-}> = ({ actions, onTitleClick, titleClickLabel, collapsed, headerSpinner, draftHint, maxHeight, children }) => (
-    <ComposerFloatingPanel role="dialog" ariaLabel="btw" compact={collapsed} maxHeight={maxHeight} header={<>
+}> = ({ actions, onTitleClick, titleClickLabel, collapsed, headerSpinner, starting, maxHeight, children }) => {
+    const { t } = useI18n();
+    const title = (
+        <>
+            {starting || headerSpinner ? (
+                <Spinner className="size-3.5 shrink-0 text-[var(--status-info)]" />
+            ) : (
+                <Icon name="chat-ai-3" className="size-3.5 shrink-0" />
+            )}
+            <span className="typography-ui-label truncate font-medium text-foreground" role={starting ? 'status' : undefined}>
+                {starting ? t('chat.btw.loading') : t('chat.btw.title')}
+            </span>
+        </>
+    );
+    const header = (
+        <>
             {onTitleClick ? (
                 <Tooltip>
                     <TooltipTrigger asChild>
@@ -231,13 +237,9 @@ const BtwFrame: React.FC<{
                             type="button"
                             onClick={onTitleClick}
                             aria-label={titleClickLabel}
-                            className="flex min-w-0 items-center gap-2 text-start text-muted-foreground transition-colors hover:text-foreground"
+                            className="flex min-h-8 min-w-0 items-center gap-2 text-start text-muted-foreground transition-colors hover:text-foreground"
                         >
-                            {headerSpinner ? (
-                                <Spinner className="size-3.5 shrink-0" />
-                            ) : (
-                                <Icon name="chat-ai-3" className="size-3.5 shrink-0" />
-                            )}
+                            {title}
                             <Icon name={collapsed ? 'arrow-up-s' : 'arrow-down-s'} className="size-4 shrink-0" />
                         </button>
                     </TooltipTrigger>
@@ -245,21 +247,24 @@ const BtwFrame: React.FC<{
                 </Tooltip>
             ) : (
                 <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
-                    <Icon name="chat-ai-3" className="size-3.5 shrink-0" />
-                    {draftHint ? <span className="typography-ui-label truncate">{draftHint}</span> : null}
+                    {title}
                 </span>
             )}
             <div className="min-w-0 flex-1" />
             {actions}
-    </>}>
-        {children ? (
-            <>
-                {children}
-                <div className="h-2 shrink-0" />
-            </>
-        ) : null}
-    </ComposerFloatingPanel>
-);
+        </>
+    );
+    return (
+        <ComposerFloatingPanel role="dialog" ariaLabel={t('chat.btw.title')} compact={collapsed} maxHeight={maxHeight} header={header}>
+            {children ? (
+                <>
+                    {children}
+                    <div className="h-2 shrink-0" />
+                </>
+            ) : null}
+        </ComposerFloatingPanel>
+    );
+};
 
 const BtwSheet: React.FC<{
     sessionRef: BtwSessionRef;
@@ -383,21 +388,23 @@ const BtwExpandedSheet: React.FC<{
 }> = ({ sessionRef, boundaryMessageID, actions, onTitleClick, titleClickLabel }) => {
     const data = useBtwSessionData(sessionRef.btwSessionId, sessionRef.directory, boundaryMessageID);
     const bodyRef = React.useRef<HTMLDivElement | null>(null);
-    const BTW_FRAME_CHROME_PX = 48;
+    const BTW_FRAME_CHROME_PX = 52;
     const frameMaxHeight = useMobileAutocompleteMaxHeight(bodyRef, true, 520 + BTW_FRAME_CHROME_PX, 0, 'btw');
 
     return (
-        <BtwFrame actions={actions} onTitleClick={onTitleClick} titleClickLabel={titleClickLabel} collapsed={false} maxHeight={frameMaxHeight}>
-            <ChatSurfaceProvider mode="peek">
-                <ChatTranscriptDirectoryContext.Provider value={sessionRef.directory}>
-                    <BtwMessages
-                        key={sessionRef.btwSessionId}
-                        sessionRef={sessionRef}
-                        data={data}
-                        bodyRef={bodyRef}
-                    />
-                </ChatTranscriptDirectoryContext.Provider>
-            </ChatSurfaceProvider>
+        <BtwFrame actions={actions} onTitleClick={onTitleClick} titleClickLabel={titleClickLabel} starting={data.isEmpty} maxHeight={frameMaxHeight}>
+            {!data.isEmpty && (
+                <ChatSurfaceProvider mode="peek">
+                    <ChatTranscriptDirectoryContext.Provider value={sessionRef.directory}>
+                        <BtwMessages
+                            key={sessionRef.btwSessionId}
+                            sessionRef={sessionRef}
+                            data={data}
+                            bodyRef={bodyRef}
+                        />
+                    </ChatTranscriptDirectoryContext.Provider>
+                </ChatSurfaceProvider>
+            )}
         </BtwFrame>
     );
 };
@@ -413,15 +420,6 @@ const BtwMessages: React.FC<{
     const scrollerRef = React.useMemo(() => ({ current: follow.scroller }), [follow.scroller]);
     useScrollShadow(scrollerRef);
     useDropSettledFormDrafts({ sessionId: sessionRef.btwSessionId, directory: sessionRef.directory }, data.sessionForms, data.sessionRecoveredQuestions, runtimeKey);
-
-    if (data.isEmpty) {
-        return (
-            <div className="flex items-center gap-2 px-4 py-4 text-sm text-muted-foreground">
-                <Icon name="loader-4" className="size-4 animate-spin" />
-                <span>{t('chat.btw.loading')}</span>
-            </div>
-        );
-    }
 
     const footer = (
         <>

@@ -81,6 +81,7 @@ describe('BtwPanel', () => {
     });
 
     test('renders a comment-only message in the transcript', async () => {
+        expect(container.querySelector('[role="status"]')?.textContent).toBe('Starting side chat…');
         const store = getSyncChildStores().getChild(directory);
         if (!store) throw new Error('Expected mounted directory store');
         await act(async () => store.setState({
@@ -88,6 +89,8 @@ describe('BtwPanel', () => {
             message: { [sessionID]: [quote, user] },
             part: { [user.id]: [{ id: 'part', sessionID, messageID: user.id, type: 'text', text: '' }] },
         }));
+        expect(container.textContent).not.toContain('Starting side chat…');
+        expect(container.textContent).toContain('Side chat');
         expect(container.textContent).toContain('Quoted from an earlier message');
         expect(container.textContent).toContain('Why is that?');
         const card = container.querySelector<HTMLElement>('[role="button"]');
