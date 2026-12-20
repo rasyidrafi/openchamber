@@ -468,6 +468,7 @@ function SessionNodeItemComponent(props: SessionNodeItemProps): React.ReactNode 
           ) : null}
 
           <SessionRowActions
+            archiveBlocked={isStreaming || waitingOnUser}
             layout={actionLayout}
             session={session}
             sessionTitle={sessionTitle}

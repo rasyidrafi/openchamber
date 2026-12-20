@@ -1,5 +1,6 @@
 import React from 'react';
 import { ensureLineageLoaded } from '@/sync/session-children-window';
+import { readOpenTurnSessionIds, useBackgroundWorkSessionIds, useGlobalSessionStatusStore } from '@/sync/global-session-status';
 import { areChildSessionsWindowed } from '@/stores/childSessionsWindow';
 import { collectSessionSubtreeIds } from '../sessions/sessionSubtreeActions';
 import { toast } from '@/components/ui';
@@ -150,6 +151,10 @@ export const useSidebarBulkActions = (args: Args) => {
   );
 
   const bulkShowsMarkDone = sessionWorkEnabled && !bulkScopeIsArchived;
+  const selection = React.useMemo(() => Array.from(selectedIds), [selectedIds]);
+  const background = useBackgroundWorkSessionIds(selection);
+  const archiveBlocked = useGlobalSessionStatusStore((state) => hasSelection && selection.every((id) =>
+    state.activeSessionIds.has(id) || background.has(id)));
   const bulkCanMarkDone = bulkShowsMarkDone && hasSelection
     && selectSessionsToMarkDone(selectedIds, rowOrderRegistry?.getSessionsById() ?? EMPTY_SESSIONS_BY_ID).length > 0;
 
@@ -241,7 +246,11 @@ export const useSidebarBulkActions = (args: Args) => {
       }
       useSessionMultiSelectStore.getState().removeMany(deletedIds);
     } else {
-      const { archivedIds, failedIds } = await archiveSessions(ids);
+      const busy = readOpenTurnSessionIds();
+      const ready = ids.filter((id) => !busy.has(id));
+      if (ready.length !== ids.length) toast.info(t('sessions.sidebar.session.menuHint.archiveBusy'));
+      if (!ready.length) return;
+      const { archivedIds, failedIds } = await archiveSessions(ready);
       if (archivedIds.length > 0) {
         toast.success(archivedIds.length === 1
           ? t('sessions.sidebar.bulkActions.archivedSingle', { count: archivedIds.length })
@@ -265,7 +274,9 @@ export const useSidebarBulkActions = (args: Args) => {
       }
       setBulkDeleteConfirm({ sessionIds, sessionCount: sessionIds.length, archivedBucket: hardDelete });
     };
-    const selected = Array.from(selectedIds);
+    const busy = hardDelete ? null : readOpenTurnSessionIds();
+    const selected = Array.from(selectedIds).filter((id) => !busy?.has(id));
+    if (!selected.length) return;
     if (!areChildSessionsWindowed()) {
       proceed(selected);
       return;
@@ -390,6 +401,7 @@ export const useSidebarBulkActions = (args: Args) => {
     bulkCanRemoveFromFolder,
     bulkShowsMarkDone,
     bulkCanMarkDone,
+    archiveBlocked,
     unavailable,
     handleToggleSelectionMode,
     handleExitSelectionMode,

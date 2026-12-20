@@ -9,6 +9,7 @@ import { resolveGlobalSessionDirectory, useGlobalSessionsStore } from '@/stores/
 import { readGlobalSessionLineage } from '@/stores/sessionLineage';
 import { useSessionUIStore, type SessionUIState } from '@/sync/session-ui-store';
 import { ensureLineageLoaded } from '@/sync/session-children-window';
+import { readOpenTurnSessionIds } from '@/sync/global-session-status';
 import { areChildSessionsWindowed } from '@/stores/childSessionsWindow';
 import { buildActiveSessionNode } from '../list/sessionCollection';
 import type { SessionNode } from '../types';
@@ -118,6 +119,12 @@ export const archiveUndoToastOptions = (
   };
 };
 
+export const archiveBlocked = (sessionId: string, t: Translate): boolean => {
+  if (!readOpenTurnSessionIds().has(sessionId)) return false;
+  toast.info(t('sessions.sidebar.session.menuHint.archiveBusy'));
+  return true;
+};
+
 export const runSessionSubtreeAction = async (
   action: SessionSubtreeAction,
   session: Session,
@@ -126,6 +133,7 @@ export const runSessionSubtreeAction = async (
   t: Translate,
 ): Promise<SessionSubtreeOutcome> => {
   const hardDelete = action === 'delete';
+  if (!hardDelete && archiveBlocked(session.id, t)) return { succeededIds: [], failedIds: [session.id] };
   const reopenId = useSessionUIStore.getState().currentSessionId === session.id ? session.id : null;
   if (descendantIds.length === 0) {
     const success = hardDelete

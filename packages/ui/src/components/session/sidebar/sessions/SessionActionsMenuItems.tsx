@@ -645,12 +645,14 @@ export function SessionActionsMenuItems({
       <Separator />
 
       {!archived ? (
-        <SessionMenuItemHint hint={t('sessions.sidebar.session.menuHint.archive')}>
-          <Item className="[&>svg]:me-1" onClick={onArchive}>
-            <Icon name="inbox-archive" className="me-1 h-4 w-4" />
-            {t('sessions.sidebar.bulkActions.archive')}
-            {isCurrentSession && archiveShortcut ? <span className="ms-auto ps-3 typography-meta text-muted-foreground">{archiveShortcut}</span> : null}
-          </Item>
+        <SessionMenuItemHint hint={t(isStreaming ? 'sessions.sidebar.session.menuHint.archiveBusy' : 'sessions.sidebar.session.menuHint.archive')}>
+          <span className="block">
+            <Item disabled={isStreaming} className="w-full [&>svg]:me-1" onClick={onArchive}>
+              <Icon name="inbox-archive" className="me-1 h-4 w-4" />
+              {t('sessions.sidebar.bulkActions.archive')}
+              {isCurrentSession && archiveShortcut ? <span className="ms-auto ps-3 typography-meta text-muted-foreground">{archiveShortcut}</span> : null}
+            </Item>
+          </span>
         </SessionMenuItemHint>
       ) : null}
       {archived && onRestore ? (

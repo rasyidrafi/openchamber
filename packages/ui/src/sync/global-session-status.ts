@@ -145,6 +145,8 @@ const withBackgroundWork = (activeSessionIds: ReadonlySet<string>): ReadonlySet<
   return extended ?? activeSessionIds;
 };
 
+export const readOpenTurnSessionIds = (): ReadonlySet<string> => withBackgroundWork(useGlobalSessionStatusStore.getState().activeSessionIds);
+
 export const hasBackgroundWork = (sessionId: string, activeSessionIds: ReadonlySet<string>): boolean => (
   hasActiveSubagent(sessionId, activeSessionIds)
   || hasSelfOrDescendant(sessionId, useWorkflowActivityStore.getState().runningSessionIds)

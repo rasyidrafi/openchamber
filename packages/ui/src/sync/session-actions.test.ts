@@ -551,6 +551,7 @@ mock.module("@/lib/runtime-fetch", () => ({
 }))
 
 mock.module("./global-session-status", () => ({
+  readOpenTurnSessionIds: () => new Set<string>(),
   useGlobalSessionStatusStore: {
     getState: () => ({
       statusById: new Map<string, { type: string }>(),

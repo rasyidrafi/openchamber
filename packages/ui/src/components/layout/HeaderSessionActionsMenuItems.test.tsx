@@ -23,6 +23,8 @@ const { I18nProvider } = await import('@/lib/i18n');
 const { toast } = await import('@/components/ui');
 const { useGlobalSessionsStore } = await import('@/stores/useGlobalSessionsStore');
 const { useSessionUIStore } = await import('@/sync/session-ui-store');
+const { useBackgroundShellsStore } = await import('@/sync/background-shells');
+const { useGlobalSessionStatusStore } = await import('@/sync/global-session-status');
 const { useUIStore } = await import('@/stores/useUIStore');
 const { formatShortcutForDisplay } = await import('@/lib/shortcuts');
 const { parseNodeMarks, useNodesStore } = await import('@/lib/locations/nodes-store');
@@ -160,6 +162,30 @@ const renderMenuItem = async () => {
   if (!button) throw new Error('Archive menu item missing');
   return button;
 };
+
+test('Archive stays disabled after a turn ends until its background command exits', async () => {
+  useGlobalSessionsStore.getState().upsertSession(session('target'));
+  const button = await renderMenuItem();
+  const initialActive = useGlobalSessionStatusStore.getState().activeSessionIds;
+  const initialShells = useBackgroundShellsStore.getState().sessionIds;
+  try {
+    await act(async () => useGlobalSessionStatusStore.setState({ activeSessionIds: new Set(['target']) }));
+    expect(button.disabled).toBe(true);
+    await act(async () => {
+      useBackgroundShellsStore.setState({ sessionIds: new Set(['target']) });
+      useGlobalSessionStatusStore.setState({ activeSessionIds: initialActive });
+    });
+    expect(button.disabled).toBe(true);
+    button.click();
+    expect(archiveRequests).toBe(0);
+  } finally {
+    await act(async () => {
+      useGlobalSessionStatusStore.setState({ activeSessionIds: initialActive });
+      useBackgroundShellsStore.setState({ sessionIds: initialShells });
+    });
+  }
+  expect(button.disabled).toBe(false);
+});
 
 test('archive hint follows rebindings and appears only for the current active session', async () => {
   useGlobalSessionsStore.getState().upsertSession(session('target'));
