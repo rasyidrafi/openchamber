@@ -32,6 +32,7 @@ import { folderGoneI18n } from './folder-gone.i18n';
 import { questionsInChatI18n } from './questions-in-chat.i18n';
 import { sessionNoticesI18n } from './session-notices.i18n';
 import { sessionArchivedI18n } from './session-archived.i18n';
+import { btwAddToChatI18n } from './btw-add-to-chat.i18n';
 import { settingsHintsI18n } from './settings-hints.i18n';
 import { usageStatsI18n } from './usage-stats.i18n';
 import { webSearchI18n } from './websearch.i18n';
@@ -273,6 +274,7 @@ export const dict: Record<I18nKey, string> = {
   ...questionsInChatI18n['zh-CN'],
   ...sessionNoticesI18n['zh-CN'],
   ...sessionArchivedI18n['zh-CN'],
+  ...btwAddToChatI18n['zh-CN'],
   ...settingsHintsI18n['zh-CN'],
   ...usageStatsI18n['zh-CN'],
   ...webSearchI18n['zh-CN'],

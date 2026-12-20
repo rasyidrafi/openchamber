@@ -31,6 +31,7 @@ import { folderGoneI18n } from './folder-gone.i18n';
 import { questionsInChatI18n } from './questions-in-chat.i18n';
 import { sessionNoticesI18n } from './session-notices.i18n';
 import { sessionArchivedI18n } from './session-archived.i18n';
+import { btwAddToChatI18n } from './btw-add-to-chat.i18n';
 import { settingsHintsI18n } from './settings-hints.i18n';
 import { usageStatsI18n } from './usage-stats.i18n';
 import { webSearchI18n } from './websearch.i18n';
@@ -211,6 +212,7 @@ export const dict = {
   ...questionsInChatI18n.tr,
   ...sessionNoticesI18n.tr,
   ...sessionArchivedI18n.tr,
+  ...btwAddToChatI18n['tr'],
   ...settingsHintsI18n.tr,
   ...usageStatsI18n.tr,
   ...webSearchI18n.tr,

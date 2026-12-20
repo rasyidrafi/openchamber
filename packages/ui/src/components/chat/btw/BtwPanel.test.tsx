@@ -63,7 +63,7 @@ describe('BtwPanel', () => {
             <SyncProvider sdk={sdk} directory={directory}>
                 <RuntimeAPIContext.Provider value={createWebAPIs()}>
                     <ThemeSystemProvider><I18nProvider>
-                        <BtwPanel parentSessionId="parent" panel={panel} hidden={false} onExit={() => {}} />
+                        <BtwPanel parentSessionId="parent" panel={panel} hidden={false} onExit={() => {}} onAddToChat={() => {}} />
                     </I18nProvider></ThemeSystemProvider>
                 </RuntimeAPIContext.Provider>
             </SyncProvider>,
@@ -96,6 +96,23 @@ describe('BtwPanel', () => {
         expect(container.textContent).toContain('Earlier answer');
     });
 
+    test('the add-to-chat action hands the parent composer the btw link', async () => {
+        let added = 0;
+        await act(async () => root.render(
+            <SyncProvider sdk={sdk} directory={directory}>
+                <RuntimeAPIContext.Provider value={createWebAPIs()}>
+                    <ThemeSystemProvider><I18nProvider>
+                        <BtwPanel parentSessionId="parent" panel={panel} hidden={false} onExit={() => {}} onAddToChat={() => { added += 1; }} />
+                    </I18nProvider></ThemeSystemProvider>
+                </RuntimeAPIContext.Provider>
+            </SyncProvider>,
+        ));
+        const button = container.querySelector<HTMLElement>('[aria-label="Add to chat"]');
+        expect(button).not.toBeNull();
+        await act(async () => button?.click());
+        expect(added).toBe(1);
+    });
+
     test('draws no session notice row inside a reply', async () => {
         const store = getSyncChildStores().getChild(directory);
         if (!store) throw new Error('Expected mounted directory store');
@@ -124,7 +141,7 @@ describe('BtwPanel', () => {
             <SyncProvider sdk={sdk} directory={directory}>
                 <RuntimeAPIContext.Provider value={createWebAPIs()}>
                     <ThemeSystemProvider><I18nProvider>
-                        <BtwPanel parentSessionId="parent" panel={{ ...panel, boundaryMessageID: 'boundary' }} hidden={false} onExit={() => {}} />
+                        <BtwPanel parentSessionId="parent" panel={{ ...panel, boundaryMessageID: 'boundary' }} hidden={false} onExit={() => {}} onAddToChat={() => {}} />
                     </I18nProvider></ThemeSystemProvider>
                 </RuntimeAPIContext.Provider>
             </SyncProvider>,
