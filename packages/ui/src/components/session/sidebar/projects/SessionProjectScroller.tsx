@@ -465,7 +465,7 @@ function SessionProjectScrollerComponent({ model, view, actions }: SessionProjec
         ? <WorktreeWorkRow
           group={row.group} groupKey={row.groupKey} projectId={row.projectId} depth={row.depth} detailed={row.detailed} mixed={row.mixed} inPinnedZone={isPinnedZoneRowKey(row.key)}
           collapsed={row.collapsed} empty={row.empty}
-          alwaysShowActions={view.alwaysShowActions} mobileVariant={view.mobileVariant}
+          alwaysShowActions={view.alwaysShowActions} mobileVariant={view.mobileVariant} dragKey={`work-header:${row.key}`}
           onToggle={actions.group.onToggleCollapsedGroup}
           setSessionSwitcherOpen={actions.setSessionSwitcherOpen}
         />
