@@ -48,14 +48,43 @@ export type KnowledgeMenuItem = {
   onSelect: () => void;
 };
 
+export const KnowledgeRowActions: React.FC<{
+  items: KnowledgeMenuItem[];
+  disabled?: boolean;
+}> = ({ items, disabled }) => {
+  const reveal = useKnowledgeRevealClass();
+  if (!reveal) return <KnowledgeMenu items={items} disabled={disabled} alwaysVisible />;
+  const more = items.some(({ id }) => id !== 'edit' && id !== 'delete');
+  return (
+    <>
+      {items.map(({ id, label, onSelect, disabled: unavailable }) => id === 'edit' || id === 'delete' ? (
+        <button
+          key={id}
+          type="button"
+          disabled={disabled || unavailable}
+          onClick={onSelect}
+          aria-label={label}
+          data-row-tooltip={label}
+          className={cn(KNOWLEDGE_ICON_BUTTON_CLASS, reveal, 'hidden pointer-fine:inline-flex',
+            id === 'delete' && 'hover:text-destructive focus-visible:text-destructive')}
+        >
+          <Icon name={id === 'edit' ? 'edit-2' : 'delete-bin'} className="size-3.5" />
+        </button>
+      ) : null)}
+      <KnowledgeMenu items={items} disabled={disabled} showOnHover={more} />
+    </>
+  );
+};
+
 export const KnowledgeMenu: React.FC<{
   items: KnowledgeMenuItem[];
   disabled?: boolean;
   alwaysVisible?: boolean;
-}> = ({ items, disabled, alwaysVisible = false }) => {
+  showOnHover?: boolean;
+}> = ({ items, disabled, alwaysVisible = false, showOnHover = false }) => {
   const { t } = useI18n();
   const hoverReveal = useKnowledgeRevealClass();
-  const reveal = alwaysVisible ? '' : cn(hoverReveal, 'pointer-fine:hidden');
+  const reveal = alwaysVisible ? '' : cn(hoverReveal, !showOnHover && 'pointer-fine:hidden');
   const label = t('rightSidebar.contextNotesTodo.actions.more');
   return (
     <DropdownMenu>

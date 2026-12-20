@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { KnowledgeCard } from './KnowledgeCard';
 import { KnowledgeEntryView } from './KnowledgeEntryView';
+import { PanelEmptyContent } from '@/components/ui/PanelEmptyState';
 import { KnowledgeSplit } from './KnowledgeSplit';
 import { KnowledgeMenu } from './KnowledgeActions';
 import { ButtonTooltip } from '@/components/ui/action-toolbar';
@@ -359,6 +360,7 @@ export const MemorySection: React.FC<{
 
   const entries = scope === 'global' ? globalEntries : projectEntries;
   const scopeFailed = scope === 'global' ? globalFailed : projectFailed;
+  const scopeLoaded = useAgentMemoryStore((state) => state.loaded && (scope === 'global' || state.projectPath === projectPath));
   const viewKey = memoryViewKey(scope, projectPath);
   const storedViewedAt = useUIStore((state) => state.agentMemoryViewedAt[viewKey] ?? 0);
 
@@ -473,7 +475,7 @@ export const MemorySection: React.FC<{
   ) : null;
 
   const list = (
-    <div className="flex flex-col gap-2">
+    <div className="flex min-h-full flex-col gap-2">
       <div className="flex items-center gap-1">
         <div role="group" aria-label={t('rightSidebar.contextNotesTodo.memory.scope.label')} className="flex items-center gap-1">
           {scopeOptions.map((option) => (
@@ -512,11 +514,13 @@ export const MemorySection: React.FC<{
           {t('rightSidebar.contextNotesTodo.memory.empty.unavailable')}
         </p>
       ) : visibleEntries.length === 0 ? (
-        <p className="typography-meta text-muted-foreground">
-          {query.trim()
+        scopeLoaded ? <PanelEmptyContent
+          icon={query.trim() ? 'search' : 'brain-4'}
+          title={t('rightSidebar.contextNotesTodo.tabs.memory')}
+          description={query.trim()
             ? t('rightSidebar.contextNotesTodo.memory.empty.noMatches')
             : t('rightSidebar.contextNotesTodo.memory.empty.nothing')}
-        </p>
+        /> : null
       ) : (
         <ul className="flex flex-col gap-1.5">
           {visibleEntries.map((entry) => (

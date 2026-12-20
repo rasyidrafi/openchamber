@@ -17,7 +17,7 @@ export const KnowledgeSplit: React.FC<{
     >
       {list}
     </ScrollableOverlay>
-    <div className="h-full min-w-0 flex-1 overflow-hidden p-3">
+    <div className="h-full min-w-0 flex-1 overflow-hidden">
       {detail ?? (
         <div className="flex h-full items-center justify-center px-6 text-center typography-meta text-muted-foreground">
           {emptyLabel}

@@ -9,12 +9,18 @@ import {
   ViewPlugin,
   WidgetType,
   keymap,
+  lineNumbers,
   type DecorationSet,
   type ViewUpdate,
 } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
 
 import { AttachedOverlayScrollbar } from '@/components/ui/AttachedOverlayScrollbar';
+import { useOptionalThemeSystem } from '@/contexts/useThemeSystem';
+import { getFileTypeIconHref } from '@/lib/fileTypeIcons';
+import { INTERACTIVE_REFERENCE_CHIP_CLASS, REFERENCE_CHIP_LABEL_CLASS } from '@/lib/messages/inlineMessageLinks';
+import { assetUrl, parseAssetReference } from '@/lib/noteAssets';
+import type { ProjectRef } from '@/lib/projectContextApi';
 
 
 const HIDDEN_MARKS = new Set(['HeaderMark', 'EmphasisMark', 'CodeMark', 'StrikethroughMark', 'LinkMark', 'URL', 'QuoteMark']);
@@ -47,6 +53,71 @@ const codeBlockLine = Decoration.line({ class: 'cm-note-codeblock' });
 const quoteLine = Decoration.line({ class: 'cm-note-quote' });
 const inlineCode = Decoration.mark({ class: 'cm-note-inline-code' });
 
+class NoteAssetWidget extends WidgetType {
+  constructor(
+    private readonly assetId: string,
+    private readonly label: string,
+    private readonly url: string | null,
+  ) {
+    super();
+  }
+
+  eq(other: WidgetType): boolean {
+    return other instanceof NoteAssetWidget
+      && other.assetId === this.assetId
+      && other.label === this.label
+      && other.url === this.url;
+  }
+
+  toDOM(): HTMLElement {
+    const wrapper = document.createElement('span');
+    wrapper.className = 'cm-note-asset';
+    if (!this.url) {
+      wrapper.textContent = this.label || this.assetId;
+      return wrapper;
+    }
+    wrapper.append(noteAssetChip(this.url, this.label || this.assetId));
+    return wrapper;
+  }
+
+  ignoreEvent(): boolean {
+    return false;
+  }
+}
+
+const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
+
+const noteAssetChip = (href: string, filename: string): HTMLElement => {
+  const link = document.createElement('a');
+  link.setAttribute('href', href);
+  link.setAttribute('target', '_blank');
+  link.setAttribute('rel', 'noopener noreferrer');
+  link.className = INTERACTIVE_REFERENCE_CHIP_CLASS;
+  link.title = filename;
+
+  const icon = document.createElementNS(SVG_NAMESPACE, 'svg');
+  icon.setAttribute('class', 'h-[1.1em] w-[1.1em] shrink-0');
+  icon.setAttribute('aria-hidden', 'true');
+  const use = document.createElementNS(SVG_NAMESPACE, 'use');
+  const iconHref = getFileTypeIconHref(filename, { themeVariant: themeVariantRef.current });
+  use.setAttribute('href', iconHref);
+  icon.append(use);
+
+  const label = document.createElement('span');
+  label.className = REFERENCE_CHIP_LABEL_CLASS;
+  label.textContent = filename;
+
+  link.append(icon, label);
+  return link;
+};
+
+// SAFETY: the widgets read the project this editor was opened for; null renders the asset filename instead of a chip.
+const projectRefRef = { current: null as ProjectRef | null };
+// SAFETY: the file chip reads the theme variant the decoration was drawn under; the next decoration pass picks up a switch.
+const themeVariantRef = { current: 'dark' as 'light' | 'dark' };
+const NOTE_ASSET_IMAGE_RE = /^!\[([^\]]*)\]\(\s*(?:<([^>]*)>|([^)\s]+))(?:\s+["'][^)]*)?\)$/;
+const NOTE_ASSET_LINK_RE = /^\[([^\]]*)\]\(\s*(?:<([^>]*)>|([^)\s]+))(?:\s+["'][^)]*)?\)$/;
+
 const activeLines = (view: EditorView): Set<number> => {
   const lines = new Set<number>();
   if (!view.hasFocus) return lines;
@@ -70,6 +141,22 @@ const buildDecorations = (view: EditorView): DecorationSet => {
       from,
       to,
       enter: (node) => {
+        if ((node.name === 'Image' || node.name === 'Link') && !isActive(node.from)) {
+          const text = state.doc.sliceString(node.from, node.to);
+          const pattern = node.name === 'Image' ? NOTE_ASSET_IMAGE_RE : NOTE_ASSET_LINK_RE;
+          const match = pattern.exec(text);
+          const assetId = match ? parseAssetReference(match[2] ?? match[3]) : null;
+          if (match && assetId) {
+            const projectRef = projectRefRef.current;
+            const widget = new NoteAssetWidget(
+              assetId,
+              match[1] ?? '',
+              projectRef ? assetUrl(projectRef, assetId) : null,
+            );
+            marks.push(Decoration.replace({ widget }).range(node.from, node.to));
+            return false;
+          }
+        }
         const headingClass = HEADING_LINE_CLASS.get(node.name);
         if (headingClass) {
           const line = state.doc.lineAt(node.from);
@@ -141,7 +228,9 @@ const noteTheme = EditorView.theme({
   '&.cm-focused': { outline: 'none' },
   '.cm-scroller': { fontFamily: 'inherit', lineHeight: '1.6', overflow: 'auto' },
   '.cm-content': { padding: '0 0 2rem', caretColor: 'var(--foreground)' },
-  '.cm-line': { padding: '0' },
+  '.cm-gutters': { backgroundColor: 'transparent', color: 'var(--muted-foreground)', border: 'none', borderInlineEnd: '1px solid var(--oc-edge-muted)' },
+  '.cm-lineNumbers .cm-gutterElement': { paddingInline: '0 0.75rem', fontVariantNumeric: 'tabular-nums' },
+  '.cm-line': { paddingInline: '0.75rem 0' },
   '.cm-cursor': { borderLeftColor: 'var(--foreground)' },
   '.cm-note-h1': { fontSize: '1.5em', fontWeight: '600', paddingTop: '0.4em' },
   '.cm-note-h2': { fontSize: '1.3em', fontWeight: '600', paddingTop: '0.3em' },
@@ -166,6 +255,7 @@ const noteTheme = EditorView.theme({
     paddingInlineStart: '0.75em',
   },
   '.cm-placeholder': { color: 'var(--muted-foreground)' },
+  '.cm-note-asset': { display: 'inline-block', verticalAlign: 'bottom' },
 });
 
 export const NoteEditor: React.FC<{
@@ -174,14 +264,23 @@ export const NoteEditor: React.FC<{
   onBlur: () => void;
   ariaLabel: string;
   maxLength: number;
-}> = ({ value, onChange, onBlur, ariaLabel, maxLength }) => {
+  projectRef?: ProjectRef | null;
+  onFiles?: (files: File[]) => void;
+  insertRef?: React.MutableRefObject<((markdown: string) => void) | null>;
+}> = ({ value, onChange, onBlur, ariaLabel, maxLength, projectRef = null, onFiles, insertRef }) => {
+  projectRefRef.current = projectRef;
+  const themeSystem = useOptionalThemeSystem();
+  const themeVariant = themeSystem?.currentTheme.metadata.variant === 'light' ? 'light' : 'dark';
+  themeVariantRef.current = themeVariant;
   const hostRef = React.useRef<HTMLDivElement | null>(null);
   const viewRef = React.useRef<EditorView | null>(null);
   const [scroller, setScroller] = React.useState<HTMLElement | null>(null);
   const onChangeRef = React.useRef(onChange);
   const onBlurRef = React.useRef(onBlur);
+  const onFilesRef = React.useRef(onFiles);
   onChangeRef.current = onChange;
   onBlurRef.current = onBlur;
+  onFilesRef.current = onFiles;
 
   React.useEffect(() => {
     const host = hostRef.current;
@@ -192,6 +291,7 @@ export const NoteEditor: React.FC<{
         doc: value,
         extensions: [
           history(),
+          lineNumbers(),
           keymap.of([...defaultKeymap, ...historyKeymap]),
           markdown({ base: markdownLanguage }),
           syntaxHighlighting(noteHighlight),
@@ -204,8 +304,31 @@ export const NoteEditor: React.FC<{
             if (update.docChanged) onChangeRef.current(update.state.doc.toString());
           }),
           EditorView.domEventHandlers({
+            click: (event) => {
+              const target = event.target instanceof Element ? event.target.closest<HTMLElement>('.cm-note-asset a') : null;
+              if (!target) return false;
+              const href = target.getAttribute('href');
+              if (!href) return false;
+              event.preventDefault();
+              window.open(href, '_blank', 'noopener,noreferrer');
+              return true;
+            },
             blur: () => {
               onBlurRef.current();
+            },
+            paste: (event) => {
+              const files = Array.from(event.clipboardData?.files ?? []);
+              if (!files.length || !onFilesRef.current) return false;
+              event.preventDefault();
+              onFilesRef.current(files);
+              return true;
+            },
+            drop: (event) => {
+              const files = Array.from(event.dataTransfer?.files ?? []);
+              if (!files.length || !onFilesRef.current) return false;
+              event.preventDefault();
+              onFilesRef.current(files);
+              return true;
             },
           }),
         ],
@@ -213,7 +336,19 @@ export const NoteEditor: React.FC<{
     });
     viewRef.current = view;
     setScroller(view.scrollDOM);
+    if (insertRef) {
+      insertRef.current = (markdown: string) => {
+        const current = view.state.doc.toString();
+        const { from, to } = view.state.selection.main;
+        const before = current.slice(0, from);
+        const separator = before.length === 0 || before.endsWith('\n\n') ? '' : before.endsWith('\n') ? '\n' : '\n\n';        const insert = `${separator}${markdown}\n`;
+        if (current.length - (to - from) + insert.length > maxLength) return;
+        view.dispatch({ changes: { from, to, insert }, selection: { anchor: from + insert.length }, scrollIntoView: true });
+        view.focus();
+      };
+    }
     return () => {
+      if (insertRef) insertRef.current = null;
       viewRef.current = null;
       setScroller(null);
       view.destroy();

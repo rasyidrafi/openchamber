@@ -140,6 +140,10 @@ Mermaid clicks report through `onShowPopup`, which chat messages pass down from 
 
 The viewer module loads through `useOnDemandComponent`, not `React.lazy`: a rejected `lazy` import reaches the document's error boundary and replaces the Markdown, while here a failed load drops the preview, never sets `isImagePreviewOpen` and the next click loads again. The viewer is the topmost dismissible layer (`usePreviewDismissLayer`): it sits above mobile sheets, registers with `mobileBackLayers` so the phone's Back closes it before the sheet or file under it, and takes Escape on the window in the capture phase so a Base UI dialog or sheet beneath it does not close on the same key. The global `isImagePreviewOpen` flag follows the viewer itself: `useToolDialogEntry` sets it when the dialog opens and clears it when the dialog closes, unmounts or is hidden with its session, so no caller writes it.
 
+### Why surfaces pass component overrides instead of growing the shared set
+
+`MarkdownContent` merges `extraComponents` over `markdownComponents`, so a surface that draws its own Markdown keeps those components in its own module: the project note preview (`NoteAssetMarkdown.tsx`) turns a stored asset into the composer's attachment chip, and chat passes nothing, so it renders exactly as before. An override receives the same props the policy left on the element, so it can only draw an address the shared sanitizer let through.
+
 # Markdown file references
 
 ## Ownership

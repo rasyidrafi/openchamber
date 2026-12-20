@@ -18,11 +18,10 @@ export const KnowledgeComposer: React.FC<{
   projectPath: string;
   draftKind: KnowledgeDraftKind;
   multiline?: boolean;
-  dictation?: boolean;
   disabled?: boolean;
   onSubmit: (text: string) => Promise<boolean> | boolean;
   extraActions?: React.ReactNode;
-}> = ({ placeholder, addLabel, maxLength, projectPath, draftKind, multiline = false, dictation = true, disabled = false, onSubmit, extraActions }) => {
+}> = ({ placeholder, addLabel, maxLength, projectPath, draftKind, multiline = false, disabled = false, onSubmit, extraActions }) => {
   const { t } = useI18n();
   const { identity, text, setText, takeForAdd } = useKnowledgeDraft(projectPath, draftKind);
   const fieldRef = React.useRef<HTMLTextAreaElement>(null);
@@ -53,7 +52,7 @@ export const KnowledgeComposer: React.FC<{
   return (
     <div
       className={cn(
-        'flex items-end gap-1 py-1 pe-1',
+        'flex flex-wrap items-center gap-1 py-1 pe-1',
         isMobile ? 'border-b border-edge-muted ps-1' : 'oc-surface-elevated oc-raised oc-field rounded-lg bg-[var(--surface-elevated)] ps-3',
         disabled && 'opacity-50',
       )}
@@ -79,18 +78,19 @@ export const KnowledgeComposer: React.FC<{
         autoComplete="off"
         className={cn(
           isMobile ? 'typography-meta' : 'typography-markdown md:typography-ui-label',
-          'block min-h-6 w-full min-w-0 resize-none field-sizing-content bg-transparent py-0.5 text-foreground outline-none placeholder:text-muted-foreground',
-          multiline ? 'max-h-[calc(12lh+0.25rem)]' : 'max-h-[calc(6lh+0.25rem)]',
+          'block min-h-6 max-w-full flex-auto resize-none field-sizing-content bg-transparent py-0.5 text-foreground outline-none placeholder:text-muted-foreground',
+          text.includes('\n') && 'basis-full',
+          multiline ? 'min-w-[min(100%,16rem)] max-h-[calc(6lh+0.25rem)]' : 'min-w-[min(100%,10rem)] max-h-[calc(3lh+0.25rem)]',
           'focus-visible:outline-none disabled:cursor-not-allowed',
         )}
       />
       {emojiPicker}
-      {showCounter ? (
-        <span className="flex h-6 flex-shrink-0 items-center typography-micro text-muted-foreground" dir="auto">
-          {text.length}/{maxLength}
-        </span>
-      ) : null}
-      {dictation ? (
+      <div className="ms-auto flex max-w-full flex-wrap items-center justify-end gap-1 [&_canvas]:shrink-0">
+        {showCounter ? (
+          <span className="flex h-6 flex-shrink-0 items-center typography-micro text-muted-foreground" dir="auto">
+            {text.length}/{maxLength}
+          </span>
+        ) : null}
         <InlineDictationButton
           fieldKey={knowledgeFieldKey(identity)}
           panelKey={knowledgePanelKey(projectPath)}
@@ -100,21 +100,21 @@ export const KnowledgeComposer: React.FC<{
           disabled={disabled}
           buttonClassName={KNOWLEDGE_ICON_BUTTON_CLASS}
         />
-      ) : null}
-      {extraActions}
-      <button
-        type="button"
-        onClick={() => void submit()}
-        disabled={!canSend}
-        className={cn(
-          'inline-flex h-6 flex-shrink-0 items-center rounded-md px-1.5 typography-ui-label font-medium transition-colors',
-          'focus-visible:outline-none disabled:cursor-not-allowed',
-          canSend ? 'text-[var(--primary-text)] hover:bg-interactive-hover' : 'text-muted-foreground opacity-50',
-        )}
-        aria-label={addLabel}
-      >
-        {t('rightSidebar.contextNotesTodo.composer.add')}
-      </button>
+        {extraActions}
+        <button
+          type="button"
+          onClick={() => void submit()}
+          disabled={!canSend}
+          className={cn(
+            'inline-flex h-6 flex-shrink-0 items-center rounded-md px-1.5 typography-ui-label font-medium transition-colors',
+            'focus-visible:outline-none disabled:cursor-not-allowed',
+            canSend ? 'text-[var(--primary-text)] hover:bg-interactive-hover' : 'text-muted-foreground opacity-50',
+          )}
+          aria-label={addLabel}
+        >
+          {t('rightSidebar.contextNotesTodo.composer.add')}
+        </button>
+      </div>
     </div>
   );
 };

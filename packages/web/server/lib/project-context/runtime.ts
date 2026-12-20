@@ -8,14 +8,15 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { withJsonTargets, writeJsonAtomic } from '../shared/atomic-json.js';
 import { mayShareLocalContext } from './context-aliases.js';
 import { z } from 'zod';
-import type { NotesTodos, PlanInput, PlanLinks, ProjectContext, ProjectContextDependencies, ProjectNote, ProjectTodo, PublicPlan, ReadPlan, SharedPlansListing, StorageSwitch, StoredContext, StoredContextInput, StoredPlan, TodoInput, NoteInput } from './contracts.js';
+import type { NotesTodos, PlanInput, PlanLinks, ProjectContext, ProjectContextDependencies, ProjectNote, ProjectTodo, PublicPlan, ReadPlan, SharedPlansListing, StorageSwitch, StoredAttachment, StoredContext, StoredContextInput, StoredPlan, TodoInput, NoteInput } from './contracts.js';
 import {
   isContextInput, isTodoInput, isPlanInput, isText, isBoolean, isTimestamp, hasErrorCode, isNoteSource, hasRandomUuid, PROJECT_CONTEXT_VERSION,
   PROJECT_NOTE_BODY_MAX_LENGTH, PROJECT_NOTE_MAX_ITEMS, PROJECT_TODO_TEXT_MAX_LENGTH, PROJECT_PLAN_BODY_MAX_LENGTH, PROJECT_TODO_MAX_ITEMS, PROJECT_PLAN_MAX_ITEMS, NOTES_TODOS_STORE_LOCAL,
   NOTES_TODOS_STORE_REPOSITORY, MALFORMED_NOTES_TODOS_FILE, PROJECT_ID_PATTERN, PLAN_FILE_PATTERN, sharedPlansUnavailable,
 } from './contracts.js';
 import type { PlanProgress } from './plan-progress.js';
-import { withLinks, withoutKey, parsePlanMarkdown, optionalTextInput, completedInput, planIdInput, dependsOnInput, clampLength, noteOriginInput, notesInput, todosInput, planTitleInput, formatPlanMarkdown, slugifyPlanTitle, planLinksInput, planSessionsInput, withoutRemovedDependencies, withPlanUnlinked } from './stored-inputs.js';
+import { withLinks, withAttachments, withoutKey, parsePlanMarkdown, optionalTextInput, completedInput, planIdInput, dependsOnInput, clampLength, noteOriginInput, notesInput, todosInput, planTitleInput, formatPlanMarkdown, slugifyPlanTitle, planLinksInput, planSessionsInput, withoutRemovedDependencies, withPlanUnlinked, attachmentInput } from './stored-inputs.js';
+import { applyPrunedAttachments, assetRuntimeExports, assertPlanShareable, createAssetRuntime, publicPlanWithAttachments, type AssetRuntimeRef } from './asset-runtime.js'; import { assetMimeOf } from './asset-store.js';
 
 const createEmptyContext = (): StoredContext => ({
   version: PROJECT_CONTEXT_VERSION,
@@ -104,6 +105,7 @@ export const createProjectContextRuntime = (deps: ProjectContextDependencies) =>
     : `plan_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`));
 
   const writeLocks = new Map<string, Promise<void>>();
+  const heldWriteLockKeys = new AsyncLocalStorage<Set<string>>();
   const lockedNotesTodosFiles = new Map<string, string | null>();
   const notesTodosSwitches = new Map<string, number>();
   const listeners = new Set<(hint?: { origin: 'user' }) => void>();
@@ -168,14 +170,13 @@ export const createProjectContextRuntime = (deps: ProjectContextDependencies) =>
     return stored;
   };
   const writeContextJson = (filePath: string, value: StoredContextInput, links: 'follow' | 'replace' = 'follow') => writeJsonAtomic(fsPromises, filePath, JSON.stringify(value, null, 2), links);
-
+  const assertNoteReferences = (body: string, attachments: StoredAttachment[] | undefined) => assetRuntimeRef.current?.assertNoteReferences(body, attachments); const assertPlanReferences = (raw: string, attachments: StoredAttachment[] | undefined) => assetRuntimeRef.current?.assertPlanReferences(raw, attachments);
   const withStorageLock = async <T>(storageKey: string, mutate: () => Promise<T>): Promise<T> => {
     const previous = writeLocks.get(storageKey) || Promise.resolve();
     let release = () => {};
     const next = new Promise<void>((resolve) => { release = resolve; });
     const chained = previous.finally(() => next);
     writeLocks.set(storageKey, chained);
-
     await previous;
     try {
       return await mutate();
@@ -195,16 +196,19 @@ export const createProjectContextRuntime = (deps: ProjectContextDependencies) =>
   };
   const withWriteLock = <T>(projectId: string, mutate: () => Promise<T>): Promise<T> => {
     const key = sanitizeProjectId(projectId);
+    const storageKey = storageKeyOf(key); const held = heldWriteLockKeys.getStore();
+    if (held?.has(storageKey)) return mutate();
     return withContextLock(key, async () => {
+      const next = new Set(held ?? []); next.add(storageKey);
       try {
         lockedNotesTodosFiles.set(key, await resolveNotesTodosFileFor(key));
-        return await mutate();
+        return await heldWriteLockKeys.run(next, mutate);
       } finally {
         lockedNotesTodosFiles.delete(key);
       }
     });
-  };
-
+  }; // SAFETY: the runtime is created once below before any read path runs; null only covers the factory's own construction window.
+  const assetRuntimeRef: AssetRuntimeRef = { current: null };
   const migrateFromLegacyConfig = (projectId: string, now: number) => {
     const legacyPath = legacyConfigPathFor(projectId);
     return withJsonTargets(fsPromises, [legacyPath], () => migrateLegacyEntries(projectId, now, legacyPath));
@@ -319,7 +323,8 @@ export const createProjectContextRuntime = (deps: ProjectContextDependencies) =>
     return { version: PROJECT_CONTEXT_VERSION, notes, todos, plans, planSessions: planSessionsInput.parse(stored.value?.planSessions) };
   };
 
-  const readStoredContext = async (projectId: string) => {
+  const backfillLegacyForRead = async (projectId: string) => { await assetRuntimeRef.current?.backfillLegacyForRead(projectId); }; const readStoredContext = async (projectId: string) => {
+    await backfillLegacyForRead(projectId);
     const local = await readLocalContext(projectId);
     const notesTodosFile = await notesTodosFileFor(projectId);
     if (!notesTodosFile) return { ...local, notesTodosStore: notesTodosStoreToken(projectId, NOTES_TODOS_STORE_LOCAL) };
@@ -365,7 +370,7 @@ export const createProjectContextRuntime = (deps: ProjectContextDependencies) =>
     return { dir, plans };
   };
 
-  const progressOfLink = async (projectId: string, link: Pick<StoredPlan, 'file'> & { shared: boolean | undefined }, sharedDir: string | null) => {
+  const progressOfLink = async (projectId: string, link: Pick<StoredPlan, 'file' | 'shared'>, sharedDir: string | null) => {
     const folder = link.shared ? sharedDir : plansDirFor(projectId);
     if (!folder) return null;
     try {
@@ -381,10 +386,7 @@ export const createProjectContextRuntime = (deps: ProjectContextDependencies) =>
     const shared: SharedPlansListing = await listSharedPlans(projectId, claimed).catch(sharedPlansUnavailable);
     const own = await Promise.all(stored.plans
       .filter((plan) => !plan.shared || shared.dir)
-      .map(async ({ shared: isShared, ...plan }) => {
-        const progress = await progressOfLink(projectId, { ...plan, shared: isShared }, shared.dir);
-        return withProgress({ ...plan, source: isShared ? 'shared' : 'personal' }, progress);
-      }));
+      .map(async (plan) => { const progress = await progressOfLink(projectId, plan, shared.dir); return withProgress(publicPlanWithAttachments(plan, plan.shared ? 'shared' : 'personal'), progress); }));
     const withSession = (plan: PublicPlan): PublicPlan => {
       const session = planSessions[plan.id];
       return session ? { ...plan, session } : plan;
@@ -552,7 +554,7 @@ export const createProjectContextRuntime = (deps: ProjectContextDependencies) =>
     if (!body) {
       throw new Error('body is required');
     }
-    const planId = planIdPatch.parse(value?.planId);
+    const planId = planIdPatch.parse(value?.planId); const attachments = attachmentInput.parse(value?.attachments); assertNoteReferences(body, attachments);
 
     return withWriteLock(projectId, async () => {
       const now = Date.now();
@@ -571,8 +573,7 @@ export const createProjectContextRuntime = (deps: ProjectContextDependencies) =>
         pinned: false,
       };
       if (origin) noteValue.origin = origin;
-      const note = withLinks(noteValue, { planId });
-
+      const note = withAttachments(withLinks(noteValue, { planId }), attachments.length ? attachments : undefined);
       const next = { ...current, notes: [note, ...current.notes] };
       await assertNewPlanLinksExist(projectId, current, current.notes, [note]);
       await writeContext(projectId, next);
@@ -619,10 +620,10 @@ export const createProjectContextRuntime = (deps: ProjectContextDependencies) =>
         noteValue.updatedAt = now;
       }
       if (hasPinned) noteValue.pinned = patchPinned;
-      const note = withLinks(noteValue, { planId });
-      const next = { ...current, notes: current.notes.map((entry) => (entry.id === id ? note : entry)) };
+      let note = withLinks(noteValue, { planId });
+      if (body !== null) { assertNoteReferences(note.body, note.attachments); note = applyPrunedAttachments(note, note.body); } const next = { ...current, notes: current.notes.map((entry) => (entry.id === id ? note : entry)) };
       await assertNewPlanLinksExist(projectId, current, current.notes, [note]);
-      await writeContext(projectId, next);
+      await writeContext(projectId, next); if (body !== null) await assetRuntimeRef.current?.collectGarbageBestEffort(projectId);
       return { note, context: next };
     });
   };
@@ -639,7 +640,7 @@ export const createProjectContextRuntime = (deps: ProjectContextDependencies) =>
         return { deleted: false, context: current };
       }
       const next = { ...current, notes: current.notes.filter((note) => note.id !== id) };
-      await writeContext(projectId, next);
+      await writeContext(projectId, next); await assetRuntimeRef.current?.collectGarbageBestEffort(projectId);
       return { deleted: true, context: next };
     });
   };
@@ -671,8 +672,8 @@ export const createProjectContextRuntime = (deps: ProjectContextDependencies) =>
     const raw = await readPlanFile(fsPromises, planPath);
     if (raw === null) return null;
 
-    const parsed = parsePlanMarkdown(raw);
-    return { id: link.id, file: link.file, path: planPath, createdAt: link.createdAt, title: parsed.title, body: parsed.body, raw, source: link.shared ? 'shared' : 'personal' };
+    const parsed = parsePlanMarkdown(raw); const readPlanResult: ReadPlan = { id: link.id, file: link.file, path: planPath, createdAt: link.createdAt, title: parsed.title, body: parsed.body, raw, source: link.shared ? 'shared' : 'personal' };
+    if (!link.shared && link.attachments?.length && assetRuntimeRef.current) readPlanResult.attachments = await assetRuntimeRef.current.attachmentInfosForPlan(projectId, link.attachments); return readPlanResult;
   };
 
   const updatePlan = async (projectId: string, planId: string, value: PlanInput, options: { expectedRaw?: unknown } = {}) => {
@@ -717,8 +718,7 @@ export const createProjectContextRuntime = (deps: ProjectContextDependencies) =>
       }
 
       const folder = await folderOfLink(projectId, link);
-      if (!folder) return null;
-      if (!await writePlan(path.join(folder, link.file))) return null;
+      if (!folder) return null; if (!link.shared) assertPlanReferences(raw, link.attachments); if (!await writePlan(path.join(folder, link.file))) return null; await assetRuntimeRef.current?.collectGarbageBestEffort(projectId);
 
       const parsed = parsePlanMarkdown(raw);
       const nextLink = { ...link, title: parsed.title, updatedAt: Math.max(Date.now(), (link.updatedAt ?? 0) + 1) };
@@ -736,7 +736,7 @@ export const createProjectContextRuntime = (deps: ProjectContextDependencies) =>
 
   const createPlan = async (projectId: string, value: PlanInput) => {
     const title = planTitleInput.parse(value?.title) || 'Plan';
-    const body = clampLength(isText(value?.body) ? value.body : '', PROJECT_PLAN_BODY_MAX_LENGTH);
+    const body = clampLength(isText(value?.body) ? value.body : '', PROJECT_PLAN_BODY_MAX_LENGTH); assertPlanReferences(body, undefined);
 
     return withWriteLock(projectId, async () => {
       const current = await readStoredContext(projectId);
@@ -828,7 +828,7 @@ export const createProjectContextRuntime = (deps: ProjectContextDependencies) =>
         planSessions: withoutKey(current.planSessions, id),
       };
       await writeContext(projectId, next);
-      if (folder) await fsPromises.rm(path.join(folder, link.file), { force: true });
+      if (folder) await fsPromises.rm(path.join(folder, link.file), { force: true }); await assetRuntimeRef.current?.collectGarbageBestEffort(projectId);
       return { deleted: true, context: await readContext(projectId) };
     });
   };
@@ -863,7 +863,7 @@ export const createProjectContextRuntime = (deps: ProjectContextDependencies) =>
       const current = await readStoredContext(projectId);
       const link = current.plans.find((entry) => entry.id === id);
       if (!link || link.shared) return null;
-      const from = path.join(plansDirFor(projectId), link.file);
+      assertPlanShareable(mutationError, link, await readPlanFile(fsPromises, path.join(plansDirFor(projectId), link.file)).catch(() => null)); const from = path.join(plansDirFor(projectId), link.file);
       const exists = await fsPromises.access(from).then(() => true, () => false);
       if (!exists) return null;
       await fsPromises.mkdir(dir, { recursive: true });
@@ -1033,8 +1033,7 @@ export const createProjectContextRuntime = (deps: ProjectContextDependencies) =>
           await fsPromises.rename(path.join(sourcePlansDir, file), to);
         }
       }
-
-      const from = await readContextJson(sourceContextPath);
+      await assetRuntimeRef.current?.store.copyAssetDirs(storageDirOfKey(source), storageDirOfKey(target)); const from = await readContextJson(sourceContextPath);
       if (from.missing) return;
       if (!from.value) throw new Error(`Stored project context ${sourceContextPath} is malformed`);
       const now = Date.now();
@@ -1051,7 +1050,7 @@ export const createProjectContextRuntime = (deps: ProjectContextDependencies) =>
     })));
   };
 
-  const imports = createContextImports({
+  const assetRuntime = createAssetRuntime({ fsPromises, path, storageDirFor, storageKeyOf, mutationError, createId: idFactory, withWriteLock, notify, readStoredContext, writeContext, readLocalContext: async (projectId) => readLocalContext(projectId), readPlanRaw: async (projectId, planId) => { const link = (await readLocalContext(projectId)).plans.find((entry) => entry.id === planId && !entry.shared); return link ? readPlanFile(fsPromises, path.join(plansDirFor(projectId), link.file)) : null; }, sharedPlanIdPrefix: SHARED_PLAN_ID_PREFIX }); assetRuntimeRef.current = assetRuntime; const imports = createContextImports({
     fsPromises, readLocalContext: (projectId) => readLocalContext(projectId, true),
     notesTodosFileFor, plansDirFor, withWriteLock, withContextLock, planExists, assertTodoGraph,
     async writePersonalContext(projectId, context) {
@@ -1063,6 +1062,6 @@ export const createProjectContextRuntime = (deps: ProjectContextDependencies) =>
     ...imports, projectsDirPath, subscribe,
     readContext, adoptProjectContext, switchNotesTodosStorage, setPlanSession,
     saveTodos, createTodo, updateTodo, deleteTodo, createNote, updateNote, deleteNote,
-    readPlan, updatePlan, createPlan, setPlanPinned, deletePlan, sharePlan, unsharePlan, contextPathFor, plansDirFor,
+    readPlan, updatePlan, createPlan, setPlanPinned, deletePlan, sharePlan, unsharePlan, contextPathFor, plansDirFor, ...assetRuntimeExports(assetRuntime, assetMimeOf),
   };
 };
