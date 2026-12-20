@@ -43,6 +43,9 @@ import * as wafer from './wafer.js';
 import * as opencodeGo from './opencode-go.js';
 import * as opencode from './opencode.js';
 import * as xai from './xai.js';
+import * as kenari from './kenari.js';
+import * as tokenharbor from './tokenharbor.js';
+import * as opendesign from './opendesign.js';
 
 const registry: QuotaProviderRegistry = {
   claude: {
@@ -200,6 +203,24 @@ const registry: QuotaProviderRegistry = {
     providerName: mistral.providerName,
     isConfigured: mistral.isConfigured,
     fetchQuota: mistral.fetchQuota
+  },
+  kenari: {
+    providerId: kenari.providerId,
+    providerName: kenari.providerName,
+    isConfigured: kenari.isConfigured,
+    fetchQuota: kenari.fetchQuota
+  },
+  tokenharbor: {
+    providerId: tokenharbor.providerId,
+    providerName: tokenharbor.providerName,
+    isConfigured: tokenharbor.isConfigured,
+    fetchQuota: tokenharbor.fetchQuota
+  },
+  opendesign: {
+    providerId: opendesign.providerId,
+    providerName: opendesign.providerName,
+    isConfigured: opendesign.isConfigured,
+    fetchQuota: opendesign.fetchQuota
   }
 };
 
@@ -290,5 +311,8 @@ export const fetchMinimaxCodingPlanQuota = minimaxCodingPlan.fetchQuota;
 export const fetchMinimaxCnCodingPlanQuota = minimaxCnCodingPlan.fetchQuota;
 export const fetchOllamaCloudQuota = ollamaCloud.fetchQuota;
 export const fetchWaferQuota = wafer.fetchQuota;
+export const fetchKenariQuota = kenari.fetchQuota;
+export const fetchTokenHarborQuota = tokenharbor.fetchQuota;
+export const fetchOpenDesignQuota = opendesign.fetchQuota;
 export const fetchZhipuaiQuota = zhipuaiCodingPlan.fetchQuota;
 export const fetchOpenCodeQuota = opencode.fetchQuota;

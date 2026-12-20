@@ -27,6 +27,11 @@ result construction; `../credentials` owns managed credential storage.
 - Copilot reads only the premium-interaction snapshot. Fractional
   `quota_remaining` takes precedence over `remaining` when deriving spent credits,
   matching `CopilotUserQuotaInfo` in `microsoft/vscode-copilot-chat`.
+- OpenDesign quota requires the active OAuth login's `metadata.controlKey`; the
+  runtime `access` token is never sent to the control plane. Workspace discovery
+  refuses to guess between several workspaces, and every billing answer must
+  carry the resolved workspace ID. Credit percentages are computed in BigInt so
+  decimal strings larger than `Number.MAX_SAFE_INTEGER` stay exact.
 
 ## Decisions
 

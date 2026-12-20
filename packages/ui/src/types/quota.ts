@@ -25,7 +25,10 @@ type BuiltInQuotaProviderId =
   | 'kilo'
   | 'zenmux'
   | 'xai'
-  | 'mistral';
+  | 'mistral'
+  | 'kenari'
+  | 'tokenharbor'
+  | 'opendesign';
 
 export type ExtensionQuotaProviderId = `ext-${string}`;
 
