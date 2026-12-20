@@ -28,6 +28,7 @@ type Props = {
   unavailable?: string | null;
   onMarkDone: () => void;
   onArchive: () => void;
+  archiveBlocked: boolean;
   onDelete: () => void;
   onDone: () => void;
 };
@@ -48,6 +49,7 @@ export const BulkActionBar: React.FC<Props> = ({
   unavailable,
   onMarkDone,
   onArchive,
+  archiveBlocked,
   onDelete,
   onDone,
 }) => {
@@ -148,17 +150,19 @@ export const BulkActionBar: React.FC<Props> = ({
         {!archivedBucket ? (
           <Tooltip>
             <TooltipTrigger asChild>
-              <button
-                type="button"
-                onClick={onArchive}
-                disabled={!hasSelection}
-                className={iconButtonClass}
-                aria-label={t('sessions.sidebar.bulkActions.archive')}
-              >
-                <Icon name="archive" className="h-4 w-4" />
-              </button>
+              <span className="inline-flex">
+                <button
+                  type="button"
+                  onClick={onArchive}
+                  disabled={!hasSelection || archiveBlocked}
+                  className={iconButtonClass}
+                  aria-label={t('sessions.sidebar.bulkActions.archive')}
+                >
+                  <Icon name="archive" className="h-4 w-4" />
+                </button>
+              </span>
             </TooltipTrigger>
-            <TooltipContent side="bottom" sideOffset={4}><p>{t('sessions.sidebar.bulkActions.archive')}</p></TooltipContent>
+            <TooltipContent side="bottom" sideOffset={4}><p>{t(archiveBlocked ? 'sessions.sidebar.session.menuHint.archiveBusy' : 'sessions.sidebar.bulkActions.archive')}</p></TooltipContent>
           </Tooltip>
         ) : null}
 

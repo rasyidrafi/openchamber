@@ -489,8 +489,12 @@ glyph in the muted text. Which glyph it shows:
   labelled "Queue message", with Steer it steers into the running turn.
   Steer, shell input, BTW, a waiting page and local or extension commands keep
   the send arrow because the action does not queue there.
-  Ctrl/Cmd+Enter sends now instead of the setting's choice, as it does for
-  Enter;
+  Holding Ctrl or Cmd flips the glyph and label between the clock and the
+  arrow (`followUpModifier.ts` tracks the held modifier live), and sending
+  with the modifier held does the opposite of the setting: with Queue it
+  steers into the running turn, with Steer it queues the message. The same
+  flip applies to Ctrl/Cmd+Enter and to clicking the action with the
+  modifier held;
 - a confirmed outage: the action is disabled. Send keeps the arrow and is
   labelled "Reconnect to send", and Stop is labelled "Reconnect to stop". The
   clock is not shown, because nothing can queue while the server is
@@ -2099,20 +2103,35 @@ goes as its own context part (`sessionReferences.ts`, kinds `session` and
   sessions update all the time. Choosing one writes its link over the typed
   `@query`.
 - A pasted session or message link pastes as usual and draws as a chip once
-  read. One this server cannot resolve, or a message that cannot be read,
+  read. A link at the end of the paste gets a trailing space when nothing or
+  a word character follows, so the next letter cannot merge into the link.
+  One this server cannot resolve, or a message that cannot be read,
   gets a toast and stays a plain link. A message with no text of its own
   names its session instead.
 - A paste that is one `ses_…` id, apart from whitespace around it, lands as
   text and becomes the session's link once read, archived sessions included
   (`pastedSessionIds.ts`). The editor's changes carry its position through the
-  read, so later edits survive. An id that was edited, now runs into the text
-  around it, or names a session this server cannot read stays text, with no
-  toast. Any other bare id, typed or inside longer text, is text.
+  read, so later edits survive. A converted link at the end gets a trailing
+  space so the next letter cannot merge into it. An id that was edited, now
+  runs into the text around it, or names a session this server cannot read
+  stays text, with no toast. Any other bare id, typed or inside longer text, is
+  text.
 - Backspace right after a whole-session chip turns it into its bare id, caret
   at the end (`unlinkSessionChipBeforeCaret` in `composerLanguage.ts`), so the
   user sees the id and can edit it; the next Backspace deletes a character.
   Delete, a selection and a message chip still remove the chip whole, and
   Undo brings the chip back.
+- A session row dragged out of the sidebar onto the composer inserts the same
+  link at the caret (`useComposerFileDrop` in `../input/`, on
+  `lib/sessionDrop.ts`): the release dispatches it to the form, which focuses
+  the editor and inserts with inline boundaries, like the internal file drop.
+  `useComposerSessionDrop` protects the caret while dnd-kit still clears
+  selections for 50 ms after release. Focus alone can leave the editor without a caret.
+  A link at the end gets a trailing space so the next letter cannot merge into
+  it.
+  The drop overlay uses the session chip’s chat icon and a session reference
+  label. The composer takes no drop while it shows no session or
+  draft, or in VS Code, where session links stay inert.
 - The text decides what is sent: each linked session or message once, in the
   order it appears; one deleted from the text is not sent. A link not read yet
   (typed by hand, or still loading) is read at send, so it never goes bare.
@@ -2482,7 +2501,10 @@ saved as the BTW picker saves it. The app-wide handlers decline while BTW is
 open, so the parent's model and effort never move, and an open overlay stops
 all of them. As with permission keys, a key pressed in a chat pinned in the
 side panel acts only on that chat's BTW, and a key pressed anywhere else only
-on the main chat's. The agent shortcut stays off in BTW. Files attach as in the normal composer
+on the main chat's. The agent shortcut stays off in BTW. Dictation works as in the normal
+composer: the mic and its overlay render in the BTW footer, the toggle shortcut reaches the
+form BTW owns, and a transcript inserts into the BTW draft, auto-sending to the fork when
+that setting is on. Files attach as in the normal composer
 (picker, paste, drop) and live in the BTW draft identity's attachment slot,
 so they never mix with the main draft's files; the attach control offers
 only local files. Goals, expansion, shell, linked context (issues, PRs,

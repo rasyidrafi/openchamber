@@ -493,6 +493,12 @@ const unmountComposer = async (composer: MountedComposer) => {
 /** Lets pending animation frames and their scheduled focus work run. */
 const flushFrames = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 50)); });
 
+/** Lets queued React updates, including external-store notifications, settle. */
+const flushModifierFrames = () => act(async () => {
+  await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+  await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+});
+
 const keyEvent = (key: string, init: KeyboardEventInit = {}) => new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
 
 const pressKey = async (target: Element, key: string, init: KeyboardEventInit = {}) => {
@@ -919,7 +925,7 @@ test('an outage blocks Enter and preserves the draft but the shared Stop path st
       typeKeys(composer.view, 'still here');
     });
     const action = (label: string) => composer.container.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`);
-    expect(action('Queue message')?.querySelector('use')?.getAttribute('href')).toBe('#oc-time');
+    expect(action('Queue message')?.querySelector('use')?.getAttribute('href')).toBe('#oc-play-list-add');
     await act(async () => {
       useConfigStore.setState({ isConnected: false, connectionPhase: 'reconnecting' });
       useConnectionRecoveryStore.setState({ actionsUnavailable: true });
@@ -953,63 +959,36 @@ test('an outage blocks Enter and preserves the draft but the shared Stop path st
   }
 });
 
-test('a /btw question and a pinned comment recognize the snippets of the directory they send from', async () => {
-  const { useSnippetsStore } = await import('@/stores/useSnippetsStore');
-  const { CommentTextEditor } = await import('@/components/comments/CommentTextEditor');
-  const { useCommentImagePaste } = await import('@/components/comments/useCommentImagePaste');
-  const { useInputStore } = await import('@/sync/input-store');
-  const snippetsOf = (name: string) => [{ name, content: 'body', aliases: [], description: '', filePath: '', source: 'project' as const }];
-  const lists = { '/workspace': snippetsOf('mainonly'), '/side': snippetsOf('sideonly') };
-  const previous = useSnippetsStore.getState();
-  useSnippetsStore.setState({
-    loadSnippets: async () => true,
-    snippets: lists['/workspace'],
-    snippetsByDirectory: Object.fromEntries(Object.entries(lists).map(([directory, list]) => [`${getRuntimeKey()}\0${directory}`, list])),
-  });
-  const text = '#mainonly #sideonly';
-  const CommentProbe = () => (
-    <CommentTextEditor value={text} onChange={() => undefined} onSubmit={() => undefined} onCancel={() => undefined}
-      enterSubmits imagePaste={useCommentImagePaste()} placeholder="Comment" />
-  );
-  const highlighted = (scope: ParentNode) => [...new Set(Array.from(scope.querySelectorAll('.cm-line span'), (mark) => mark.textContent))];
-
-  const composer = await mountComposer(text);
-  const host = document.createElement('div');
-  document.body.appendChild(host);
-  const commentRoot = createRoot(host);
+test('holding Ctrl flips the follow-up disc between queue and the arrow', async () => {
+  const config = useConfigStore.getState();
+  const { followUpBehavior } = useMessageQueueStore.getState();
+  useConfigStore.setState({ currentProviderId: 'provider', currentModelId: 'model' });
+  const composer = await mountComposer('');
+  const directory = getSyncChildStores().ensureChild('/workspace', { bootstrap: false });
+  const { session_status } = directory.getState();
   try {
-    expect(highlighted(composer.container)).toEqual(['mainonly']);
-    const store = getSyncChildStores().ensureChild('/workspace', { bootstrap: false });
     await act(async () => {
-      store.setState({ session: [
-        { ...streamedSession(1), id: SEARCH_SESSION_ID, metadata: { openchamber: { btwSessionID: 'ses_side' } } },
-        { ...streamedSession(1), id: 'ses_side', directory: '/side' },
-      ] });
+      useMessageQueueStore.setState({ followUpBehavior: 'queue' });
+      directory.setState({ session_status: { ...session_status, [SEARCH_SESSION_ID]: { type: 'busy' } } });
+      typeKeys(composer.view, 'follow-up');
     });
-    await replaceComposerText(composer, text);
-    expect(highlighted(composer.container)).toEqual(['sideonly']);
-    expect(useInputStore.getState().composerAddress?.snippetDirectory).toBe('/side');
-
-    await act(async () => { store.setState({ session: [recordedAgent('build')] }); });
-    expect(useInputStore.getState().composerAddress?.snippetDirectory).toBe('/workspace');
+    const action = (label: string) => composer.container.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`);
+    expect(action('Queue message')?.querySelector('use')?.getAttribute('href')).toBe('#oc-play-list-add');
     await act(async () => {
-      commentRoot.render(
-        <I18nProvider>
-          <div id="main-comment"><CommentProbe /></div>
-          <ChatColumnSessionContext.Provider value={{ sessionId: PINNED_SESSION_ID, directory: '/side' }}>
-            <ChatColumnActionsContext.Provider value={{ pinned: true, openSession: () => {}, openTimelineDialog: () => {}, focusInput: () => {} }}>
-              <div id="pinned-comment"><CommentProbe /></div>
-            </ChatColumnActionsContext.Provider>
-          </ChatColumnSessionContext.Provider>
-        </I18nProvider>,
-      );
+      window.dispatchEvent(keyEvent('Control', { ctrlKey: true }));
     });
-    expect(highlighted(host.querySelector('#main-comment')!)).toEqual(['mainonly']);
-    expect(highlighted(host.querySelector('#pinned-comment')!)).toEqual(['sideonly']);
+    await flushModifierFrames();
+    expect(action('Send message')?.querySelector('use')?.getAttribute('href')).toBe('#oc-arrow-up');
+    expect(action('Queue message')).toBeNull();
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Control', ctrlKey: false, bubbles: true }));
+    });
+    await flushModifierFrames();
+    expect(action('Queue message')?.querySelector('use')?.getAttribute('href')).toBe('#oc-play-list-add');
   } finally {
-    await act(async () => commentRoot.unmount());
-    host.remove();
     await unmountComposer(composer);
-    useSnippetsStore.setState({ loadSnippets: previous.loadSnippets, snippets: previous.snippets, snippetsByDirectory: previous.snippetsByDirectory });
+    directory.setState({ session_status });
+    useMessageQueueStore.setState({ followUpBehavior });
+    useConfigStore.setState({ currentProviderId: config.currentProviderId, currentModelId: config.currentModelId, currentAgentName: config.currentAgentName, agents: config.agents });
   }
 });

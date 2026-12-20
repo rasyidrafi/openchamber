@@ -32,7 +32,7 @@ interface ComposerDictationProps {
     sendIconSizeClass: string;
     disabled?: boolean;
     onInsert: (text: string) => void;
-    onInsertAndSend: (text: string) => void;
+    onInsertAndSend: (text: string, modifierHeld?: boolean) => void;
     onStart?: () => void;
     onSendStart?: () => void;
     onActiveChange?: (active: boolean) => void;
@@ -119,6 +119,7 @@ export const ComposerDictation: React.FC<ComposerDictationProps> = ({
     const [supported] = React.useState(() => !isVSCodeRuntime() && isDictationCaptureSupported());
 
     const pendingActionRef = React.useRef<'insert' | 'send' | null>(null);
+    const pendingModifierRef = React.useRef(false);
     const composerMarkerRef = React.useRef<HTMLSpanElement | null>(null);
     const onInsertRef = React.useRef(onInsert);
     const onInsertAndSendRef = React.useRef(onInsertAndSend);
@@ -130,9 +131,11 @@ export const ComposerDictation: React.FC<ComposerDictationProps> = ({
     const dictation = useDictation({
         onTranscript: (text) => {
             const action = pendingActionRef.current;
+            const modifierHeld = pendingModifierRef.current;
             pendingActionRef.current = null;
+            pendingModifierRef.current = false;
             if (action === 'send') {
-                onInsertAndSendRef.current(text);
+                onInsertAndSendRef.current(text, modifierHeld);
             } else {
                 onInsertRef.current(text);
             }
@@ -175,10 +178,11 @@ export const ComposerDictation: React.FC<ComposerDictationProps> = ({
     });
 
     const { allowed: conversationAllowed, start: startConversation, preferred } = voice;
+    const inBtwForm = (): boolean => composerMarkerRef.current?.closest('form')?.matches('[data-btw-composer="true"]') ?? false;
     const startRecording = React.useCallback(() => {
         if (!supported || !dictationEnabled || disabled || recordingOwner || statusRef.current !== 'idle') return;
         recordingOwner = composerMarkerRef.current;
-        if (conversationAllowed && preferred()) startConversation();
+        if (conversationAllowed && preferred() && !inBtwForm()) startConversation();
         else void startDictation();
     }, [supported, dictationEnabled, disabled, startDictation, conversationAllowed, startConversation, preferred]);
 
@@ -191,10 +195,11 @@ export const ComposerDictation: React.FC<ComposerDictationProps> = ({
         onSendStartRef.current = onSendStart;
     }, [onSendStart]);
 
-    const confirmWith = React.useCallback((action: 'insert' | 'send') => {
-        if (conversation) return conversation.finish();
+    const confirmWith = React.useCallback((action: 'insert' | 'send', modifierHeld = false) => {
+        if (conversation) return conversation.end();
         void confirmDictation(() => {
             pendingActionRef.current = action;
+            pendingModifierRef.current = modifierHeld;
             if (action === 'send') {
                 onSendStartRef.current?.();
             }
@@ -252,10 +257,10 @@ export const ComposerDictation: React.FC<ComposerDictationProps> = ({
             if (event.isComposing || !composerMarkerRef.current || recordingOwner !== composerMarkerRef.current) {
                 return;
             }
-            if (event.key === 'Enter' && !event.shiftKey && !event.metaKey && !event.ctrlKey && !event.altKey) {
+            if (event.key === 'Enter' && !event.shiftKey && !event.altKey) {
                 event.preventDefault();
                 event.stopImmediatePropagation();
-                confirmWith(keyConfirmAction);
+                confirmWith(keyConfirmAction, event.ctrlKey || event.metaKey);
                 return;
             }
             if (event.key === 'Escape') {
@@ -454,7 +459,7 @@ export const ComposerDictation: React.FC<ComposerDictationProps> = ({
                                             onClick={() => conversation.stopAgent()}>
                                             {t('voice.chat.stop')}
                                         </button>
-                                    ) : voice.allowed && !voice.detached ? (
+                                    ) : voice.allowed && !voice.detached && !inBtwForm() ? (
                                         <button type="button" {...keepKeyboardFocusProps} className="shrink-0 text-foreground hover:text-primary"
                                             onClick={() => {
                                                 if (conversation) {

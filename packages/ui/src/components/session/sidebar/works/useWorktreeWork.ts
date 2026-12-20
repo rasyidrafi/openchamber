@@ -248,6 +248,7 @@ export function useWorktreeWork({ group, projectId, collapsed, onNavigate }: Arg
     canNewChat,
     directory,
     openDirectory,
+    sessionToOpen,
     lead: leadSession && leadAvatar ? { session: leadSession, avatar: leadAvatar } : null,
     worktreeRemoving,
     sessions,

@@ -144,7 +144,7 @@ describe('useComposerFileIntake with office documents', () => {
         expect(attached).toEqual(['report.docx', 'report-2.docx', 'notes.txt']);
         expect(heldForSend()).toEqual(['report.docx', 'report-2.docx']);
         expect(writes).toEqual([]);
-        expect(draft).toBe('[report.docx] [report-2.docx] [notes.txt]');
+        expect(draft).toBe('[report.docx] [report-2.docx] [notes.txt] ');
         // A document held as is never claims it could not be converted.
         expect(infoToasts).toEqual([]);
     });
@@ -162,7 +162,7 @@ describe('useComposerFileIntake with office documents', () => {
         expect(offer).toBeNull();
         expect(heldForSend()).toEqual(['a.docx']);
         expect(writes).toEqual([]);
-        expect(draft).toBe('[notes.txt] [a.docx]');
+        expect(draft).toBe('[notes.txt] [a.docx] ');
     });
 
     test('Ask answered by typing converts the documents and keeps the typed key', async () => {
@@ -171,7 +171,7 @@ describe('useComposerFileIntake with office documents', () => {
         await settle();
         expect(writes).toEqual([]);
         expect(attached).toEqual(['a.docx']);
-        expect(draft).toBe('q [a.docx]');
+        expect(draft).toBe('q [a.docx] ');
     });
 
     test('a converted document never takes the name of a saved one, so removing its chip cannot leave it cited', async () => {
@@ -212,7 +212,7 @@ describe('useComposerFileIntake with office documents', () => {
             await paste();
             expect(sharedCalls).toEqual([{ name: 'image-1.png', target: undefined, options: { saveOnSend: 'copy' } }]);
             expect(writes).toEqual([]);
-            expect(draft).toBe('look [image-1.png]');
+            expect(draft).toBe('look [image-1.png] ');
         });
 
         test('a model that cannot read images gets the image held to send as its saved path', async () => {
@@ -220,7 +220,7 @@ describe('useComposerFileIntake with office documents', () => {
             await paste();
             expect(sharedCalls).toEqual([{ name: 'image-1.png', target: undefined, options: { saveOnSend: 'reference' } }]);
             expect(writes).toEqual([]);
-            expect(draft).toBe('look [image-1.png]');
+            expect(draft).toBe('look [image-1.png] ');
         });
 
         test('with the setting off the image attaches as an image', async () => {
@@ -252,7 +252,7 @@ describe('useComposerFileIntake with office documents', () => {
             expect(refused).toEqual([]);
             expect(sharedCalls).toEqual([{ name: 'notes.txt', target, options: { shared: true } }]);
             expect(writes).toEqual([]);
-            expect(draft).toBe('Look at this [notes.txt]');
+            expect(draft).toBe('Look at this [notes.txt] ');
             expect(away).toEqual([]);
             expect([...reservedNames]).toEqual([]);
         });
@@ -286,7 +286,7 @@ describe('useComposerFileIntake with office documents', () => {
             expect(heldForSend()).toEqual(['plan.docx']);
             expect(attached).toEqual(['notes.txt', 'plan.docx']);
             expect(writes).toEqual([]);
-            expect(draft).toBe('[notes.txt] [plan.docx]');
+            expect(draft).toBe('[notes.txt] [plan.docx] ');
         });
 
         test('converting an Office document stays local too', async () => {

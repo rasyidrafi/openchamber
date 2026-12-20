@@ -4,6 +4,7 @@ import type { ChangeDesc } from '@codemirror/state';
 import { buildSessionLink, findSessionLinks } from '@/lib/sessionLinks';
 
 import type { ComposerChange, ComposerSelection } from './editor/ComposerEditor';
+import { withSessionLinkTrailingSpace } from './text';
 
 export interface PastedSessionIdRange {
     readonly sessionId: string;
@@ -58,9 +59,10 @@ export const sessionLinkOverPastedId = (
     const link = buildSessionLink(range.sessionId);
     const next = `${value.slice(0, range.from)}${link}${value.slice(range.to)}`;
     if (!findSessionLinks(next, ownOrigins).some((found) => found.start === range.from && found.link === link)) return null;
+    const insertion = value.length === range.to ? withSessionLinkTrailingSpace(link, '', ownOrigins) : link;
     const shifted = (position: number): number => {
         if (position <= range.from) return position;
-        return position < range.to ? range.from + link.length : position + link.length - range.sessionId.length;
+        return position < range.to ? range.from + link.length : position + insertion.length - range.sessionId.length;
     };
-    return { link, selection: { start: shifted(selection.start), end: shifted(selection.end) } };
+    return { link: insertion, selection: { start: shifted(selection.start), end: shifted(selection.end) } };
 };

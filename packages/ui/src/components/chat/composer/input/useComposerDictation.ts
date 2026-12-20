@@ -1,13 +1,17 @@
 import type { useI18n } from '@/lib/i18n';
 import type { useComposerSessionScope } from './useComposerSessionScope';
+import type { useComposerSessionLifecycle } from './useComposerSessionLifecycle';
 import type { useComposerEditorState } from './useComposerEditorState';
 import type { useComposerDraftText } from './useComposerDraftText';
 import type { useComposerDraftHistory } from './useComposerDraftHistory';
 import type { useComposerDictationState } from './useComposerDictationState';
+import type { useComposerQueueState } from './useComposerQueueState';
+import type { useComposerSendAvailability } from './useComposerSendAvailability';
 import type { ComposerSendHandlers } from './composerSendHandlers';
 import React from 'react';
 import { toast } from '@/components/ui';
 import { appendInlineText } from '../../composer/text';
+import { followUpQueuesWhenModifierHeld } from '../followUpModifier';
 import { useDictationOrigin } from '../../composer/state/useDictationOrigin';
 import { useOwnSlotHasComposerRecording } from '@/lib/dictation/composerRecording';
 import { useConversationDraft } from '@/hooks/useConversation';
@@ -18,20 +22,27 @@ type Dependencies = {
     dictationState: Pick<ReturnType<typeof useComposerDictationState>, 'dictationOriginRef' | 'dictationSendEndRef' | 'dictationSendInFlightRef'>;
     editorState: Pick<ReturnType<typeof useComposerEditorState>, 'composerRef'>;
     draftHistory: Pick<ReturnType<typeof useComposerDraftHistory>, 'restoreDraft'>;
-    sendHandlers: Pick<ComposerSendHandlers, 'handleSubmitRef'>;
-    sessionScope: Pick<ReturnType<typeof useComposerSessionScope>, 'chatDraftIdentity' | 'currentSessionId' | 'isBtwActive' | 'newSessionDraft' | 'newSessionDraftOpen'>;
+    sendHandlers: Pick<ComposerSendHandlers, 'handleSubmitRef' | 'handleQueueMessageRef'>;
+    sessionScope: Pick<ReturnType<typeof useComposerSessionScope>, 'chatDraftIdentity' | 'currentSessionId' | 'isBtwActive' | 'inputMode' | 'newSessionDraft' | 'newSessionDraftOpen'>;
+    sessionLifecycle: Pick<ReturnType<typeof useComposerSessionLifecycle>, 'currentSessionPhase' | 'autoReviewRunning'>;
+    queueState: Pick<ReturnType<typeof useComposerQueueState>, 'followUpBehavior'>;
+    sendAvailability: Pick<ReturnType<typeof useComposerSendAvailability>, 'isPageWaiting'>;
 };
 
 export function useComposerDictation({
     draftText, i18n, dictationState, editorState, draftHistory, sendHandlers, sessionScope,
+    sessionLifecycle, queueState, sendAvailability,
 }: Dependencies) {
     const { setMessage, composerText } = draftText;
     const { t } = i18n;
     const { dictationOriginRef, dictationSendEndRef, dictationSendInFlightRef } = dictationState;
     const { composerRef } = editorState;
     const { restoreDraft } = draftHistory;
-    const { handleSubmitRef } = sendHandlers;
-    const { chatDraftIdentity, currentSessionId, isBtwActive, newSessionDraft, newSessionDraftOpen } = sessionScope;
+    const { handleSubmitRef, handleQueueMessageRef } = sendHandlers;
+    const { chatDraftIdentity, currentSessionId, isBtwActive, inputMode, newSessionDraft, newSessionDraftOpen } = sessionScope;
+    const { currentSessionPhase, autoReviewRunning } = sessionLifecycle;
+    const { followUpBehavior } = queueState;
+    const { isPageWaiting } = sendAvailability;
 
     const recordingActive = useOwnSlotHasComposerRecording();
     useConversationDraft(chatDraftIdentity, currentSessionId, isBtwActive, restoreDraft);
@@ -58,7 +69,7 @@ export function useComposerDictation({
         insertTranscript(text);
     }, [insertTranscript, keepTranscriptForOrigin]);
 
-    const handleDictationInsertAndSend = React.useCallback((text: string) => {
+    const handleDictationInsertAndSend = React.useCallback((text: string, modifierHeld = false) => {
         const targetMoved = hasSendTargetMoved();
         if (keepTranscriptForOrigin(text)) return;
         if (targetMoved) {
@@ -68,10 +79,19 @@ export function useComposerDictation({
         const next = appendInlineText(composerText.get(), text);
         setMessage(next);
         dictationSendInFlightRef.current = true;
-        void handleSubmitRef.current({ presetText: next }).finally(() => {
+        const canQueue = !isBtwActive && !isPageWaiting && inputMode === 'normal' && currentSessionId && (currentSessionPhase !== 'idle' || autoReviewRunning);
+        const queuesFollowUp = followUpBehavior === 'queue';
+        const queuesNow = modifierHeld ? followUpQueuesWhenModifierHeld(queuesFollowUp) : queuesFollowUp;
+        if (canQueue && queuesNow) {
+            const editor = composerRef.current;
+            if (editor && editor.getValue() !== next) editor.replaceRange(0, editor.getValue().length, next);
+            void handleQueueMessageRef.current().finally(() => dictationSendEndRef.current?.());
+            return;
+        }
+        void handleSubmitRef.current(canQueue ? { presetText: next, delivery: 'steer' } : { presetText: next }).finally(() => {
             dictationSendEndRef.current?.();
         });
-    }, [keepTranscriptForOrigin, hasSendTargetMoved, insertTranscript, setMessage, composerText, handleSubmitRef, dictationSendEndRef, dictationSendInFlightRef]);
+    }, [keepTranscriptForOrigin, hasSendTargetMoved, insertTranscript, setMessage, composerText, composerRef, handleSubmitRef, handleQueueMessageRef, isBtwActive, isPageWaiting, inputMode, currentSessionId, currentSessionPhase, autoReviewRunning, followUpBehavior, dictationSendEndRef, dictationSendInFlightRef]);
 
     return {
         handleDictationInsert, handleDictationInsertAndSend, markDictationStart, markDictationSendConfirmed, recordingActive,

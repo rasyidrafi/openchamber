@@ -55,6 +55,8 @@ import { useZoneProjectNames } from '../sessions/useZoneProjectNames';
 import { sessionDetailedRowPaddingLeft, sessionTreeRowPaddingLeft } from '../sessions/sessionTreeGeometry';
 import type { SessionGroup } from '../types';
 import { normalizePath } from '../utils';
+import { isVSCodeRuntime } from '@/lib/desktop';
+import { DraggableSessionRow } from '../folders/sessionFolderDnd';
 import { useWorktreeWork } from './useWorktreeWork';
 import { requestNewFolder } from '../folders/newFolderRequest';
 import { worktreeFolderMemberId } from './sidebarWorks';
@@ -102,6 +104,7 @@ type Props = {
   empty: boolean;
   alwaysShowActions: boolean;
   mobileVariant: boolean;
+  dragKey?: string;
   onToggle: (groupKey: string) => void;
   setSessionSwitcherOpen: (open: boolean) => void;
 };
@@ -119,6 +122,7 @@ export function WorktreeWorkRow(props: Props): React.ReactNode {
     empty,
     alwaysShowActions,
     mobileVariant,
+    dragKey,
     onToggle,
     setSessionSwitcherOpen,
   } = props;
@@ -134,10 +138,11 @@ export function WorktreeWorkRow(props: Props): React.ReactNode {
     },
   });
   const {
-    worktree, space, spaceName, machineLocation, directory, openDirectory, lead: workLead, worktreeRemoving, sessions, project, projectLabel, refs, selected,
+    worktree, space, spaceName, machineLocation, directory, openDirectory, sessionToOpen, lead: workLead, worktreeRemoving, sessions, project, projectLabel, refs, selected,
     title, branch, label, secondName, finishing, canArchive, canRename, canNewChat, pinned, canPin, workAction, inWork, activityState,
     runningSessionId, durationSessionId,
   } = work;
+  const isVSCode = React.useMemo(() => isVSCodeRuntime(), []);
   const projectNamed = useZoneProjectNames();
   const namesProject = mixed && projectNamed && project !== null && project !== undefined;
   const lineName = namesProject && secondName === title ? null : secondName;
@@ -240,6 +245,7 @@ export function WorktreeWorkRow(props: Props): React.ReactNode {
   const chevron = expandable ? (
     <span
       role="button"
+      data-row-no-drag="true"
       tabIndex={0}
       className={cn(
         'inline-flex h-3.5 w-3.5 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
@@ -269,6 +275,7 @@ export function WorktreeWorkRow(props: Props): React.ReactNode {
       <span className={cn('inline-flex', alwaysShowActions ? 'opacity-0' : 'group-hover/work:opacity-0 group-has-[:focus-visible]/work:opacity-0')}>{leadIcon}</span>
       <span
         role="button"
+        data-row-no-drag="true"
         tabIndex={0}
         className={cn(
           'absolute inset-0 inline-flex items-center justify-center rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-none',
@@ -477,7 +484,7 @@ export function WorktreeWorkRow(props: Props): React.ReactNode {
     </span>
   </>);
 
-  return (
+  const rowTree = (
     <ContextMenu disabled={renaming}>
     <ContextMenuTrigger render={<div className={cn(worktreeRemoving && 'opacity-60')} aria-busy={worktreeRemoving || undefined} />}>
       <div
@@ -664,5 +671,20 @@ export function WorktreeWorkRow(props: Props): React.ReactNode {
       {renderMenuItems(CONTEXT_MENU_SLOTS)}
     </ContextMenuContent>
     </ContextMenu>
+  );
+
+  if (!sessionToOpen) return rowTree;
+  return (
+    <DraggableSessionRow
+      sessionId={sessionToOpen.id}
+      dragKey={dragKey}
+      ownerKey={null}
+      sessionDirectory={openDirectory}
+      sessionTitle={sessionToOpen.title?.trim() || t('sessions.sidebar.session.untitled')}
+      noComposerDrop={mobileVariant || isVSCode}
+      dragPinnedToPlace
+    >
+      {rowTree}
+    </DraggableSessionRow>
   );
 }

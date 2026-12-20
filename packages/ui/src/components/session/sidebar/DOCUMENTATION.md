@@ -1,5 +1,7 @@
 # Session Sidebar
 
+Archive stays disabled while a session or one of its descendants has an open turn, including background commands. Bulk archive leaves busy sessions selected. Done and explicit Delete keep their own rules. The server checks activity again before archiving.
+
 Sidebar code is organized by the business object it owns. Shared contracts are
 kept at this root in `types.ts` and `utils.tsx`.
 
@@ -2171,8 +2173,17 @@ on screen as the list folds, and where it was let go as the list opens
 fold, Projects keeps its caption even with nothing above it, so a section can
 be dropped above it. A project in a group of projects sorts the group's own
 order, kept in the section, whatever the projects' sort; Projects sorts by
-hand only when sorted manually. Session rows only drop into folders: their copy
-follows the pointer, and nothing makes room.
+hand only when sorted manually. On desktop, a session's title follows the
+pointer and the row stays in place. Leaving the sidebar stops its auto-scroll.
+Releasing delivers the session to the composer under the pointer
+(`lib/sessionDrop.ts`), which inserts its link at the caret like a paste.
+Archived rows never drag, and the phone and VS Code keep rows clamped, since
+neither shows a desktop composer beside the drawer. A row with no folder to
+drop into stays draggable for the composer alone; the folder drop still
+checks complete folder authority on release. Worktree headers and In work rows
+drag only to the composer (`dragPinnedToPlace`). Only the session title follows
+the pointer. The sidebar stays still, even at the scroll edges, because these
+rows have no folder or reorder target. A header uses the session a click opens.
 
 ### Why the list keeps the row the user sees and not the scroll position
 

@@ -9,6 +9,7 @@ import { useSessionMultiSelectStore } from '@/stores/useSessionMultiSelectStore'
 import { installHookTestDom } from '../test-utils/testDom';
 import { SessionRowOrderProvider, type SessionRowOrderWork } from '../sessions/sessionRowOrder';
 import { recordSessionActionFailure } from '@/sync/session-action-failures';
+import { useGlobalSessionStatusStore } from '@/sync/global-session-status';
 import type { SessionGroup } from '../types';
 import type { FinishWorktreeWorkOutcome } from '../works/workActions';
 import { selectSessionsToMarkDone, useSidebarBulkActions } from './useSidebarBulkActions';
@@ -36,7 +37,7 @@ describe('selectSessionsToMarkDone', () => {
   });
 });
 
-describe('bulk Mark done', () => {
+describe('bulk session actions', () => {
   type Bulk = ReturnType<typeof useSidebarBulkActions>;
 
   type FinishWork = (work: SessionRowOrderWork, doneIds: ReadonlySet<string>) => Promise<FinishWorktreeWorkOutcome> | null;
@@ -44,7 +45,7 @@ describe('bulk Mark done', () => {
   const render = async (
     markSessionsDone: (sessions: Session[]) => Promise<{ doneIds: string[]; failedIds: string[] } | null>,
     sessionWorkEnabled = true,
-    options: { works?: SessionRowOrderWork[]; finishWork?: FinishWork } = {},
+    options: { works?: SessionRowOrderWork[]; finishWork?: FinishWork; archived?: string[] } = {},
   ) => {
     const dom = installHookTestDom();
     const root = createRoot(dom.container);
@@ -59,7 +60,10 @@ describe('bulk Mark done', () => {
         addSessionsToFolder: () => {},
         removeSessionsFromFolders: () => {},
         createFolderAndStartRename: () => null,
-        archiveSessions: async () => ({ archivedIds: [], failedIds: [] }),
+        archiveSessions: async (ids) => {
+          options.archived?.push(...ids);
+          return { archivedIds: ids, failedIds: [] };
+        },
         unarchiveSessions: async () => ({ restoredIds: [], failedIds: [] }),
         deleteSessions: async () => ({ deletedIds: [], failedIds: [] }),
         markSessionsDone,
@@ -95,6 +99,29 @@ describe('bulk Mark done', () => {
   const select = (ids: string[]) => {
     useSessionMultiSelectStore.setState({ enabled: true, selectedIds: new Set(ids), scopeKey: 'activity:work', anchorId: null, anchorRowKey: null });
   };
+
+  test('archives only idle rows and keeps busy rows selected until they finish', async () => {
+    const original = useSessionMultiSelectStore.getState();
+    const activeSessionIds = useGlobalSessionStatusStore.getState().activeSessionIds;
+    const archived: string[] = [];
+    select(['root', 'other']);
+    useGlobalSessionStatusStore.setState({ activeSessionIds: new Set(['root']) });
+    const view = await render(async () => null, true, { archived });
+    try {
+      expect(view.bulk.archiveBlocked).toBe(false);
+      await act(async () => view.bulk.handleBulkArchive());
+      expect(archived).toEqual(['other']);
+      expect([...useSessionMultiSelectStore.getState().selectedIds]).toEqual(['root']);
+      expect(view.bulk.archiveBlocked).toBe(true);
+      expect(view.bulk.bulkCanMarkDone).toBe(true);
+      await act(async () => useGlobalSessionStatusStore.setState({ activeSessionIds }));
+      expect(view.bulk.archiveBlocked).toBe(false);
+    } finally {
+      await view.cleanup();
+      useSessionMultiSelectStore.setState(original);
+      useGlobalSessionStatusStore.setState({ activeSessionIds });
+    }
+  });
 
   test('marks the selected sessions in work done and keeps only the failures selected', async () => {
     const original = useSessionMultiSelectStore.getState();

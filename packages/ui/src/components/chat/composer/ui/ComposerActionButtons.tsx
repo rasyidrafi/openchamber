@@ -12,6 +12,7 @@ import { useUIStore } from '@/stores/useUIStore';
 import { formatShortcutForDisplay, getEffectiveShortcutCombo } from '@/lib/shortcuts';
 import { TooltipLabelWithShortcut } from '@/components/ui/action-toolbar';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { followUpQueuesWhenModifierHeld, modifierHeldFromEvent, useSendModifierHeld } from '../followUpModifier';
 
 export const mobileSendTarget = 'relative justify-end after:absolute after:-inset-s-1 after:-inset-e-3 after:top-1/2 after:-mt-6 after:h-[45px]';
 
@@ -26,7 +27,7 @@ type ComposerActionButtonsProps = {
     hasContent: boolean;
     currentSessionId: string | null;
     newSessionDraftOpen: boolean;
-    onPrimaryAction: () => void;
+    onPrimaryAction: (options?: { modifierHeld?: boolean }) => void;
     onAbort: () => void;
     sendLabel?: string;
     escapeStops?: boolean;
@@ -53,6 +54,7 @@ export const ComposerActionButtons = React.memo(function ComposerActionButtons(p
     const offline = useChatActionUnavailable();
     const shortcutOverrides = useUIStore((state) => state.shortcutOverrides);
     const queuesFollowUp = useMessageQueueStore((state) => state.followUpBehavior) === 'queue';
+    const modifierHeld = useSendModifierHeld();
     const escapeKey = escapeStops ? formatShortcutForDisplay(getEffectiveShortcutCombo('abort_run', shortcutOverrides), '') : '';
     const abortShortcut = escapeKey ? `${escapeKey} ${escapeKey}` : undefined;
 
@@ -89,8 +91,9 @@ export const ComposerActionButtons = React.memo(function ComposerActionButtons(p
     const sendEnabled = !offline && (followUp
         ? Boolean(currentSessionId)
         : canSend && Boolean(currentSessionId || newSessionDraftOpen));
+    const queuesNow = canQueueFollowUp && (modifierHeld ? followUpQueuesWhenModifierHeld(queuesFollowUp) : queuesFollowUp);
     const sendText = offline ? t('connection.unavailable.reconnectToSend') : followUp
-        ? t(queuesFollowUp ? 'chat.chatInput.actions.queueMessageAria' : 'chat.chatInput.actions.sendMessageAria')
+        ? t(queuesNow ? 'chat.chatInput.actions.queueMessageAria' : 'chat.chatInput.actions.sendMessageAria')
         : sendLabel ?? t('chat.chatInput.actions.sendMessageAria');
     const sendButton = (
         <button
@@ -102,13 +105,13 @@ export const ComposerActionButtons = React.memo(function ComposerActionButtons(p
                 }
 
                 event.preventDefault();
-                onPrimaryAction();
+                onPrimaryAction({ modifierHeld: modifierHeldFromEvent(event) || modifierHeld });
             }}
             className={cn(actionSlotClass, isMobile && mobileSendTarget)}
             aria-label={sendText}
         >
             <span className={discClass} data-idle={sendEnabled ? undefined : ''}>
-                <Icon name={!offline && canQueueFollowUp && queuesFollowUp ? 'time' : 'arrow-up'} className={cn(sendIconSizeClass)} />
+                <Icon name={!offline && queuesNow ? 'play-list-add' : 'arrow-up'} className={cn(sendIconSizeClass)} />
             </span>
         </button>
     );

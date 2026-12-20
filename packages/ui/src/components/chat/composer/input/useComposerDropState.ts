@@ -6,6 +6,7 @@ export function useComposerDropState() {
     const [isDragging, setIsDragging] = React.useState(false);
 
     const [isInternalDrag, setIsInternalDrag] = React.useState(false);
+    const [isSessionDragOver, setIsSessionDragOver] = React.useState(false);
     const dropZoneRef = React.useRef<HTMLDivElement>(null);
 
     const dragEnterCountRef = React.useRef(0);
@@ -20,7 +21,8 @@ export function useComposerDropState() {
     const pendingDroppedAbsolutePathsRef = React.useRef<string[]>([]);
 
     return {
-    isDragging, setIsDragging, isInternalDrag, setIsInternalDrag, dropZoneRef, dragEnterCountRef,
+    isDragging, setIsDragging, isInternalDrag, setIsInternalDrag, isSessionDragOver, setIsSessionDragOver,
+    dropZoneRef, dragEnterCountRef,
     suppressNextFileDropTextInsertRef, suppressNextFileDropTextInsertTimeoutRef,
     suppressNextFileMentionPasteRef, suppressNextFileMentionPasteTimeoutRef,
     pendingDroppedAbsolutePathsRef,

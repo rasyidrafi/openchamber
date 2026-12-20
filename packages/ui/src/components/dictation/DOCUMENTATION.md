@@ -8,9 +8,11 @@ This module owns composer and plain-field dictation controls, composer overlay i
 
 - The main chat offers Conversation in the recording overlay and remembers the
   last mode on this device. A switch transfers the current recording into one
-  spoken turn. End releases the microphone and playback and appends unfinished
-  speech to the original draft without submitting it or stopping the agent.
-  A failed final transcription offers retry and discard. Plain fields and pinned chats keep dictation.
+  spoken turn. End releases the microphone and playback, leaving the draft and
+  any running agent work intact. Plain fields and pinned chats keep dictation.
+  A conversation targets the column session, so a BTW form never escalates to
+  one: the form's `data-btw-composer` mark keeps its recording as dictation
+  into the BTW draft, and the overlay offers no voice-chat switch there.
 
 - A plain field's recording lives in `FieldDictationHost` at the app root, never in the field: a panel tab, a project switch or a closed panel unmounts or hides the field. `lib/dictation/fieldDictation.ts` holds the recordings by field key. The transcript goes to the field captured at start, mounted or not; starting in another field finishes the running one into its own.
 - Closing a field's panel finishes its recording, however the panel closes. A panel registers itself with `useFieldPanelOpen`; a tab switch inside it keeps the registration, so the recording goes on. The check runs after the commit, so a panel that re-registers in the same update has not closed.
@@ -43,7 +45,7 @@ The host's expand or collapse state lands in the same paint as the overlay. A pa
 
 ### Why capture recording keys before the composer handles them
 
-Capture-phase handling consumes confirmation and cancellation keys before the underlying composer's Enter-to-send handler can submit.
+Capture-phase handling consumes confirmation and cancellation keys before the underlying composer's Enter-to-send handler can submit. Plain Enter and Ctrl+Cmd+Enter both confirm. At confirm, the host decides insert or send from auto-send. The modifier is recorded beside the pending action and passed to insert-and-send, where it flips the follow-up queue/steer decision for that one message, like the composer's own Ctrl+Cmd+Enter.
 
 ### Why measure salvage content instead of its flex container
 

@@ -136,7 +136,7 @@ export function createUserActions(shell: HTMLElement) {
             };
             actions.push(
                 { id: 'steer-edit', label: t('chat.pendingSteer.action.edit'), icon: 'edit', disabled: withdrawPending, run: steerAction('edit') },
-                { id: 'steer-queue', label: t('chat.pendingSteer.action.sendAfterReply'), icon: 'time', disabled: withdrawPending, run: steerAction('queue') },
+                { id: 'steer-queue', label: t('chat.pendingSteer.action.sendAfterReply'), icon: 'play-list-add', disabled: withdrawPending, run: steerAction('queue') },
                 { id: 'steer-delete', label: t('chat.pendingSteer.action.delete'), icon: 'delete-bin', disabled: withdrawPending, run: steerAction('delete') },
             );
         }
