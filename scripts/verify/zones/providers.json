@@ -149,6 +149,40 @@
       ]
     },
     {
+      "id": "builtin",
+      "name": "Editing a built-in provider's models",
+      "sources": ["packages/ui/src/components/sections/providers/ProvidersPage.tsx", "packages/ui/src/components/sections/providers/useProviderEdit.ts", "packages/ui/src/components/sections/providers/providerEditRouting.ts", "packages/ui/src/components/sections/providers/ProviderModelsEditPage.tsx", "packages/ui/src/components/sections/providers/ProviderModelOverridesForm.tsx", "packages/ui/src/components/sections/providers/provider-model-overrides.ts"],
+      "what": "A built-in provider, OpenCode Zen included, opens the model overlay and saves changed model fields into the provider's config entry.",
+      "reach": "Settings > Providers > OpenCode Zen > Edit.",
+      "proof": "Edit opens the model list with Save model changes; renaming a stored model writes the new name while keeping the entry.",
+      "scenarios": [
+        {
+          "id": "zen",
+          "kind": "path",
+          "title": "OpenCode Zen opens the model overlay and saves a renamed model override",
+          "steps": [
+            {"do": "file.write", "path": "opencode.json", "content": "{\"providers\":{\"opencode\":{\"models\":{\"zen-fixture\":{\"modelID\":\"zen-fixture\",\"name\":\"Zen fixture\"}}}}}"},
+            {"do": "open"},
+            {"do": "click", "on": "sidebar.settings"},
+            {"do": "click", "on": "settings.search", "timeout": 60},
+            {"do": "type", "text": "providers"},
+            {"do": "click", "on": "settings.searchResult", "text": "Available models", "exact": true},
+            {"do": "click", "on": "providers.button", "text": "OpenCode Zen"},
+            {"do": "click", "on": "providers.button", "text": "Edit", "exact": true},
+            {"do": "see", "on": "providers.button", "text": "Save model changes", "exact": true},
+            {"do": "click", "on": "providers.field", "label": "Filter models..."},
+            {"do": "type", "text": "zen-fixture"},
+            {"do": "click", "on": "providers.fold", "text": "Zen fixture"},
+            {"do": "click", "on": "providers.field", "label": "Model name"},
+            {"do": "click", "on": "providers.field", "label": "Model name", "clicks": 3},
+            {"do": "type", "text": "Renamed Zen fixture"},
+            {"do": "click", "on": "providers.button", "text": "Save model changes", "exact": true},
+            {"do": "file.expect", "path": "opencode.json", "contains": "Renamed Zen fixture"}
+          ]
+        }
+      ]
+    },
+    {
       "id": "custom",
       "name": "Custom provider drafts and validation",
       "sources": ["packages/ui/src/components/sections/providers/ProvidersPage.tsx", "packages/ui/src/components/sections/providers/CustomProviderForm.tsx", "packages/ui/src/components/sections/providers/CustomProviderModelRow.tsx", "packages/ui/src/components/sections/providers/custom-provider-form.ts", "packages/ui/src/components/sections/providers/custom-provider-persistence.ts"],

@@ -72,7 +72,8 @@ export const isClassifierWrite = (method: string, pathname: string) =>
   !READ_METHODS.has(method) && /^api\/(?:config\/machine-classification|routing)\/(?:token|classifier)(?:\/|$)/i.test(routeSegments(pathname)?.join('/') ?? '');
 
 export const isMachineProviderSetup = (method: string, pathname: string) =>
-  method === 'POST' && (pathname === '/api/provider/discover-models/machine' || pathname === '/api/provider/create/machine' || pathname === '/api/provider/edit-connection/machine');
+  (method === 'POST' && (pathname === '/api/provider/discover-models/machine' || pathname === '/api/provider/create/machine' || pathname === '/api/provider/edit-connection/machine'))
+  || (method === 'PUT' && pathname === '/api/provider');
 
 const QUOTA_FAMILY = /^api\/quota(?:\/|$)/i;
 const QUOTA_READ = /^\/api\/quota\/(?!credentials$)[a-z0-9][a-z0-9.-]{0,63}$/i;
@@ -165,6 +166,7 @@ export const classifyNodeRoute = (method: string, pathname: string): NodeRouteRe
   if (REFUSED_ACROSS_BOUNDARY_ROUTES.some((route) => matchesRoute(lower, route))) {
     return { status: 403, code: 'refused_across_boundary', message: 'A file of another machine is not served as a page here; open it in that machine\'s own window.' };
   }
+  if (method.toUpperCase() === 'PUT' && pathname === '/api/provider') return null;
   if (READ_ONLY_ROUTES.some((route) => matchesRoute(lower, route)) && !READ_METHODS.has(method.toUpperCase())) {
     return { status: 403, code: 'node_read_only_route', message: 'Change this on the machine itself, in its own window.' };
   }

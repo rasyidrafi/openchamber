@@ -23,12 +23,18 @@ type Props = {
   model: ModelRow;
   errors?: ModelFieldErrors;
   expanded: boolean;
-  onToggle: () => void;
+  onToggle?: () => void;
   onChange: (key: ModelTextField, value: string) => void;
   onToggleCapability: (target: ModelCapabilityList, capability: string) => void;
   onToolsChange: (tools: boolean) => void;
   onImageGenerationChange: (imageGeneration: boolean) => void;
   onRemove?: () => void;
+  idReadOnly?: boolean;
+  catalogValues?: Partial<Record<ModelTextField, string>>;
+  endAction?: React.ReactNode;
+  detailAction?: React.ReactNode;
+  resetting?: boolean;
+  hiddenInPicker?: boolean;
 };
 
 const PRICE_FIELDS = [
@@ -43,6 +49,32 @@ const positive = (value: string): number | null => {
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
 };
 
+export const ProviderModelSummary: React.FC<Pick<ModelRow, 'id' | 'name' | 'contextWindow' | 'maxOutputTokens' | 'inputCapabilities' | 'tools'>> = ({
+  id, name, contextWindow, maxOutputTokens, inputCapabilities, tools,
+}) => {
+  const { t } = useI18n();
+  const title = name.trim() || id.trim() || t('settings.providers.page.custom.models.untitled');
+  const context = positive(contextWindow);
+  const output = positive(maxOutputTokens);
+  const summary = [
+    context ? t('settings.providers.page.custom.discovery.contextValue', { value: formatGoalTokens(context) }) : null,
+    output ? t('settings.providers.page.custom.discovery.outputValue', { value: formatGoalTokens(output) }) : null,
+    inputCapabilities.filter((capability) => capability !== 'text').join(', '),
+    tools ? null : t('settings.providers.page.custom.models.toolsOff'),
+  ].filter(Boolean).join(' · ');
+  return (
+    <span className="flex min-w-0 flex-1 flex-col">
+      <span className="flex min-w-0 items-baseline gap-2">
+        <span className={cn('truncate', SETTINGS_FIELD_LABEL_CLASS, !name.trim() && !id.trim() && 'text-muted-foreground')} title={title}>{title}</span>
+        {name.trim() && id.trim() && name.trim() !== id.trim() ? (
+          <span className="truncate font-mono text-xs text-muted-foreground" title={id}>{id}</span>
+        ) : null}
+      </span>
+      {summary ? <span className={cn('truncate', SETTINGS_HELPER_CLASS)}>{summary}</span> : null}
+    </span>
+  );
+};
+
 export const CustomProviderModelRow: React.FC<Props> = ({
   model,
   errors,
@@ -53,32 +85,31 @@ export const CustomProviderModelRow: React.FC<Props> = ({
   onToolsChange,
   onImageGenerationChange,
   onRemove,
+  idReadOnly = false,
+  catalogValues,
+  endAction,
+  detailAction,
+  resetting,
+  hiddenInPicker,
 }) => {
   const { t } = useI18n();
   const editorId = React.useId();
-  const id = model.id.trim();
-  const name = model.name.trim();
-  const title = name || id || t('settings.providers.page.custom.models.untitled');
-  const context = positive(model.contextWindow);
-  const output = positive(model.maxOutputTokens);
-  const extraInputs = model.inputCapabilities.filter((capability) => capability !== 'text');
-  const summary = [
-    context ? t('settings.providers.page.custom.discovery.contextValue', { value: formatGoalTokens(context) }) : null,
-    output ? t('settings.providers.page.custom.discovery.outputValue', { value: formatGoalTokens(output) }) : null,
-    extraInputs.length > 0 ? extraInputs.join(', ') : null,
-    model.tools ? null : t('settings.providers.page.custom.models.toolsOff'),
-  ].filter(Boolean).join(' · ');
 
   const fieldError = (message?: string) => (
     message ? <p className="mt-1 typography-meta text-[var(--status-error)]">{message}</p> : null
   );
 
+  const placeholderFor = (field: ModelTextField, fallback: string): string => (
+    catalogValues?.[field] ?? fallback
+  );
+
   return (
     <div className="border-b border-edge last:border-b-0">
-      <div className="flex items-center gap-1 py-1">
+      <div className={cn('flex items-center gap-1 py-1', hiddenInPicker && 'opacity-50')}>
         <button
           type="button"
           onClick={onToggle}
+          disabled={!onToggle}
           aria-expanded={expanded}
           aria-controls={editorId}
           className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-1 py-1.5 text-start hover:bg-[var(--interactive-hover)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--interactive-focus-ring)]"
@@ -88,16 +119,14 @@ export const CustomProviderModelRow: React.FC<Props> = ({
             className={cn('size-4 shrink-0 text-muted-foreground transition-transform', expanded && 'rotate-90 rtl:-rotate-90')}
             aria-hidden
           />
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span className="flex min-w-0 items-baseline gap-2">
-              <span className={cn('truncate', SETTINGS_FIELD_LABEL_CLASS, !name && !id && 'text-muted-foreground')}>{title}</span>
-              {name && id && name !== id ? (
-                <span className="truncate font-mono text-xs text-muted-foreground">{id}</span>
-              ) : null}
-            </span>
-            {summary ? <span className={cn('truncate', SETTINGS_HELPER_CLASS)}>{summary}</span> : null}
-          </span>
+          <ProviderModelSummary
+            {...model}
+            name={model.name.trim() || catalogValues?.name || ''}
+            contextWindow={model.contextWindow || catalogValues?.contextWindow || ''}
+            maxOutputTokens={model.maxOutputTokens || catalogValues?.maxOutputTokens || ''}
+          />
         </button>
+        {endAction}
         {onRemove ? (
           <Button
             type="button"
@@ -113,7 +142,7 @@ export const CustomProviderModelRow: React.FC<Props> = ({
       </div>
 
       {expanded ? (
-        <div id={editorId} className="space-y-3 pb-4 ps-7 pe-1 pt-1">
+        <fieldset id={editorId} disabled={resetting} className="min-w-0 space-y-3 pb-4 ps-7 pe-1 pt-1">
           <div className="grid grid-cols-1 gap-2 @xl:grid-cols-2">
             <div>
               <label className={SETTINGS_FIELD_LABEL_CLASS}>{t('settings.providers.page.custom.models.idLabel')}</label>
@@ -124,6 +153,8 @@ export const CustomProviderModelRow: React.FC<Props> = ({
                 className="mt-1 h-8 rounded-md px-3 font-mono text-xs"
                 aria-invalid={Boolean(errors?.id)}
                 aria-label={t('settings.providers.page.custom.models.idLabel')}
+                readOnly={idReadOnly}
+                disabled={idReadOnly}
               />
               {fieldError(errors?.id)}
             </div>
@@ -132,7 +163,7 @@ export const CustomProviderModelRow: React.FC<Props> = ({
               <Input
                 value={model.name}
                 onChange={(event) => onChange('name', event.target.value)}
-                placeholder={t('settings.providers.page.custom.models.namePlaceholder')}
+                placeholder={placeholderFor('name', t('settings.providers.page.custom.models.namePlaceholder'))}
                 className="mt-1 h-8 rounded-md px-3"
                 aria-invalid={Boolean(errors?.name)}
                 aria-label={t('settings.providers.page.custom.models.nameLabel')}
@@ -148,7 +179,7 @@ export const CustomProviderModelRow: React.FC<Props> = ({
                 inputMode="numeric"
                 value={model.contextWindow}
                 onChange={(event) => onChange('contextWindow', event.target.value)}
-                placeholder="128000"
+                placeholder={placeholderFor('contextWindow', '128000')}
                 className="mt-1 h-8 rounded-md px-3 font-mono text-xs"
                 aria-invalid={Boolean(errors?.contextWindow)}
                 aria-label={t('settings.providers.page.custom.models.contextWindow')}
@@ -161,7 +192,7 @@ export const CustomProviderModelRow: React.FC<Props> = ({
                 inputMode="numeric"
                 value={model.maxOutputTokens}
                 onChange={(event) => onChange('maxOutputTokens', event.target.value)}
-                placeholder="16384"
+                placeholder={placeholderFor('maxOutputTokens', '16384')}
                 className="mt-1 h-8 rounded-md px-3 font-mono text-xs"
                 aria-invalid={Boolean(errors?.maxOutputTokens)}
                 aria-label={t('settings.providers.page.custom.models.maxOutputTokens')}
@@ -183,6 +214,7 @@ export const CustomProviderModelRow: React.FC<Props> = ({
                     inputMode="decimal"
                     value={model[field]}
                     onChange={(event) => onChange(field, event.target.value)}
+                    placeholder={catalogValues?.[field] ?? ''}
                     className="mt-1 h-8 rounded-md px-3 font-mono text-xs"
                     aria-invalid={Boolean(errors?.[field])}
                     aria-label={t(labelKey)}
@@ -201,7 +233,7 @@ export const CustomProviderModelRow: React.FC<Props> = ({
             <Input
               value={model.variants}
               onChange={(event) => onChange('variants', event.target.value)}
-              placeholder={t('settings.providers.page.custom.models.variantsPlaceholder')}
+              placeholder={placeholderFor('variants', t('settings.providers.page.custom.models.variantsPlaceholder'))}
               className="mt-1 h-8 rounded-md px-3 font-mono text-xs"
               aria-label={t('settings.providers.page.custom.models.variantsLabel')}
             />
@@ -242,6 +274,7 @@ export const CustomProviderModelRow: React.FC<Props> = ({
             ariaLabel={t('settings.providers.page.custom.models.tools')}
           />
 
+          {detailAction}
           {model.metadataSource === 'models.dev' || model.metadataSource === 'provider-api' ? (
             <p className={SETTINGS_HELPER_CLASS}>
               {model.metadataSource === 'models.dev'
@@ -249,7 +282,7 @@ export const CustomProviderModelRow: React.FC<Props> = ({
                 : t('settings.providers.page.custom.discovery.source.provider-api')}
             </p>
           ) : null}
-        </div>
+        </fieldset>
       ) : null}
     </div>
   );

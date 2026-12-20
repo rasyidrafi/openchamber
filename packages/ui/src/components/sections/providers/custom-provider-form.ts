@@ -84,7 +84,7 @@ export type CustomProviderFormState = {
   baseURL: string;
   apiKey: string;
   models: ModelRow[];
-  headers: HeaderRow[];
+  headers: HeaderRow[] | undefined;
   tls: ClientCertificateFields | null;
   canonical: string | null;
   inheritedCanonical?: InheritedCanonical;
@@ -128,7 +128,7 @@ export type StoredClientCertificate = { cert: string; key: string; passphrase?: 
 export type CustomProviderModelConfig = {
   modelID: string;
   renamedFrom?: string;
-  name: string;
+  name?: string;
   type?: string;
   variants?: ModelVariantConfig[];
   limit?: { context?: number | null; output?: number | null };
@@ -143,6 +143,7 @@ export type CustomProviderPersistPlan = {
   logo: CustomProviderLogoPlan;
   apiKey?: string;
   keepsStoredCredential?: boolean;
+  keepsStoredHeaders?: boolean;
   config: CustomProviderConfig;
 };
 
@@ -170,6 +171,7 @@ export type ProviderLikeForCustomForm = {
   package?: string;
   settings?: Record<string, unknown> | null;
   headers?: Record<string, string> | null;
+  unreadTls?: boolean;
   options?: Record<string, unknown> | null;
   models?:
     | Array<{
@@ -423,6 +425,7 @@ export function providerToCustomFormState(provider: ProviderLikeForCustomForm): 
   const headerRows = Object.entries(headersSource)
     .filter((entry): entry is [string, string] => typeof entry[0] === 'string' && typeof entry[1] === 'string')
     .map(([key, value]) => ({ row: nextRow(), key, value }));
+  const unreadTls = provider.unreadTls === true;
 
   const modelEntries = Array.isArray(provider.models)
     ? provider.models
@@ -486,7 +489,7 @@ export function providerToCustomFormState(provider: ProviderLikeForCustomForm): 
     apiKey: envName ? `{env:${envName}}` : '',
     models,
     headers: headerRows.length > 0 ? headerRows : [createHeaderRow()],
-    tls: clientCertificateFieldsOf(storedTlsSchema.safeParse(settings.tls).data),
+    tls: unreadTls ? null : clientCertificateFieldsOf(storedTlsSchema.safeParse(settings.tls).data),
     canonical: provider.canonical ?? '',
   };
 }
@@ -522,6 +525,7 @@ export function providerToEditFormState(
       icon,
       package: keptLivePackage(readPackage(live)),
       models: liveRows,
+      headers: undefined,
       tls: null,
       canonical: null,
     };
@@ -631,8 +635,9 @@ export function validateCustomProvider(input: ValidateCustomProviderInput): Vali
     }),
   );
 
+  const headerRows = input.form.headers ?? [];
   const seenHeaders = new Set<string>();
-  const headerErrors = input.form.headers.map((header) => {
+  const headerErrors = headerRows.map((header) => {
     const headerKey = header.key.trim();
     const headerValue = header.value.trim();
     if (!headerKey && !headerValue) {
@@ -654,11 +659,12 @@ export function validateCustomProvider(input: ValidateCustomProviderInput): Vali
 
   const headersValid = headerErrors.every((entry) => !entry.key && !entry.value);
   const headerConfig = Object.fromEntries(
-    input.form.headers
+    headerRows
       .map((header) => ({ key: header.key.trim(), value: header.value.trim() }))
       .filter((header) => header.key && header.value)
       .map((header) => [header.key, header.value]),
   );
+  const keepsStoredHeaders = input.form.headers === undefined && Object.keys(headerConfig).length === 0;
 
   const tls = storedClientCertificateOf(input.form.tls);
   const certificatePathError = (field: string): string | undefined => {
@@ -684,29 +690,32 @@ export function validateCustomProvider(input: ValidateCustomProviderInput): Vali
     return { err, models: modelErrors, headers: headerErrors };
   }
 
+  const plan: CustomProviderPersistPlan = {
+    providerID,
+    name,
+    icon: input.form.icon,
+    logo: logoPlanOf(input.form.logo),
+    config: buildCustomProviderConfig({
+      discovery: input.form.discovery,
+      package: packageToSave,
+      name,
+      env,
+      baseURL,
+      tls,
+      canonical: input.form.canonical === null ? undefined : input.form.canonical || null,
+      headers: headerConfig,
+      models: modelConfig,
+    }),
+  };
+  if (key) plan.apiKey = key;
+  if (!env && !key) plan.keepsStoredCredential = true;
+  if (keepsStoredHeaders) plan.keepsStoredHeaders = true;
+
   return {
     err,
     models: modelErrors,
     headers: headerErrors,
-    result: {
-      providerID,
-      name,
-      icon: input.form.icon,
-      logo: logoPlanOf(input.form.logo),
-      apiKey: key,
-      ...(!env && !key ? { keepsStoredCredential: true } : {}),
-      config: buildCustomProviderConfig({
-        discovery: input.form.discovery,
-        package: packageToSave,
-        name,
-        env,
-        baseURL,
-        tls,
-        canonical: input.form.canonical === null ? undefined : input.form.canonical || null,
-        headers: headerConfig,
-        models: modelConfig,
-      }),
-    },
+    result: plan,
   };
 }
 
@@ -771,11 +780,15 @@ export function buildProviderUpsertRequest(
   config: CustomProviderConfig;
   scope: ProviderConfigScope;
   hasCredential: boolean;
+  keepsStoredHeaders?: boolean;
 } {
-  return {
+  const request = {
     providerID: plan.providerID,
     config: plan.config,
     scope: options?.scope ?? 'user',
     hasCredential: Boolean(plan.apiKey || plan.keepsStoredCredential),
+    keepsStoredHeaders: plan.keepsStoredHeaders,
   };
+  if (request.keepsStoredHeaders === undefined) delete request.keepsStoredHeaders;
+  return request;
 }

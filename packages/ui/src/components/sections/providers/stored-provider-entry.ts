@@ -29,6 +29,7 @@ export const storedProviderEntrySchema = z.object({
   canonical: z.string().optional(),
   name: z.string().optional(),
   package: z.string().optional(),
+  unreadTls: z.literal(true).optional(),
   env: z.array(z.string()).optional(),
   settings: z.record(z.string(), z.unknown()).optional(),
   headers: z.record(z.string(), z.string()).optional(),
