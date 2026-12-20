@@ -21,11 +21,11 @@ export function VoiceToggle({ checked, onChange, label, info, settingsItem }: {
 }
 
 export function VoiceCard({ icon, title, provider, action, open, children, settingsItem }: React.PropsWithChildren<{
-    icon: 'mic' | 'volume-up';
+    icon: 'mic' | 'volume-up' | 'phone';
     title: string;
     provider: string;
     action?: React.ReactNode;
-    open: () => void;
+    open?: () => void;
     settingsItem: string;
 }>) {
     const { t } = useI18n();
@@ -39,13 +39,13 @@ export function VoiceCard({ icon, title, provider, action, open, children, setti
                 </div>
                 {children}
             </div>
-            <button type="button" onClick={open} aria-label={`${title}: ${t('settings.voice.page.manage')}`}
+            {open && <button type="button" onClick={open} aria-label={`${title}: ${t('settings.voice.page.manage')}`}
                 className="oc-tile-hover flex min-h-9 items-center gap-1.5 rounded-b-xl border-t border-edge px-4 py-2 text-start">
                 <Icon name="settings-3" className="size-3.5 shrink-0 text-muted-foreground" />
                 <span className="typography-meta min-w-0 flex-1">{t('settings.voice.page.manage')}</span>
                 <span className="typography-meta text-muted-foreground">{provider}</span>
-                <Icon name="arrow-right-s" className="size-3.5 shrink-0 text-muted-foreground rtl:rotate-180" />
-            </button>
+                <Icon name="arrow-right-s" className="size-3.5 shrink-0 text-muted-foreground" />
+            </button>}
         </section>
     );
 }

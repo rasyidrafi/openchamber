@@ -48,7 +48,8 @@ const Wrapper = ({ children }: PropsWithChildren) => <div>{children}</div>;
 mock.module('@/components/sections/shared/SettingsInfoHint', () => ({ SettingsInfoHint: () => null }));
 mock.module('@/components/sections/shared/SettingsSection', () => ({
     SettingsGroupTitle: Wrapper, SettingsNewBadge: () => null,
-    SettingsSection: Wrapper, SettingsFieldRow: Wrapper, SettingsStackedField: Wrapper,
+    SettingsSection: Wrapper, SettingsFieldRow: Wrapper, SettingsStackedField: Wrapper, SettingsTwoColumn: Wrapper,
+    SETTINGS_FIELDS_STACK_CLASS: '', SETTINGS_SELECT_TRIGGER_CLASS: '',
     SettingsCheckboxRow: () => null, SettingsChipGroup: () => null,
     SETTINGS_NUMBER_INPUT_CLASS: '', SETTINGS_SELECT_ROW_TRIGGER_CLASS: '', SETTINGS_CONTROL_CLUSTER_CLASS: '',
     SETTINGS_HELPER_CLASS: '', SETTINGS_ICON_BUTTON_CLASS: '', SETTINGS_OPTION_STACK_CLASS: '',
@@ -79,7 +80,9 @@ const deferred = <T,>() => {
 };
 let response = deferred<Response>();
 const requests: Array<{ path: string; method?: string }> = [];
+const runtime = await import('@/lib/runtime-fetch');
 mock.module('@/lib/runtime-fetch', () => ({
+    ...runtime,
     runtimeFetch: (path: string, options?: RequestInit) => {
         if (path === '/api/tts/voices') return Promise.resolve(Response.json({ voices: [] }));
         if (options?.method !== 'POST') return Promise.resolve(Response.json({ available: true }));
