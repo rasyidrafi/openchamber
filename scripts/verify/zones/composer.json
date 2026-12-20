@@ -887,7 +887,7 @@
       "name": "Composer modes",
       "what": "/btw opens a side question on the session and Escape closes it; Escape also leaves the expanded editor; the shield in the footer switches how permissions are asked.",
       "reach": "Type /btw, press Cmd/Ctrl+Shift+E, click the shield.",
-      "proof": "The placeholder reads Ask in this btw session… and returns after Escape; the composer floats again after Escape; an agent reading a secret file runs without asking once permissions accept everything.",
+      "proof": "The placeholder reads Ask a question… until Escape; the composer floats again after Escape; an agent reading a secret file runs without asking once permissions accept everything.",
       "scenarios": [
         {
           "id": "btw",
@@ -901,9 +901,9 @@
             {"do": "type", "text": "/bt"},
             {"do": "see", "on": "composer.popup", "text": "/btw"},
             {"do": "press", "key": "Enter"},
-            {"do": "see", "on": "composer.editorAs", "placeholder": "Ask in this btw session…"},
+            {"do": "see", "on": "composer.editorAs", "placeholder": "Ask a question…"},
             {"do": "press", "key": "Escape"},
-            {"do": "gone", "on": "composer.editorAs", "placeholder": "Ask in this btw session…"},
+            {"do": "gone", "on": "composer.editorAs", "placeholder": "Ask a question…"},
             {"do": "see", "on": "composer.editor"}
           ]
         },
