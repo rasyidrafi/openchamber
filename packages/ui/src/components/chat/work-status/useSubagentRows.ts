@@ -11,7 +11,7 @@ import type { SubagentRun } from '@/lib/opencode/subagent-run';
 import { useSubagentReports } from './useSubagentReports';
 import { upstreamKeyOf } from '@/lib/locations/location';
 import { normalizePath } from '@/lib/pathNormalization';
-import { isWorkflowAgentSession } from '@/lib/sessionWorkflowMetadata';
+import { isSubagentPanelMember } from '@/lib/sessionWorkflowMetadata';
 import { useSessionWorkflowRuns } from '@/lib/workflows/store';
 import { useConfigStore } from '@/stores/useConfigStore';
 import { resolveGlobalSessionDirectory } from '@/stores/useGlobalSessionsStore';
@@ -25,9 +25,12 @@ import { useAllSessionStatuses, useChildStoreManager, useDirectorySync } from '@
 import type { State } from '@/sync/types';
 import { reportFirstLine } from './subagentActivity';
 import { useSessionsWithListedChildren, useSubagentCostRollup } from './useSubagentCostRollup';
+import { useActiveSubagents } from '../subagents/panel';
+
+type SubagentChild = Session | (Pick<Session, 'id' | 'directory' | 'title' | 'agent' | 'model'> & { time?: never; tokens?: never });
 
 export type SubagentRow = {
-  child: Session;
+  child: SubagentChild;
   blocked: boolean;
   asked: boolean;
   busy: boolean;
@@ -49,7 +52,7 @@ export type SubagentRow = {
 
 type SubagentRowLook = { icon: IconName; color: string | undefined; labelKey: I18nKey | null };
 
-const sessionTokenTotal = (child: Session): number => {
+const sessionTokenTotal = (child: SubagentChild): number => {
   const tokens: Session['tokens'] | undefined = child.tokens;
   if (!tokens) return 0;
   return tokens.input + tokens.output + tokens.reasoning + (tokens.cache?.write ?? 0);
@@ -91,13 +94,17 @@ export const useSubagentRows = (sessionId: string | null, directory: string | nu
     () => new Set(workflowRuns.flatMap((run) => run.agents.flatMap((agent) => (agent.sessionId ? [agent.sessionId] : [])))),
     [workflowRuns],
   );
-  const sessions = useSessionsWithListedChildren(sessionId);
-  const children = React.useMemo(
-    () => (sessionId ? sessions.filter((candidate) => (
-      candidate.parentID === sessionId && !workflowAgentIds.has(candidate.id) && !isWorkflowAgentSession(candidate)
-    )) : []),
-    [sessions, sessionId, workflowAgentIds],
-  );
+  const active = useActiveSubagents(sessionId);
+  const sessions = useSessionsWithListedChildren(sessionId, active);
+  const children = React.useMemo(() => {
+    if (!sessionId) return [];
+    const rows = new Map<string, SubagentChild>();
+    for (const [id, directory] of active) rows.set(id, { id, title: id, directory });
+    for (const child of sessions) {
+      if (active.has(child.id) || isSubagentPanelMember(child, sessionId, workflowAgentIds)) rows.set(child.id, child);
+    }
+    return [...rows.values()];
+  }, [active, sessions, sessionId, workflowAgentIds]);
 
   const { perChildCost } = useSubagentCostRollup(sessionId);
 
@@ -113,7 +120,7 @@ export const useSubagentRows = (sessionId: string | null, directory: string | nu
   );
   const observedChildren = useGlobalSessionStatusStore(React.useCallback((state) => children
     .flatMap((child) => {
-      if (state.statusById.has(child.id)) return [`${child.id}\tbusy`];
+      if (state.activeSessionIds.has(child.id)) return [`${child.id}\tbusy`];
       const observed = state.observedById.get(child.id);
       return observed ? [`${child.id}\t${observed.outcome === 'failed' ? 'failed' : 'settled'}`] : [];
     })
@@ -180,7 +187,7 @@ export const useSubagentRows = (sessionId: string | null, directory: string | nu
       const asked = (forms[child.id]?.length ?? 0) > 0 || Boolean(requestsById.get(child.id)?.includes('f'));
       const status = statuses[child.id]?.type;
       const observed = observedById.get(child.id);
-      const ownBusy = status === 'busy' || status === 'retry' || (!status && observed === 'busy');
+      const ownBusy = status === 'busy' || status === 'retry' || observed === 'busy';
       const waitingOnBackground = !ownBusy && childrenWithBackgroundWork.has(child.id);
       const busy = ownBusy || waitingOnBackground;
       const failed = !busy && observed === 'failed';
@@ -207,7 +214,7 @@ export const useSubagentRows = (sessionId: string | null, directory: string | nu
         failed,
         done,
         finished,
-        detached: !isSessionDirectoryAdmitted(resolveGlobalSessionDirectory(child), projects, worktrees),
+        detached: !isSessionDirectoryAdmitted(child.time ? resolveGlobalSessionDirectory(child) : child.directory, projects, worktrees),
         identity: [effectiveAgent, [modelName, effort].filter(Boolean).join(' / ')].filter(Boolean).join(' · '),
         agent: effectiveAgent,
         modelName,

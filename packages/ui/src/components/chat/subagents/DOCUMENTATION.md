@@ -3,13 +3,13 @@
 ## Ownership
 
 The context panel's Subagents surface: every subagent of the session on
-screen, with what it does now, and under each one what waits on the user, its
-full report and the task it was given. Each subagent's row is the
-work-status section's own (`SubagentStatusRow`): one component, the same
-data from `useSubagentRows`, so the panel and the section never disagree; in
-the panel a press opens the card under the row instead of the chat, and the
-row shows the current tool call, which the section leaves out.
-Workflow agents stay in the Workflows panel.
+screen, with what it does now. Each subagent's row is the work-status
+section's own (`SubagentStatusRow`): one component, the same data from
+`useSubagentRows`, so the panel and the section never disagree; a press on a
+row opens that child's session, the same as the section, and the row shows
+the current tool call, which the section leaves out.
+Every active descendant that lights the sidebar robot appears here, including
+archived reviewers, workflow agents and agents working for another agent.
 
 The children come from the live directory stores plus the global session
 list. A session an agent started with `ownWork` often lives in another folder
@@ -31,21 +31,13 @@ tab the child's own folder.
   current session is a lead, has non-workflow subagents or a Subagents tab is already open,
   unless the user hid it in Rail panels, and never on VS Code. Both the rail and
   the digit shortcuts read the same presence check from the global child index
-  and live directory stores.
-- A subagent with a permission request or a question starts open, with the
-  request cards above its tile, so the answer takes one click. The user's
-  toggle flips that default per subagent.
-- The report is the newest subagent report (`<background-result kind="subagent">`) in the parent: the message
-  OpenCode appends for a background run, or the call's own result for a
-  foreground one (the Claude agent provider runs them that way). A later
-  round of work replaces it when its report arrives.
-- The card holds only what the row above it does not: the request cards,
-  the report and the task. Who ran it, for how long and what it spent are
-  in the row.
-- The task is the prompt of the parent's first `subagent` call for the child,
-  else the child's own first prompt, read once when the card opens. A prompt
-  never changes, so the card does not follow the parent's every part. When
-  neither is loaded the Task section is absent.
+  and live directory stores. `useActiveSubagents` follows the same live status
+  and parent links as the robot. Until a record loads, the row shows its ID.
+  When activity stops, `isSubagentPanelMember` keeps ordinary direct children
+  and pool workers in the list. Other workflow agents stay in Workflows.
+- A press on a row opens the child's session (`useOpenChildSession`): a chat
+  tab beside the current one on web and desktop, the child's own chat on
+  mobile and VS Code. The row carries no expand state of its own.
 - The panel's body is mounted only while its zone shows it: from the moment
   it opens until its closing animation ends (`useOpenUntilSettled` in
   `ContextPanel`). A closed zone keeps drawing its last tab under `inert`,

@@ -1,13 +1,15 @@
 import React from 'react';
+import { useShallow } from 'zustand/react/shallow';
 
-import type { Session } from '@/lib/opencode/model';
 import { isLeadSession } from '@/lib/sessionLead';
-import { isWorkflowAgentSession } from '@/lib/sessionWorkflowMetadata';
+import { isSubagentPanelMember } from '@/lib/sessionWorkflowMetadata';
 import type { WorkflowRun } from '@/lib/workflows/model';
 import { useWorkflowRunsStore } from '@/lib/workflows/store';
 import { useGlobalSessionsStore } from '@/stores/useGlobalSessionsStore';
 import { useUIStore } from '@/stores/useUIStore';
 import type { ChildStoreManager } from '@/sync/child-store';
+import { collectSessionAndAncestorIds, hasActiveSubagent, useGlobalSessionStatusStore } from '@/sync/global-session-status';
+import { subscribeChildLinks } from '@/sync/session-children-window';
 import { useSessionUIStore } from '@/sync/session-ui-store';
 import { useSyncRuntime } from '@/sync/sync-context';
 import type { State } from '@/sync/types';
@@ -20,10 +22,6 @@ const workflowAgentIdsOf = (runs: readonly WorkflowRun[]): ReadonlySet<string> =
   new Set(runs.flatMap((run) => run.agents.flatMap((agent) => (agent.sessionId ? [agent.sessionId] : []))))
 );
 
-const isSubagentOf = (candidate: Session, sessionId: string, workflowAgentIds: ReadonlySet<string>): boolean => (
-  candidate.parentID === sessionId && !workflowAgentIds.has(candidate.id) && !isWorkflowAgentSession(candidate)
-);
-
 const hasLiveSubagent = (
   childStores: ChildStoreManager,
   sessionId: string | null,
@@ -31,7 +29,7 @@ const hasLiveSubagent = (
 ): boolean => {
   if (!sessionId) return false;
   for (const store of childStores.children.values()) {
-    if (store.getState().session.some((candidate) => (candidate.id === sessionId && isLeadSession(candidate)) || isSubagentOf(candidate, sessionId, workflowAgentIds))) {
+    if (store.getState().session.some((candidate) => (candidate.id === sessionId && isLeadSession(candidate)) || isSubagentPanelMember(candidate, sessionId, workflowAgentIds))) {
       return true;
     }
   }
@@ -49,13 +47,39 @@ const hasListedSubagent = (
   if (!childIds) return false;
   for (const id of childIds) {
     const child = state.entityById.get(id);
-    if (child && isSubagentOf(child, sessionId, workflowAgentIds)) return true;
+    if (child && isSubagentPanelMember(child, sessionId, workflowAgentIds)) return true;
   }
   return false;
 };
 
 const EMPTY_RUNS: readonly WorkflowRun[] = [];
 const NOOP_UNSUBSCRIBE = () => undefined;
+
+const subscribeActiveChildren = (notify: () => void) => {
+  const status = useGlobalSessionStatusStore.subscribe((next, prev) => {
+    if (next.statusById !== prev.statusById) notify();
+  });
+  const sessions = useGlobalSessionsStore.subscribe((next, prev) => {
+    if (next.structure !== prev.structure) notify();
+  });
+  const links = subscribeChildLinks(notify);
+  return () => { status(); sessions(); links(); };
+};
+
+export const useActiveSubagents = (sessionId: string | null): ReadonlyMap<string, string> => {
+  const select = useShallow((state: ReturnType<typeof useGlobalSessionStatusStore.getState>) => {
+    const active = new Map<string, string>();
+    if (!sessionId) return active;
+    for (const id of state.activeSessionIds) {
+      if (id !== sessionId && collectSessionAndAncestorIds(id).includes(sessionId)) {
+        active.set(id, state.statusById.get(id)?.directory ?? '');
+      }
+    }
+    return active;
+  });
+  const snapshot = () => select(useGlobalSessionStatusStore.getState());
+  return React.useSyncExternalStore(subscribeActiveChildren, snapshot, snapshot);
+};
 
 export const useSubagentsSurfaceShown = (): boolean => {
   const sessionId = useSessionUIStore((state) => state.currentSessionId);
@@ -66,14 +90,15 @@ export const useSubagentsSurfaceShown = (): boolean => {
     [sessionId, workflowAgentIds],
   ));
   const { childStores } = useSyncRuntime();
-  const skipLive = listed || !sessionId;
+  const present = useActiveSubagents(sessionId).size > 0 || listed;
+  const skipLive = present || !sessionId;
   const subscribe = React.useCallback(
     (notify: () => void) => (skipLive ? NOOP_UNSUBSCRIBE : childStores.subscribeAllSelected((state: State) => state.session, notify)),
     [childStores, skipLive],
   );
   const getSnapshot = React.useCallback(
-    () => (listed ? true : hasLiveSubagent(childStores, sessionId, workflowAgentIds)),
-    [childStores, listed, sessionId, workflowAgentIds],
+    () => present || hasLiveSubagent(childStores, sessionId, workflowAgentIds),
+    [childStores, present, sessionId, workflowAgentIds],
   );
   return React.useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 };
@@ -83,6 +108,7 @@ export const isSubagentsSurfaceShown = (childStores: ChildStoreManager): boolean
   if (!sessionId) return false;
   const workflowRuns = useWorkflowRunsStore.getState().bySession[sessionId]?.runs ?? [];
   const workflowAgentIds = workflowAgentIdsOf(workflowRuns);
-  return hasListedSubagent(useGlobalSessionsStore.getState(), sessionId, workflowAgentIds)
+  return hasActiveSubagent(sessionId, useGlobalSessionStatusStore.getState().activeSessionIds)
+    || hasListedSubagent(useGlobalSessionsStore.getState(), sessionId, workflowAgentIds)
     || hasLiveSubagent(childStores, sessionId, workflowAgentIds);
 };

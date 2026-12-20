@@ -16,6 +16,18 @@ export const workflowAgentParentId = (metadata: Metadata | undefined): string | 
   parseMetadata(workflowAgentLinkSchema, metadata).data?.openchamber.parentID
 );
 
+const poolWorkerSchema = z.object({ openchamber: z.object({ kind: z.literal('workflow-agent'), poolId: z.string().min(1) }) });
+
+export const isSubagentPanelMember = (
+  candidate: Session,
+  sessionId: string,
+  workflowAgentIds: ReadonlySet<string>,
+): boolean => (
+  candidate.parentID === sessionId
+  && !workflowAgentIds.has(candidate.id)
+  && (!isWorkflowAgentSession(candidate) || parseMetadata(poolWorkerSchema, candidate.metadata).success)
+);
+
 const runAgentSchema = z.object({ openchamber: z.object({ kind: z.literal('workflow-agent'), parentKind: z.literal('run') }) });
 
 export const isSessionlessWorkflowAgent = (session: Session | null | undefined): boolean => (

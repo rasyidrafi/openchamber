@@ -8,7 +8,8 @@ import { I18nProvider } from '@/lib/i18n';
 import { SyncProvider } from '@/sync/sync-context';
 import { getSyncChildStores } from '@/sync/sync-refs';
 import { useSessionActivityTimingStore } from '@/sync/session-activity-timing';
-import { useGlobalSessionStatusStore } from '@/sync/global-session-status';
+import { hasActiveSubagent, replaceGlobalSessionStatusById, useGlobalSessionStatusStore } from '@/sync/global-session-status';
+import { noteSessionChildEvent } from '@/sync/session-children-window';
 import { useGlobalSessionsStore } from '@/stores/useGlobalSessionsStore';
 import { useProjectsStore } from '@/stores/useProjectsStore';
 import { useGlobalBlockingRequestsStore } from '@/sync/global-blocking-requests';
@@ -310,6 +311,63 @@ describe('subagent status rows', () => {
       properties: { shellID: 'sh_worker', end: { kind: 'exited', status: 'exited', exit: 0 }, endedAt: 2 },
     }]));
     expect(icon()).toBe('#oc-checkbox-circle');
+  });
+
+  test('shows a local pool worker as a row and keeps other workflow agents out of the rows', async () => {
+    const poolWorker: Session = {
+      ...child,
+      id: 'pool-worker',
+      title: 'Pool worker',
+      metadata: { openchamber: { kind: 'workflow-agent', parentID: parent.id, poolId: 'pool_xxx' } },
+    };
+    const plainWorkflowAgent: Session = {
+      ...child,
+      id: 'plain-wf-agent',
+      title: 'Plain workflow agent',
+      metadata: { openchamber: { kind: 'workflow-agent', parentID: parent.id } },
+    };
+
+    // A local pool worker gets a row, like any other subagent of the session.
+    await publish({ session: [parent, poolWorker] });
+    expect(rowContent().textContent).toContain('Pool worker');
+
+    // A plain workflow agent stays in the Workflows panel, with no row here.
+    await publish({ session: [parent, plainWorkflowAgent] });
+    expect(rowButtons()).toEqual([]);
+
+    // Pool worker and plain workflow agent together: only the worker gets a row.
+    await publish({ session: [parent, poolWorker, plainWorkflowAgent] });
+    expect(rowButtons()).toHaveLength(1);
+    expect(rowContent().textContent).toContain('Pool worker');
+    expect(container.textContent).not.toContain('Plain workflow agent');
+  });
+
+  test('every agent behind the robot stays visible through archive, missing records and stale idle status', async () => {
+    const reviewer = { ...child, id: 'reviewer', title: 'Reviewer', time: { ...child.time, archived: 2 } };
+    const nested = { ...child, id: 'nested', parentID: reviewer.id, title: 'Nested' };
+    await publish({ session_status: { reviewer: { type: 'idle' } }, sessionStatusReady: true });
+    await act(async () => {
+      useGlobalSessionsStore.getState().applySnapshot([parent, child], [reviewer]);
+      replaceGlobalSessionStatusById(new Map([reviewer.id, nested.id].map((id) => [id, { directory, status: { type: 'busy' } }])));
+    });
+    try {
+      expect(hasActiveSubagent(parent.id, useGlobalSessionStatusStore.getState().activeSessionIds)).toBe(true);
+      expect(rowButtons()).toHaveLength(2);
+      expect(rowContent().textContent).toContain('Reviewer');
+      expect(icon()).toBe('#oc-record-circle');
+      await act(async () => noteSessionChildEvent({ type: 'session.created', properties: { info: nested } }));
+      expect(rowButtons()).toHaveLength(3);
+      expect(container.textContent).toContain(nested.id);
+      await act(async () => useGlobalSessionsStore.getState().applySnapshot([parent, child, nested], [reviewer]));
+      expect(rowButtons()).toHaveLength(3);
+      expect(container.textContent).toContain('Nested');
+    } finally {
+      await act(async () => {
+        replaceGlobalSessionStatusById(new Map());
+        noteSessionChildEvent({ type: 'session.deleted', properties: { sessionID: nested.id } });
+      });
+    }
+    expect(rowButtons()).toHaveLength(1);
   });
 
   test('opens the Subagents panel from its heading', async () => {
