@@ -1,8 +1,9 @@
 import { z } from 'zod';
 import { asNonEmptyString } from '../shared/guards.js';
-import type { PlanLinks, NoteOrigin, PlanSessions, ProjectNote, ProjectTodo, StoredContext, StoredPlan } from './contracts.js';
+import type { PlanLinks, NoteOrigin, PlanSessions, ProjectNote, ProjectTodo, StoredAttachment, StoredContext, StoredPlan } from './contracts.js';
 import {
   isNoteInput, isTodoInput, isPlanInput, isOriginInput, isSessionInput, isSessionMapInput, isText, isTimestamp, isNoteSource, PROJECT_NOTE_BODY_MAX_LENGTH, PROJECT_NOTE_MAX_ITEMS, PROJECT_TODO_TEXT_MAX_LENGTH, PROJECT_PLAN_TITLE_MAX_LENGTH, PROJECT_TODO_MAX_ITEMS, PROJECT_PLAN_MAX_ITEMS, PLAN_FILE_PATTERN,
+  ASSET_ID_PATTERN, ASSET_SHA256_PATTERN, ASSET_MIME_EXTENSIONS, ASSET_MAX_COUNT,
 } from './contracts.js';
 
 export const withoutKey = <T extends object>(record: T, key: keyof T): T => {
@@ -44,6 +45,74 @@ export const planIdInput = z.string().trim().min(1).nullable().optional();
 export const dependsOnInput = z.array(z.string().trim().min(1)).optional();
 
 export const clampLength = (value: string, maxLength: number) => value.length > maxLength ? value.slice(0, maxLength) : value;
+
+const ASSET_REFERENCE_PATTERN = /oc-(?:note-)?asset:\/\/([A-Za-z0-9][A-Za-z0-9_-]*)/g;
+
+export const assetReferencesInBody = (body: string): string[] => {
+  const ids: string[] = [];
+  const seen = new Set<string>();
+  for (const match of body.matchAll(ASSET_REFERENCE_PATTERN)) {
+    const id = match[1] ?? '';
+    if (!seen.has(id)) {
+      seen.add(id);
+      ids.push(id);
+    }
+  }
+  return ids;
+};
+
+export const sanitizeAttachmentFilename = (value: string): string => {
+  const base = [...value].map((char) => { const code = char.codePointAt(0) ?? 32; return code < 32 || code === 127 ? ' ' : char; }).join('').trim();
+  const name = [...base].slice(0, 255).join('').trim();
+  return name && name !== '.' && name !== '..' ? name : '';
+};
+
+const storedAttachmentSchema = z.object({
+  id: z.string(),
+  filename: z.string(),
+  mime: z.string(),
+  size: z.number(),
+  sha256: z.string(),
+  createdAt: z.number().optional(),
+}).passthrough();
+
+export const attachmentInput = z.unknown().transform((value): StoredAttachment[] => {
+  if (!Array.isArray(value)) return [];
+  const result: StoredAttachment[] = [];
+  const seen = new Set<string>();
+  for (const entry of value) {
+    if (result.length >= ASSET_MAX_COUNT) break;
+    const parsed = storedAttachmentSchema.safeParse(entry);
+    if (!parsed.success) continue;
+    const input = parsed.data;
+    const filename = sanitizeAttachmentFilename(input.filename);
+    const mime = input.mime.trim().toLowerCase().split(';', 1)[0]?.trim() ?? '';
+    const size = Number.isFinite(input.size) && input.size >= 0 ? Math.trunc(input.size) : null;
+    const sha256 = rawSha256Of(input.sha256);
+    if (!ASSET_ID_PATTERN.test(input.id) || seen.has(input.id)) continue;
+    if (!filename || !(mime in ASSET_MIME_EXTENSIONS) || size === null || !sha256) continue;
+    seen.add(input.id);
+    result.push({
+      id: input.id,
+      filename,
+      mime,
+      size,
+      sha256,
+      createdAt: input.createdAt !== undefined && isTimestamp(input.createdAt) ? input.createdAt : 0,
+    });
+  }
+  return result;
+});
+
+const rawSha256Of = (value: string): string | null => {
+  const sha256 = value.trim().toLowerCase();
+  return ASSET_SHA256_PATTERN.test(sha256) ? sha256 : null;
+};
+
+export const withAttachments = <T extends object>(record: T, attachments: StoredAttachment[] | undefined): T & { attachments?: StoredAttachment[] } => {
+  if (!attachments?.length) return record;
+  return { ...record, attachments };
+};
 
 export const noteOriginInput = z.unknown().transform((value): NoteOrigin | null => {
   if (!isOriginInput(value)) return null;
@@ -90,7 +159,8 @@ export const notesInput = z.tuple([z.unknown(), z.number()]).transform(([value, 
       pinned: entry.pinned === true,
     };
     if (origin) note.origin = origin;
-    result.push(withLinks(note, { planId: asNonEmptyString(entry.planId) }));
+    const attachments = attachmentInput.parse(entry.attachments);
+    result.push(withAttachments(withLinks(note, { planId: asNonEmptyString(entry.planId) }), attachments.length ? attachments : undefined));
   }
 
   return result.sort((a, b) => b.createdAt - a.createdAt);
@@ -181,7 +251,8 @@ export const planLinksInput = z.tuple([z.unknown(), z.number()]).transform(([val
       shared,
     };
     if (isTimestamp(entry.updatedAt)) plan.updatedAt = entry.updatedAt;
-    result.push(plan);
+    const attachments = attachmentInput.parse(entry.attachments);
+    result.push(attachments.length ? { ...plan, attachments } : plan);
   }
   return result.sort((a, b) => b.createdAt - a.createdAt);
 });

@@ -13,7 +13,7 @@ import { formatKnowledgeDate, splitNoteTitle } from './knowledgeFormat';
 import { noteDeleteKey, scheduleKnowledgeDelete, usePendingKnowledgeDeletes } from './pendingKnowledgeDeletes';
 import { useI18n } from '@/lib/i18n';
 import { PROJECT_NOTE_BODY_MAX_LENGTH, uploadNoteAsset, type ProjectNote, type ProjectRef } from '@/lib/projectContextApi';
-import { extractNoteAssetMarkdown, noteAssetMarkdown, noteAssetUrl, noteFileMarkdown } from '@/lib/noteAssets';
+import { extractAssetMarkdown, assetMarkdown, rewriteAssetScheme } from '@/lib/noteAssets';
 import { noteAssetMarkdownComponents } from './NoteAssetMarkdown';
 import { prepareAttachmentFile } from '@/sync/attachment-files';
 import { KNOWLEDGE_ICON_BUTTON_CLASS } from './knowledgeRowStyle';
@@ -72,14 +72,11 @@ const NoteMeta: React.FC<{ note: ProjectNote; pinned: boolean }> = ({ note, pinn
   );
 };
 
-const notePreviewContent = (projectRef: ProjectRef, body: string): string => body.replace(
-  /oc-note-asset:\/\/([A-Za-z0-9][A-Za-z0-9_-]*)/g,
-  (_match, assetId: string) => noteAssetUrl(projectRef, assetId),
-);
+const notePreviewContent = (projectRef: ProjectRef, body: string): string => rewriteAssetScheme(projectRef, body);
 
 const noteCardContent = (body: string) => {
   const { title: firstLine, rest } = splitNoteTitle(body);
-  const { text, references } = extractNoteAssetMarkdown(firstLine);
+  const { text, references } = extractAssetMarkdown(firstLine);
   const preview = [...references.map((reference) => reference.markdown), rest].filter(Boolean).join('\n\n');
   return { title: text || references[0]?.filename || '', preview };
 };
@@ -252,7 +249,7 @@ const NoteView: React.FC<{
         }
         try {
           const asset = await uploadNoteAsset(projectRef, note.id, candidate);
-          const markdown = isImage ? noteAssetMarkdown(candidate.name, asset.id) : noteFileMarkdown(candidate.name, asset.id);
+          const markdown = assetMarkdown(candidate.name, asset.id, isImage ? 'image' : 'file');
           if (insertRef.current) insertRef.current(markdown);
           else setDraft((current) => `${current.trimEnd()}${current.trim() ? '\n\n' : ''}${markdown}\n`);
         } catch {
@@ -318,6 +315,7 @@ const NoteView: React.FC<{
           ariaLabel={t('rightSidebar.contextNotesTodo.notes.editorLabel')}
           maxLength={PROJECT_NOTE_BODY_MAX_LENGTH}
           projectRef={projectRef}
+          attachments={note.attachments}
           onFiles={(files) => void attachFiles(files)}
           insertRef={insertRef}
         />

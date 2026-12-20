@@ -2,38 +2,51 @@ import { getRuntimeUrlResolver } from '@/lib/runtime-url';
 import type { ProjectRef } from '@/lib/projectContextApi';
 import { resolveProjectContextId } from '@/lib/projectContextApi';
 
-export const parseNoteAssetReference = (source: string | null | undefined): string | null => {
+const ASSET_SCHEME = 'oc-asset://';
+const LEGACY_SCHEME = 'oc-note-asset://';
+const ASSET_ID = '[A-Za-z0-9][A-Za-z0-9_-]*';
+
+export const parseAssetReference = (source: string | null | undefined): string | null => {
   if (!source) return null;
-  const match = /^oc-note-asset:\/\/([A-Za-z0-9][A-Za-z0-9_-]*)$/.exec(source.trim());
+  const match = new RegExp(`^(?:${ASSET_SCHEME}|${LEGACY_SCHEME})(${ASSET_ID})$`).exec(source.trim());
   return match?.[1] ?? null;
 };
 
-export const noteAssetUrl = (project: ProjectRef, assetId: string): string => (
+
+export const assetUrl = (project: ProjectRef, assetId: string): string => (
   getRuntimeUrlResolver().authenticatedAsset(`/api/project-context/${encodeURIComponent(resolveProjectContextId(project))}/notes/assets/${encodeURIComponent(assetId)}`)
 );
 
-const NOTE_ASSET_MARKDOWN = /!?\[([^\]]*)\]\(oc-note-asset:\/\/[A-Za-z0-9][A-Za-z0-9_-]*\)/g;
-const NOTE_ASSET_URL_PATH = /\/notes\/assets\/[A-Za-z0-9][A-Za-z0-9_-]*(?:[/?#]|$)/;
 
-export const extractNoteAssetMarkdown = (source: string) => {
-  const references = [...source.matchAll(NOTE_ASSET_MARKDOWN)].map((match) => ({
+
+const ASSET_MARKDOWN = new RegExp(`!?\\[([^\\]]*)\\]\\((?:${ASSET_SCHEME}|${LEGACY_SCHEME})${ASSET_ID}\\)`, 'g');
+const ASSET_URL_PATH = /\/notes\/assets\/[A-Za-z0-9][A-Za-z0-9_-]*(?:[/?#]|$)/;
+const PLAN_ASSET_URL_PATH = /\/assets\/[A-Za-z0-9][A-Za-z0-9_-]*(?:[/?#]|$)/;
+
+export const extractAssetMarkdown = (source: string) => {
+  const references = [...source.matchAll(ASSET_MARKDOWN)].map((match) => ({
     markdown: match[0],
     filename: (match[1] ?? '').trim(),
   }));
-  const text = source.replace(NOTE_ASSET_MARKDOWN, ' ').replace(/[ \t]+/g, ' ').trim();
+  const text = source.replace(ASSET_MARKDOWN, ' ').replace(/[ \t]+/g, ' ').trim();
   return { text, references };
 };
 
-export const isNoteAssetUrl = (source: string | null | undefined): boolean => (
-  NOTE_ASSET_URL_PATH.test(source ?? '')
+
+export const isAssetUrl = (source: string | null | undefined): boolean => (
+  ASSET_URL_PATH.test(source ?? '') || PLAN_ASSET_URL_PATH.test(source ?? '')
 );
 
-const cleanFilename = (filename: string): string => filename.replace(/[[]\]\n\r]/g, '_');
 
-export const noteAssetMarkdown = (filename: string, assetId: string): string => (
-  `![${cleanFilename(filename)}](oc-note-asset://${assetId})`
-);
+const cleanFilename = (filename: string): string => filename.replace(/[[\]\n\r]/g, '_');
 
-export const noteFileMarkdown = (filename: string, assetId: string): string => (
-  `[${cleanFilename(filename)}](oc-note-asset://${assetId})`
+export const assetMarkdown = (filename: string, assetId: string, kind: 'image' | 'file'): string => {
+  const clean = cleanFilename(filename);
+  return kind === 'image' ? `![${clean}](${ASSET_SCHEME}${assetId})` : `[${clean}](${ASSET_SCHEME}${assetId})`;
+};
+
+
+export const rewriteAssetScheme = (project: ProjectRef, body: string): string => body.replace(
+  new RegExp(`oc-(?:note-)?asset://(${ASSET_ID})`, 'g'),
+  (_match, assetId: string) => assetUrl(project, assetId),
 );

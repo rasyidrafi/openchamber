@@ -477,18 +477,21 @@ matched the old project would silently hide everything in the new one.
 
 ## Note attachments
 
-A note references a stored asset as `![name](oc-note-asset://id)` for an image
-and `[name](oc-note-asset://id)` for a file. The card reads the first line as
-its title, so `noteCardContent` takes the references out of that line and hands
-them to the preview, whose title becomes the filename when the line held
-nothing else. The preview rewrites the scheme to the authenticated asset URL,
-because the shared renderer keeps only addresses it can classify, and
-`NoteAssetMarkdown.tsx` draws those as the composer's attachment chip, which
-opens the asset; a chip recognizes its own address by the path `noteAssetUrl`
-builds, so an external image or link in a note keeps its chat component.
-In the editor an asset draws where it is written, a thumbnail for an image and
-a chip for a file, and only the line under the cursor shows its Markdown. An
-inserted attachment starts its own block, so the first line stays a title.
+A note or personal plan owns structured `attachments[]` metadata and references
+a stored blob inline as `![name](oc-asset://id)` for an image and
+`[name](oc-asset://id)` for a file. The card reads the first line as its title,
+so `noteCardContent` takes the references out of that line and hands them to the
+preview, whose title becomes the filename when the line held nothing else. The
+preview rewrites either scheme (including legacy `oc-note-asset://`) to the
+authenticated asset URL, because the shared renderer keeps only addresses it can
+classify, and `NoteAssetMarkdown.tsx` draws those as the composer's attachment
+chip, which opens the asset. In the editor an asset draws where it is written,
+a thumbnail for an image and a chip for a file, with the kind taken from the
+attachment metadata when the server sent it; only the line under the cursor shows
+its Markdown. An inserted attachment starts its own block, so the first line
+stays a title. Uploads send raw bytes with an `x-filename` header. Personal
+plans get the same attach button and preview rendering in PlanView; shared plans
+have no attach control, because their folder is the team's plain markdown.
 
 ## Invariants
 

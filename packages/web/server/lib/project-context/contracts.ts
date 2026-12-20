@@ -11,10 +11,22 @@ export const PROJECT_PLAN_TITLE_MAX_LENGTH = 160;
 export const PROJECT_PLAN_BODY_MAX_LENGTH = 200_000;
 export const PROJECT_TODO_MAX_ITEMS = 500;
 export const PROJECT_PLAN_MAX_ITEMS = 500;
-export const NOTE_ASSET_MAX_BYTES = 10 * 1024 * 1024;
-export const NOTE_ASSET_MAX_COUNT = 200;
-export const NOTE_ASSET_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
-export const NOTE_ASSET_FILE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]*\.(png|jpg|jpeg|gif|webp|pdf)$/i;
+export const ASSET_MAX_BYTES = 10 * 1024 * 1024;
+export const ASSET_MAX_COUNT = 200;
+export const ASSET_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
+export const ASSET_SHA256_PATTERN = /^[0-9a-f]{64}$/i;
+export const ASSET_MARKDOWN_SCHEME = 'oc-asset://';
+export const ASSET_UPLOAD_MAX_PER_OWNER = 50;
+export const ASSET_PERSONAL_PLAN_MAX_BYTES = 800_000;
+
+export const ASSET_MIME_EXTENSIONS = {
+  'image/png': 'png',
+  'image/jpeg': 'jpg',
+  'image/gif': 'gif',
+  'image/webp': 'webp',
+  'application/pdf': 'pdf',
+} as const;
+export type AssetMime = keyof typeof ASSET_MIME_EXTENSIONS;
 export const NOTES_TODOS_STORE_LOCAL = 'local';
 export const NOTES_TODOS_STORE_REPOSITORY = 'repository';
 export const MALFORMED_NOTES_TODOS_FILE = 'MALFORMED_NOTES_TODOS_FILE';
@@ -58,6 +70,27 @@ export interface ProjectNote extends Pick<PlanLinks, 'planId'> {
   source: NoteSource;
   pinned: boolean;
   origin?: NoteOrigin;
+  attachments?: StoredAttachment[];
+}
+
+export interface StoredAttachment {
+  id: string;
+  filename: string;
+  mime: string;
+  size: number;
+  sha256: string;
+  createdAt: number;
+}
+
+export interface AttachmentInfo {
+  id: string;
+  filename: string;
+  mime: string;
+  size: number;
+  sha256: string;
+  createdAt: number;
+  path?: string;
+  missing?: boolean;
 }
 
 export interface ProjectTodo extends PlanLinks {
@@ -75,6 +108,7 @@ export interface StoredPlan {
   updatedAt?: number;
   pinned: boolean;
   shared?: boolean;
+  attachments?: StoredAttachment[];
 }
 
 export interface PlanSession {
@@ -122,6 +156,7 @@ export interface ReadPlan {
   body: string;
   raw: string;
   source: 'shared' | 'personal';
+  attachments?: AttachmentInfo[];
 }
 
 export interface TodoInput {
@@ -139,6 +174,7 @@ export interface NoteInput {
   origin?: unknown;
   pinned?: unknown;
   planId?: unknown;
+  attachments?: unknown;
 }
 
 export interface PlanInput {
@@ -162,6 +198,16 @@ export interface StoredPlanInput {
   updatedAt?: unknown;
   pinned?: unknown;
   shared?: unknown;
+  attachments?: unknown;
+}
+
+export interface StoredAttachmentInput {
+  id?: unknown;
+  filename?: unknown;
+  mime?: unknown;
+  size?: unknown;
+  sha256?: unknown;
+  createdAt?: unknown;
 }
 
 export interface StoredContextInput {
@@ -190,15 +236,6 @@ export interface StorageSwitch {
   enabled: boolean;
   file: string | null;
   commit: () => Promise<void>;
-}
-
-export interface NoteAsset {
-  id: string;
-  noteId: string;
-  filename: string;
-  mime: string;
-  size: number;
-  createdAt: number;
 }
 
 export interface ProjectContextDependencies {
