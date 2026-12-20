@@ -11,7 +11,7 @@ type PlanFixture = {
   writes: string[];
 };
 
-const withPlanView = async (run: (fixture: PlanFixture) => Promise<void>, options: { raw?: string; viewMode?: 'edit' | 'preview' } = {}) => {
+const withPlanView = async (run: (fixture: PlanFixture) => Promise<void>, options: { raw?: string; viewMode?: 'edit' | 'preview'; editFromList?: boolean } = {}) => {
   const dom = new Window({ url: 'http://runtime.test' });
   const originals = new Map<string, PropertyDescriptor | undefined>();
   for (const [name, value] of Object.entries({
@@ -69,7 +69,7 @@ const withPlanView = async (run: (fixture: PlanFixture) => Promise<void>, option
     useProjectContextStore.getState().reset();
     await act(async () => root.render(<I18nProvider><ThemeSystemProvider><RuntimeAPIContext.Provider value={apis}>
       <SyncProvider sdk={opencodeClient.getSdkClient()} directory="/plan-fixture">
-        <PlanView savedProjectPlan={{ projectRef, planId: 'A' }} />
+        <PlanView savedProjectPlan={{ projectRef, planId: 'A' }} editRequest={options.editFromList ? { id: 'A' } : undefined} />
       </SyncProvider>
     </RuntimeAPIContext.Provider></ThemeSystemProvider></I18nProvider>));
     await wait(30);
@@ -133,6 +133,10 @@ test('a plan opens to read without repeating its title, and an empty one opens t
   await withPlanView(async ({ host }) => {
     expect(host.querySelector('.cm-editor')).not.toBeNull();
   }, { raw: '# Plan A\n' });
+  await withPlanView(async ({ host }) => {
+    expect(host.querySelector('.cm-editor')).not.toBeNull();
+    expect(localStorage.getItem('openchamber:plan:md-viewer-mode')).toBe('"preview"');
+  }, { viewMode: 'preview', editFromList: true });
 });
 
 test('Run on several models opens the multi-run composer on the plan, in the plan\'s project, with separate worktrees', async () => {

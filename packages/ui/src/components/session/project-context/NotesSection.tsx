@@ -8,7 +8,7 @@ import { KnowledgeCard } from './KnowledgeCard';
 import { KnowledgeComposer } from './KnowledgeComposer';
 import { KnowledgeEntryView } from './KnowledgeEntryView';
 import { KnowledgeSplit } from './KnowledgeSplit';
-import { KnowledgeMenu, KnowledgePinToggle } from './KnowledgeActions';
+import { KnowledgeMenu, KnowledgePinToggle, KnowledgeRowActions } from './KnowledgeActions';
 import { formatKnowledgeDate, splitNoteTitle } from './knowledgeFormat';
 import { noteDeleteKey, scheduleKnowledgeDelete, usePendingKnowledgeDeletes } from './pendingKnowledgeDeletes';
 import { useI18n } from '@/lib/i18n';
@@ -114,7 +114,7 @@ const NoteCard: React.FC<{
       actions={(
         <>
           <KnowledgePinToggle pinned={pinned} onToggle={onTogglePinned} />
-          <KnowledgeMenu items={menuItems} />
+          <KnowledgeRowActions items={menuItems} />
         </>
       )}
       menuItems={menuItems}

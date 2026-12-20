@@ -30,7 +30,7 @@ import {
 import { cn } from '@/lib/utils';
 import { KnowledgeComposer } from './KnowledgeComposer';
 import { KNOWLEDGE_ICON_BUTTON_CLASS, useKnowledgeRevealClass } from './knowledgeRowStyle';
-import { KnowledgeMenu, KnowledgeRowContextMenu, type KnowledgeMenuItem } from './KnowledgeActions';
+import { KnowledgeRowActions, KnowledgeRowContextMenu, type KnowledgeMenuItem } from './KnowledgeActions';
 import { insertTodoBeforeCompleted, sortTodosWithCompletedLast, unfinishedDependencies, withTodoCompleted } from './todoList';
 
 const createTodoId = (): string => {
@@ -283,7 +283,7 @@ export const TodosSection: React.FC<{
                       <KnowledgeRowContextMenu
                         items={menuItems}
                         disabled={editing}
-                        render={<div className={cn('group/knowledge flex gap-1.5 rounded-md px-1 py-1', editing ? 'items-start' : 'items-center')} />}
+                        render={<div className={cn('group/knowledge flex gap-1.5 rounded-md px-1 py-1 hover:bg-interactive-hover has-[:focus-visible]:bg-interactive-hover', editing ? 'items-start' : 'items-center')} />}
                       >
                         <button
                           type="button"
@@ -294,7 +294,7 @@ export const TodosSection: React.FC<{
                             event.preventDefault();
                             event.stopPropagation();
                           }}
-                          className={cn('flex h-6 w-4 flex-shrink-0 touch-none items-center justify-center text-muted-foreground hover:text-foreground', reveal)}
+                          className="flex h-6 w-4 flex-shrink-0 cursor-grab touch-none items-center justify-center text-muted-foreground hover:text-foreground active:cursor-grabbing"
                           aria-label={t('rightSidebar.contextNotesTodo.todo.actions.reorder', { text: todo.text })}
                           data-row-tooltip={t('contextTooltips.workspace.todo.reorder')}
                         >
@@ -386,7 +386,7 @@ export const TodosSection: React.FC<{
                               </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
-                          <KnowledgeMenu items={menuItems} />
+                          <KnowledgeRowActions items={menuItems} disabled={editing || disabled} />
                         </div>
                       </KnowledgeRowContextMenu>
                     )}

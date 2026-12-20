@@ -18,7 +18,7 @@ import { cn } from '@/lib/utils';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
 import { KnowledgeComposer } from './KnowledgeComposer';
 import { KNOWLEDGE_ICON_BUTTON_CLASS, useKnowledgeYieldClass } from './knowledgeRowStyle';
-import { KnowledgeMenu, KnowledgePinToggle, KnowledgeRowContextMenu } from './KnowledgeActions';
+import { KnowledgePinToggle, KnowledgeRowActions, KnowledgeRowContextMenu } from './KnowledgeActions';
 import { ButtonTooltip } from '@/components/ui/action-toolbar';
 import { formatKnowledgeDate } from './knowledgeFormat';
 import { planDeleteKey, usePendingKnowledgeDeletes } from './pendingKnowledgeDeletes';
@@ -53,11 +53,12 @@ export const PlansSection: React.FC<{
   plans: ProjectPlanLink[];
   query: string;
   onOpenPlan: (plan: { id: string; title: string; projectRef: ProjectRef }) => void;
+  onEditPlan?: (id: string) => void;
   pinnedPlanIds: ReadonlySet<string>;
   onTogglePinned: (planId: string, pinned: boolean) => Promise<boolean>;
   selectedPlanId: string | null;
   onPlanMoved: (projectId: string, previousId: string, movedId: string) => void;
-}> = ({ projectRef, plans, query, onOpenPlan, pinnedPlanIds, onTogglePinned, selectedPlanId, onPlanMoved }) => {
+}> = ({ projectRef, plans, query, onOpenPlan, onEditPlan, pinnedPlanIds, onTogglePinned, selectedPlanId, onPlanMoved }) => {
   const { t } = useI18n();
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
   const [isImporting, setIsImporting] = React.useState(false);
@@ -214,7 +215,6 @@ export const PlansSection: React.FC<{
         maxLength={PROJECT_PLAN_TITLE_MAX_LENGTH}
         projectPath={projectRef.path}
         draftKind="plan"
-        dictation={false}
         onSubmit={handleCreatePlan}
         extraActions={(
           <ButtonTooltip label={t('rightSidebar.contextNotesTodo.plans.importFromFile')} className="shrink-0">
@@ -243,16 +243,19 @@ export const PlansSection: React.FC<{
             const pinned = pinnedPlanIds.has(plan.id);
             const selected = plan.id === selectedPlanId;
             const menuItems = actionsFor(plan);
+            const rowActions = onEditPlan ? [{
+              id: 'edit', label: t('rightSidebar.contextNotesTodo.todo.menu.edit'), onSelect: () => onEditPlan(plan.id),
+            }, ...menuItems] : menuItems;
             return (
               <KnowledgeRowContextMenu
                 key={plan.id}
-                items={menuItems}
+                items={rowActions}
                 disabled={movingPlanId === plan.id}
                 render={(
                   <li
                     data-knowledge-entry-id={plan.id}
                     aria-current={selected ? 'true' : undefined}
-                    className={cn('group/knowledge relative flex items-center rounded-md', selected && 'bg-interactive-selection/40')}
+                    className={cn('group/knowledge relative flex items-center rounded-md', selected ? 'bg-interactive-selection/40' : 'hover:bg-interactive-hover has-[:focus-visible]:bg-interactive-hover')}
                   />
                 )}
               >
@@ -271,7 +274,7 @@ export const PlansSection: React.FC<{
                     </span>
                   ) : null}
                   {plan.progress ? <PlanProgressLabel progress={plan.progress} /> : null}
-                  <span className={cn('ms-auto flex flex-shrink-0 items-center gap-1 typography-micro text-muted-foreground transition-opacity', yieldToActions)}>
+                  <span className={cn('ms-auto flex flex-shrink-0 items-center justify-end gap-1 typography-micro text-muted-foreground transition-opacity', !isMobile && 'pointer-fine:min-w-26', yieldToActions)}>
                     {pinned && !isMobile ? (
                       <span className="inline-flex" title={t('rightSidebar.contextNotesTodo.pin.attached')}>
                         <Icon name="pushpin-2-fill" className="size-3" />
@@ -291,7 +294,7 @@ export const PlansSection: React.FC<{
                     pinned={pinned}
                     onToggle={() => void handleTogglePinned(plan.id, !pinned)}
                   />
-                  <KnowledgeMenu disabled={movingPlanId === plan.id} items={menuItems} />
+                  <KnowledgeRowActions disabled={movingPlanId === plan.id} items={rowActions} />
                 </div>
               </KnowledgeRowContextMenu>
             );

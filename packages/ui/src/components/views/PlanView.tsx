@@ -57,6 +57,7 @@ import { watchFileOnScreen } from '@/lib/watchedFiles';
 const WATCHED_PLAN_POLL_MS = 30_000;
 
 type PlanViewProps = {
+  editRequest?: { id: string };
   visible?: boolean;
   savedProjectPlan?: SavedProjectPlanTarget | null;
   onNavigatedToChat?: () => void;
@@ -126,7 +127,7 @@ type SelectedLineRange = {
   end: number;
 };
 
-export const PlanView: React.FC<PlanViewProps> = ({ visible = true, savedProjectPlan = null, onNavigatedToChat, leading, onClose }) => {
+export const PlanView: React.FC<PlanViewProps> = ({ visible = true, savedProjectPlan = null, editRequest, onNavigatedToChat, leading, onClose }) => {
   const { t } = useI18n();
   const inPanelHeader = useInContextPanelHeader();
   const currentSessionId = useSessionUIStore((state) => state.currentSessionId);
@@ -240,17 +241,14 @@ export const PlanView: React.FC<PlanViewProps> = ({ visible = true, savedProject
   const MD_VIEWER_MODE_KEY = 'openchamber:plan:md-viewer-mode';
 
   React.useEffect(() => {
+    if (editRequest?.id === savedPlanId) return setMdViewMode('edit');
     try {
       const stored = localStorage.getItem(MD_VIEWER_MODE_KEY);
-      if (!stored) return;
-      const parsed = JSON.parse(stored) as unknown;
-      if (parsed === 'preview' || parsed === 'edit') {
-        setMdViewMode(parsed);
-      }
+      setMdViewMode(stored && JSON.parse(stored) === 'edit' ? 'edit' : 'preview');
     } catch {
-      // ignore
+      setMdViewMode('preview');
     }
-  }, []);
+  }, [editRequest, savedPlanId]);
 
   const saveMdViewMode = React.useCallback((mode: 'preview' | 'edit') => {
     setStartsEmpty(false);

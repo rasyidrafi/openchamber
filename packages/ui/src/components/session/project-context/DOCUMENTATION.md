@@ -94,7 +94,11 @@ word: a plus read as "attach a file", and the chat's send glyph as "send to the
 agent", which is what the same glyph on a todo row does. Notes follow the
 chat composer: Shift+Enter starts a new line on desktop, and on a phone, whose
 keyboard has no Shift+Enter, Return starts a new line and Add adds.
-Todos and plan titles are one line, and pasted line breaks become spaces. The length counter appears
+Todos and plan titles store a single line, and pasted line breaks become spaces.
+The controls stay together, centered beside short text or aligned to the end
+below it when they no longer fit. Explicit line breaks also give the text the
+full width. Notes scroll after six lines, todos and plan titles after three.
+The length counter appears
 only near the limit. An empty, always-open 3000-character box used to take a
 third of the panel above notes that are read far more often than written.
 
@@ -125,11 +129,12 @@ from a file is a button inside the same field.
 
 ## Row actions
 
-Every row has the same actions in the same place: at most one direct control
-(pin for notes and plans, send for todos), then a menu with the rest (share,
-delete). With a mouse the menu is the row's right click (Shift+F10 from the
-keyboard, `KnowledgeRowContextMenu`), and the direct control appears on hover
-or keyboard focus; touch screens show it always, with a ⋯ button for the menu.
+On hover or keyboard focus, notes show Pin and Delete, todos show Send, Edit
+and Delete, and plans show Pin, Edit and Delete. The todo grip stays visible.
+Rows with more actions, such as Share or Clear completed, also show ⋯. The
+shortcuts and the right-click menu (Shift+F10) use the same actions. On touch
+screens, Edit and Delete stay in ⋯ beside Pin or Send.
+The plan pencil opens the editor without changing the saved preview preference.
 An opened entry keeps its ⋯ in the toolbar.
 
 The pin attaches a note or plan to the current session's context. At rest a
@@ -276,7 +281,7 @@ of text it was handed, so opening a plan no longer writes it back.
 
 A plan row and the open plan's title show how many steps of its `## Steps`
 checklist are ticked ("2/4"), and a check once all are; the server counts them (`project-context`, *Plan
-progress*). The check is a mark only: finished plans are deleted from the row menu,
+progress*). The check is a mark only: finished plans are deleted from the row,
 not archived. Agents tick steps with their own file tools, which announce
 nothing, so `PlansSection` re-reads the list every 10 seconds while it is
 mounted and the window is visible. The answer carries counts, never plan text.
@@ -578,7 +583,7 @@ Assembly and delivery live in `packages/web/server/lib/session-knowledge`.
 
 ## Dictation
 
-The note and todo composers carry `InlineDictationButton`, which shows
+The note, todo and plan composers carry `InlineDictationButton`, which shows
 only where the chat composer's mic would (dictation enabled, capture supported,
 not VS Code). The transcript continues the field's text instead of adding the
 entry, so a misheard word can be fixed first. It does not answer the

@@ -149,18 +149,18 @@ export const ProjectNotesTodoPanel: React.FC<ProjectNotesTodoPanelProps> = ({
     setSearchOpen(true);
     setSearchFocusRequest((request) => request + 1);
   }, [closeSearch, searchOpen]);
-  const [openEntry, setOpenEntry] = React.useState<{ section: ProjectContextTab; id: string } | null>(null);
+  const [openEntry, setOpenEntry] = React.useState<{ section: ProjectContextTab; id: string; edit?: boolean } | null>(null);
   const openIdIn = (section: ProjectContextTab): string | null => (
     openEntry?.section === section && activeTab === section ? openEntry.id : null
   );
   const openPlanId = openIdIn('plans');
   const listScrollerRef = React.useRef<HTMLDivElement | null>(null);
   const returnPointRef = React.useRef<{ section: ProjectContextTab; id: string; scrollTop: number } | null>(null);
-  const openEntryIn = React.useCallback((section: ProjectContextTab, id: string | null) => {
+  const openEntryIn = React.useCallback((section: ProjectContextTab, id: string | null, edit = false) => {
     if (id) {
       returnPointRef.current = { section, id, scrollTop: listScrollerRef.current?.scrollTop ?? 0 };
     }
-    setOpenEntry(id ? { section, id } : null);
+    setOpenEntry(id ? { section, id, edit } : null);
   }, []);
   const openNote = React.useCallback((id: string | null) => openEntryIn('notes', id), [openEntryIn]);
   const openMemory = React.useCallback((id: string | null) => openEntryIn('memory', id), [openEntryIn]);
@@ -438,6 +438,7 @@ export const ProjectNotesTodoPanel: React.FC<ProjectNotesTodoPanelProps> = ({
       selectedPlanId={split ? openPlanId : null}
       onPlanMoved={handlePlanMoved}
       onOpenPlan={onOpenPlan ?? openPlan}
+      onEditPlan={onOpenPlan ? undefined : (id) => openEntryIn('plans', id, true)}
     />
   );
 
@@ -454,6 +455,7 @@ export const ProjectNotesTodoPanel: React.FC<ProjectNotesTodoPanelProps> = ({
             />
           ) : null}
           savedProjectPlan={{ projectRef, planId }}
+          editRequest={openEntry?.edit ? openEntry : undefined}
           onNavigatedToChat={() => setOpenEntry(null)}
           onClose={() => setOpenEntry(null)}
         />
