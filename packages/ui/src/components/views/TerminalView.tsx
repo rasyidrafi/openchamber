@@ -19,6 +19,7 @@ import type { TerminalTheme } from '@/lib/terminalTheme';
 import { cn } from '@/lib/utils';
 import { useUIStore } from '@/stores/useUIStore';
 import { Button } from '@/components/ui/button';
+import { PanelEmptyState } from '@/components/ui/PanelEmptyState';
 import { ButtonTooltip } from '@/components/ui/action-toolbar';
 import { toast } from '@/components/ui';
 import { copyTextToClipboard } from '@/lib/clipboard';
@@ -1119,9 +1120,7 @@ export const TerminalView: React.FC<TerminalViewProps> = ({ visible, directory, 
 
     if (!hasActiveContext) {
         return (
-            <div className="flex h-full items-center justify-center p-4 text-center text-sm text-muted-foreground">
-                {t('terminalView.empty.selectSession')}
-            </div>
+            <PanelEmptyState icon="terminal-box" title={t('layout.mainTab.terminal')} description={t('terminalView.empty.selectSession')} />
         );
     }
 
@@ -1131,15 +1130,11 @@ export const TerminalView: React.FC<TerminalViewProps> = ({ visible, directory, 
 
     if (!terminalDirectory) {
         return (
-            <div className="flex h-full flex-col items-center justify-center gap-2 p-4 text-center text-sm text-muted-foreground">
-                <p>{t('terminalView.empty.noWorkingDirectoryForSession')}</p>
-                <button
-                    onClick={handleRestart}
-                    className="rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary/90"
-                >
+            <PanelEmptyState icon="terminal-box" title={t('layout.mainTab.terminal')} description={t('terminalView.empty.noWorkingDirectoryForSession')}>
+                <Button type="button" onClick={handleRestart}>
                     {t('terminalView.actions.retry')}
-                </button>
-            </div>
+                </Button>
+            </PanelEmptyState>
         );
     }
 

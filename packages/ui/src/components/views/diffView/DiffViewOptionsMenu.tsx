@@ -5,11 +5,9 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
-  DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { Icon } from '@/components/icon/Icon';
-import { ToolbarButton } from '@/components/ui/action-toolbar';
+import { DiffViewOptionsTrigger } from './DiffViewOptionsTrigger';
 import { useI18n } from '@/lib/i18n';
 import { useToolbarStep } from '@/hooks/useToolbarStep';
 import type { DiffViewMode } from '@/components/chat/message/types';
@@ -66,16 +64,7 @@ export const DiffViewOptionsMenu: React.FC<DiffViewOptionsMenuProps> = ({
 
   return (
     <DropdownMenu onOpenChange={setMenuOpen}>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <span className="diff-toolbar__more flex-shrink-0">
-            <DropdownMenuTrigger asChild>
-              <ToolbarButton label={t('diffView.actions.viewOptions')} icon="equalizer-2" />
-            </DropdownMenuTrigger>
-          </span>
-        </TooltipTrigger>
-        <TooltipContent side="bottom" sideOffset={6}>{t('diffView.actions.viewOptions')}</TooltipContent>
-      </Tooltip>
+      <DiffViewOptionsTrigger />
       <DropdownMenuContent align="end" className="min-w-52">
         {folded?.onStartReview ? (
           <DropdownMenuItem className="flex items-center gap-2" disabled={folded.reviewSubmitting} onClick={folded.onStartReview}>

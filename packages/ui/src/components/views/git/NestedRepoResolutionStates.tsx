@@ -1,6 +1,7 @@
 import React from 'react';
 
 import { Button } from '@/components/ui/button';
+import { PanelEmptyState } from '@/components/ui/PanelEmptyState';
 import { Icon } from '@/components/icon/Icon';
 import { useI18n } from '@/lib/i18n';
 import type { NestedRepoDiscovery } from '@/stores/useGitStore';
@@ -56,17 +57,10 @@ export const NestedRepoResolutionStates: React.FC<NestedRepoResolutionStatesProp
 
   if (nestedRepos === 'unsupported' || nestedRepos.length === 0) {
     return (
-      <div className="flex h-full flex-col items-center justify-center px-4 text-center">
-        <Icon name="git-branch" className="mb-3 size-6 text-muted-foreground" />
-        <p className="typography-ui-label font-semibold text-foreground">
-          {t('gitView.empty.notGitRepository')}
-        </p>
-        <p className="typography-meta mt-1 text-muted-foreground">
-          {t('gitView.empty.notGitRepositoryDescription')}
-        </p>
+      <PanelEmptyState icon="git-branch" title={t('gitView.empty.notGitRepository')} description={t('gitView.empty.notGitRepositoryDescription')}>
         {root ? <InitializeGitButton directory={root} /> : null}
         {emptyStateFooter}
-      </div>
+      </PanelEmptyState>
     );
   }
 

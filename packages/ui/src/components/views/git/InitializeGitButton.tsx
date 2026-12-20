@@ -51,9 +51,6 @@ export const InitializeGitButton: React.FC<InitializeGitButtonProps> = ({ direct
   return (
     <Button
       type="button"
-      variant="outline"
-      size="sm"
-      className="mt-3 gap-1.5"
       disabled={busy}
       onClick={() => void initialize()}
     >

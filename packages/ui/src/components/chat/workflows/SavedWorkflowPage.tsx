@@ -90,8 +90,8 @@ export const SavedWorkflowPage: React.FC<{
           {wide ? <span className="shrink-0 typography-micro text-muted-foreground">{t('workflows.panel.savedPage.kind')}</span> : null}
           <span className="min-w-0 flex-1" />
           <ButtonTooltip label={t('workflows.panel.savedPage.editTooltip')} side="bottom" className="shrink-0">
-            <Button type="button" size="sm" variant="ghost" onClick={onEdit} aria-label={t('workflows.panel.savedPage.edit')}>
-              <Icon name="edit" className="size-3.5" />
+            <Button type="button" size="sm" variant="ghost" className={cn(!wide && 'size-7 p-0')} onClick={onEdit} aria-label={t('workflows.panel.savedPage.edit')}>
+              <Icon name="edit" className={wide ? 'size-3.5' : 'size-4'} />
               {wide ? t('workflows.panel.savedPage.edit') : null}
             </Button>
           </ButtonTooltip>

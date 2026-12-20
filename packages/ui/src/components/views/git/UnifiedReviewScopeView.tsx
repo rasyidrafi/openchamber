@@ -4,6 +4,7 @@ import { ChangeRequestReviewContext } from '@/components/review/useChangeRequest
 import { ReviewSubmitButton } from '@/components/review/ReviewSubmitButton';
 import { ScrollableOverlay } from '@/components/ui/ScrollableOverlay';
 import { Button } from '@/components/ui/button';
+import { PanelEmptyState } from '@/components/ui/PanelEmptyState';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { Icon } from '@/components/icon/Icon';
 import { BranchComparisonSelector } from './BranchComparisonSelector';
@@ -511,9 +512,7 @@ export const UnifiedReviewScopeView: React.FC<UnifiedReviewScopeViewProps> = ({
               ? t('diffView.branch.empty', { base: branchRefLabel(qualifiedBranchBase) })
               : t('diffView.state.cleanWorkingTree');
       return (
-        <div className="flex h-full items-center justify-center px-6 text-center typography-ui-label text-muted-foreground">
-          {emptyMessage}
-        </div>
+        <PanelEmptyState icon="git-branch" title={t('contextPanel.mode.diff')} description={emptyMessage} />
       );
     }
     return null;
@@ -668,7 +667,7 @@ export const UnifiedReviewScopeView: React.FC<UnifiedReviewScopeViewProps> = ({
     <ChangeRequestReviewContext.Provider value={changeRequestReview}>
       {commitActions.dialogs}
       <ContextPanelHeaderToolbar>
-        <div ref={toolbarRef} className="flex min-w-0 flex-1 items-center gap-1.5 py-1 pe-1">
+        <div ref={toolbarRef} className="me-1 flex min-w-0 flex-1 items-center gap-1 py-1">
           {repositoryOptions && repositoryOptions.length > 1 && onSelectRepository ? (
             <NestedRepoPicker
               repositories={repositoryOptions}

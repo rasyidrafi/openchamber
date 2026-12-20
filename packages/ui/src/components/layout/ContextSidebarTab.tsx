@@ -13,6 +13,7 @@ import { useSession, useSessionMessageRecords } from '@/sync/sync-context';
 import { cancelWhenLayoutSettled, isLayoutAnimating, runWhenLayoutSettled } from '@/lib/layoutAnimation';
 import { copyTextToClipboard } from '@/lib/clipboard';
 import { getCurrentIntlLocale, useI18n } from '@/lib/i18n';
+import { PanelEmptyState } from '@/components/ui/PanelEmptyState';
 import { formatMoney } from '@/lib/money';
 import {
   derivePartsLabel,
@@ -634,9 +635,7 @@ export const ContextPanelContent: React.FC<{ visible: boolean }> = ({ visible })
 
   if (!currentSessionId) {
     return (
-        <div className="flex h-full items-center justify-center p-6 text-center typography-ui-label text-muted-foreground">
-        {t('contextSidebar.empty.openSession')}
-      </div>
+      <PanelEmptyState icon="pie-chart" title={t('contextPanel.mode.context')} description={t('contextSidebar.empty.openSession')} />
     );
   }
 

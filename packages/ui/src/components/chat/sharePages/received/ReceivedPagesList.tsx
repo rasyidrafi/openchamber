@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 
 import { Icon } from '@/components/icon/Icon';
 import { BusyDots } from '@/components/ui/busy-dots';
+import { PanelEmptyContent } from '@/components/ui/PanelEmptyState';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/lib/i18n';
 import type { ReceivedPageItem } from '@/lib/received-pages/api';
@@ -30,7 +31,11 @@ export function ReceivedPagesList({ onOpen, captioned = false }: { onOpen: (page
       </span>
     ) : <>{t('chat.sharedPage.list.loading')}<BusyDots /></>);
   }
-  if (pages.length === 0) return message(t('chat.sharedPage.list.empty'));
+  if (pages.length === 0) return (
+    <div className="flex min-h-full flex-col">
+      <PanelEmptyContent icon="pages" title={t('contextPanel.mode.pages')} description={t('chat.sharedPage.list.empty')} />
+    </div>
+  );
 
   const list = (
     <ul className="flex flex-col gap-0.5 overflow-y-auto p-2" aria-label={captioned ? t('chat.sharedPage.list.receivedCaption') : t('contextPanel.mode.pages')}>

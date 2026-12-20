@@ -15,7 +15,7 @@ export function UnreviewedFilesToggle({ enabled, onChange, compact }: {
       type="button"
       variant="chip"
       size={compact ? 'sm' : 'default'}
-      className="shrink-0"
+      className={compact ? 'size-7 shrink-0 p-0' : 'shrink-0'}
       aria-label={label}
       aria-pressed={enabled}
       onClick={() => onChange(!enabled)}
