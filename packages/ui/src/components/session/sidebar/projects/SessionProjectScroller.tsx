@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { ensureLineageLoaded } from '@/sync/session-children-window';
 import { usePendingSessionRemovalStore } from '@/sync/session-optimistic-edits';
 import { CollapsedSessionActivityIndicator } from '../sessions/collapsedActivityIndicator';
@@ -8,6 +9,7 @@ import {
   MeasuringStrategy,
   type Active,
   type DragEndEvent,
+  type DragStartEvent,
 } from '@dnd-kit/core';
 import { SortableContext, arrayMove, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { ScrollableOverlay } from '@/components/ui/ScrollableOverlay';
@@ -36,7 +38,7 @@ import { applySessionFolderDrop, resolveCurrentSessionFolderDropSource, resolveC
 import { FolderDeleteConfirmDialog, type DeleteFolderConfirmState } from '../shell/ConfirmDialogs';
 import type { SessionGroup } from '../types';
 import { SessionSidebarRows, type SessionSidebarHeldRow } from '../SessionSidebarRows';
-import { copyDragSource, keepRowInList, ROW_DRAG_AUTO_SCROLL, useRowDragSensors } from '../rowDrag';
+import { cancelDraggedSessionDrop, copyDragSource, deliverDraggedSessionDrop, keepRowInList, ROW_DRAG_AUTO_SCROLL, useRowDragSensors } from '../rowDrag';
 import { RowDragPreview } from '../RowDragPreview';
 import { SidebarConversationRow, SidebarSearchArchivedCaption, SidebarSearchShowMore, SidebarSearchMore, type SidebarSearchPresentation } from '../SidebarConversationRow';
 import { setSidebarBlockDrag, useSidebarBlockDragStore } from '../list/blockDrag';
@@ -153,6 +155,9 @@ const ROW_DRAG_MEASURING = { droppable: { strategy: MeasuringStrategy.Always } }
 type SidebarDragData = {
   type?: 'session' | 'project' | 'section';
   sessionId?: string;
+  sessionTitle?: string;
+  noComposerDrop?: boolean;
+  dragPinnedToPlace?: boolean;
   rowKey?: string;
   sortGroup?: string;
   sectionId?: string;
@@ -183,7 +188,7 @@ function SessionProjectScrollerComponent({ model, view, actions }: SessionProjec
   const [focusedRowKey, setFocusedRowKey] = React.useState<string | null>(null);
   const [scrollElement, setScrollElement] = React.useState<HTMLElement | null>(null);
   const blockDrag = useSidebarBlockDragStore((state) => state.kind);
-  const [dragSource, setDragCopy] = React.useState<Element | null>(null);
+  const [dragSource, setDragSource] = React.useState<{ copy?: Element | null; sessionTitle?: string; dragPinnedToPlace?: boolean } | null>(null);
   const heldRowRef = React.useRef<SessionSidebarHeldRow | null>(null);
   const foldFrameRef = React.useRef<number | null>(null);
   React.useEffect(() => () => {
@@ -465,7 +470,7 @@ function SessionProjectScrollerComponent({ model, view, actions }: SessionProjec
         ? <WorktreeWorkRow
           group={row.group} groupKey={row.groupKey} projectId={row.projectId} depth={row.depth} detailed={row.detailed} mixed={row.mixed} inPinnedZone={isPinnedZoneRowKey(row.key)}
           collapsed={row.collapsed} empty={row.empty}
-          alwaysShowActions={view.alwaysShowActions} mobileVariant={view.mobileVariant}
+          alwaysShowActions={view.alwaysShowActions} mobileVariant={view.mobileVariant} dragKey={`work-header:${row.key}`}
           onToggle={actions.group.onToggleCollapsedGroup}
           setSessionSwitcherOpen={actions.setSessionSwitcherOpen}
         />
@@ -527,7 +532,7 @@ function SessionProjectScrollerComponent({ model, view, actions }: SessionProjec
           node={row.node} depth={row.depth} ownsWork={row.ownsWork} worktreePin={row.worktreePin} groupDirectory={row.groupDirectory} projectId={row.projectId}
           ownerProjectId={row.ownerProjectId}
           folderOwnerKey={row.ownerKey} selectionScopeKey={row.selectionScopeKey}
-          archivedBucket={row.archived} renderContext={row.renderContext} detailed={row.detailed} repeat={row.repeat} rowKey={row.key} dragKey={row.key}
+          archivedBucket={row.archived} renderContext={row.renderContext} detailed={row.detailed} repeat={row.repeat} rowKey={row.key} dragKey={row.key} dragPinnedToPlace={row.dragPinnedToPlace}
           secondaryMeta={row.secondaryMeta} renderChildren={false}
           editingId={model.state.editingId} openSidebarMenuKey={model.state.openSidebarMenuKey}
           setOpenSidebarMenuKey={model.state.setOpenSidebarMenuKey}
@@ -639,9 +644,10 @@ function SessionProjectScrollerComponent({ model, view, actions }: SessionProjec
     const rowTop = top ?? scroller?.querySelector(`[data-sidebar-row-key="${CSS.escape(rowKey)}"]`)?.getBoundingClientRect().top;
     heldRowRef.current = scroller && rowTop !== undefined ? { key: rowKey, offset: rowTop - scroller.getBoundingClientRect().top } : null;
   };
-  const handleDragStart = ({ active }: { active: Active }): void => {
-    setDragCopy(copyDragSource(active.data.current));
+  const handleDragStart = ({ active, activatorEvent }: DragStartEvent): void => {
     const data = readDragData(active);
+    setDragSource(data.type === 'session' && !data.noComposerDrop && !(activatorEvent instanceof KeyboardEvent)
+      ? data : { copy: copyDragSource(active.data.current) });
     if ((data.type !== 'project' && data.type !== 'section') || !data.rowKey) return;
     const scroller = scrollContainerRef.current;
     const placeTop = scroller?.querySelector(`[data-sidebar-row-key="${CSS.escape(data.rowKey)}"]`)?.getBoundingClientRect().top;
@@ -664,7 +670,8 @@ function SessionProjectScrollerComponent({ model, view, actions }: SessionProjec
     fold();
   };
   const endBlockDrag = (active: Active, top: number | undefined): void => {
-    setDragCopy(null);
+    setDragSource(null);
+    cancelDraggedSessionDrop();
     const data = readDragData(active);
     if ((data.type !== 'project' && data.type !== 'section') || !data.rowKey) return;
     if (foldFrameRef.current !== null) {
@@ -679,6 +686,10 @@ function SessionProjectScrollerComponent({ model, view, actions }: SessionProjec
   const handleDragEnd = (event: DragEndEvent): void => {
     const { active, over } = event;
     const moved = over !== null && over.id !== active.id;
+    if (deliverDraggedSessionDrop(active)) {
+      endBlockDrag(active, active.rect.current.initial?.top);
+      return;
+    }
     endBlockDrag(active, moved ? active.rect.current.translated?.top : active.rect.current.initial?.top);
     if (!over) return;
     const activeData = readDragData(active);
@@ -746,7 +757,7 @@ function SessionProjectScrollerComponent({ model, view, actions }: SessionProjec
           sensors={sensors}
           collisionDetection={sessionFolderCollision}
           modifiers={ROW_DRAG_MODIFIERS}
-          autoScroll={ROW_DRAG_AUTO_SCROLL}
+          autoScroll={dragSource?.dragPinnedToPlace ? false : ROW_DRAG_AUTO_SCROLL}
           measuring={ROW_DRAG_MEASURING}
           onDragStart={handleDragStart}
           onDragCancel={({ active }) => endBlockDrag(active, active.rect.current.initial?.top)}
@@ -755,7 +766,11 @@ function SessionProjectScrollerComponent({ model, view, actions }: SessionProjec
           <SortableContext items={sortableIds} strategy={verticalListSortingStrategy}>
             <SessionSidebarRows model={model.rowModel} scrollElement={scrollElement} pinnedRowIndexes={pinnedRowIndexes} renderRow={renderRow} onFirstVisibleIndexChange={handleFirstVisibleIndexChange} getStickyHeaderHeight={getPinnedZoneHeaderHeight} heldRowRef={heldRowRef} projectDivider={!view.isVSCode} />
           </SortableContext>
-          <DragOverlay dropAnimation={null}>{dragSource ? <RowDragPreview copy={dragSource} /> : null}</DragOverlay>
+          {dragSource?.sessionTitle ? createPortal(
+            <DragOverlay dropAnimation={null} className="pointer-events-none" style={{ width: 0 }}>
+              <div aria-hidden="true" dir="auto" className="absolute bottom-full mb-2 w-max max-w-64 truncate rounded-lg px-3 py-1.5 typography-ui-label oc-surface-floating oc-glass-floating">{dragSource.sessionTitle}</div>
+            </DragOverlay>, document.body,
+          ) : <DragOverlay dropAnimation={null}>{dragSource?.copy ? <RowDragPreview copy={dragSource.copy} /> : null}</DragOverlay>}
         </DndContext>
         </SessionFolderOwnersProvider>
       </ScrollableOverlay>

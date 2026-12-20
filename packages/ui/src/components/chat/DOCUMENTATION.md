@@ -242,8 +242,40 @@ OpenCode access.
 - Status-label width uses horizontal clipping so subpixel overflow cannot create
   a scrollbar and vertical clipping cannot cut descenders. Working-status
   presentation stays separate from the composer's own status bar.
+- An archived session's composer carries its archived state in the persistent
+  rows, first in the stack, with Restore beside it. Restore calls the same
+  unarchive the Archive page uses and keeps the thread open. A subsession whose
+  parent is archived offers no Restore and names the parent instead, the same
+  restorable-on-its-own rule the session menu enforces. The row keys on the
+  session id so a column switching threads does not carry one thread's restore
+  spinner or archived state into the next, and the key carries a row prefix:
+  the sibling rows key on the session id too, and two children sharing a key
+  make React drop one of their fibers from reconciliation, so the archived row
+  survived a switch to an active thread as a stale node. The record in the session's own
+  directory store decides when that store holds one: the column's session
+  read upserts the fetched record there, a restore elsewhere re-adds an
+  active record there and the archive transition removes it, while the
+  global cache can keep a stale archived flag after a restore, so the row
+  would stick on an active thread. Copies in other directory stores are
+  not consulted: a store that is not the session's own receives no archive
+  or restore patch for it, so its copy goes stale and can keep an archived
+  stamp on a thread that is active again. With no record in the session's
+  own store the global cache decides, which covers a cold open of an
+  archived thread before its directory store holds it and an archived
+  thread the archive transition just removed.
 
 ## Decisions
+
+### Why the archived row's key carries a row prefix and not the bare session id
+
+The persistent rows are one sibling list, and `BackgroundShellsStrip` already
+keys on the session id to reset per thread. Keying the archived row on the bare
+session id gave the list two children with the same key, and React's
+reconciliation then omits one of them: the archived row's fiber was dropped from
+the map, so switching to an active thread left its DOM node in the composer
+while the row itself rendered nothing. The prefix keeps the per-thread remount
+and makes the keys unique. The alternative, dropping the key and resetting the
+row's restore state in an effect, adds lifecycle code for the same result.
 
 ### Why effort keeps its own menu beside the model and not only the picker chip
 

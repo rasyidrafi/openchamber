@@ -8,6 +8,7 @@ import { useShiftKeyHeld } from '@/hooks/useShiftKeyHeld';
 type QuickSessionActionProps = {
   shortcut?: string;
   archiveLabel: string;
+  archiveBlockedHint: string | undefined;
   deleteLabel: string;
   buttonSizeClass: string;
   iconSizeClass: string;
@@ -20,6 +21,7 @@ type QuickSessionActionProps = {
 export const QuickSessionAction = React.memo(function QuickSessionAction({
   shortcut,
   archiveLabel,
+  archiveBlockedHint,
   deleteLabel,
   buttonSizeClass,
   iconSizeClass,
@@ -30,27 +32,30 @@ export const QuickSessionAction = React.memo(function QuickSessionAction({
 }: QuickSessionActionProps): React.ReactNode {
   const shiftHeld = useShiftKeyHeld();
   const label = shiftHeld ? deleteLabel : archiveLabel;
+  const blocked = !shiftHeld && archiveBlockedHint !== undefined;
 
   const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
     if (shiftHeld || event.shiftKey) {
       onDelete(event);
       return;
     }
-    onArchive(event);
+    if (blocked) event.stopPropagation();
+    else onArchive(event);
   };
 
   return (
-    <DeferredTooltip label={<TooltipLabelWithShortcut label={label} shortcut={shiftHeld ? undefined : shortcut} />}>
+    <DeferredTooltip label={blocked ? archiveBlockedHint : <TooltipLabelWithShortcut label={label} shortcut={shiftHeld ? undefined : shortcut} />}>
       <button
         type="button"
         className={cn(
           'inline-flex items-center justify-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
           shiftHeld
             ? 'text-destructive hover:text-destructive'
-            : 'text-muted-foreground hover:text-foreground',
+            : blocked ? 'text-muted-foreground opacity-40' : 'text-muted-foreground hover:text-foreground',
           buttonSizeClass,
         )}
         aria-label={label}
+        aria-disabled={blocked || undefined}
         onPointerDown={onPointerDown}
         onMouseDown={onMouseDown}
         onClick={handleClick}

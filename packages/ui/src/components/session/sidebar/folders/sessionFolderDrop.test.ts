@@ -117,6 +117,11 @@ describe('session folder drop authority', () => {
     expect(resolveCurrentSessionFolderDropSource([sessionRow(null)], getSessionDragId(current.key), 'child-b')).toBeNull();
   });
 
+  test('a row pinned to its place cannot be filed into a folder from it', () => {
+    const pinned: SessionRow = { ...sessionRow('project-b'), dragPinnedToPlace: true };
+    expect(resolveCurrentSessionFolderDropSource([pinned], getSessionDragId(pinned.key), 'child-b')).toBeNull();
+  });
+
   test('rejects a stale or mismatched target identity', () => {
     const current = target('project-b');
     expect(resolveCurrentSessionFolderDropTarget([current], getSessionFolderDropId('/stale', current.folderId), current.scopeKey, current.folderId)).toBeUndefined();

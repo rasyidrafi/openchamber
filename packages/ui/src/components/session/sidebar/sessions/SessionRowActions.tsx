@@ -14,6 +14,7 @@ import { handleRowActionMouseDown, handleRowActionPointerDown } from './sessionR
 import type { resolveSessionRowActionLayout } from './sessionRowLayout';
 
 type SessionRowActionsProps = {
+  archiveBlocked: boolean;
   layout: ReturnType<typeof resolveSessionRowActionLayout>;
   session: Session;
   sessionTitle: string;
@@ -48,6 +49,7 @@ const handleMenuTriggerMouseDown = (event: React.MouseEvent<HTMLButtonElement>) 
 };
 
 export function SessionRowActions({
+  archiveBlocked,
   layout,
   session,
   sessionTitle,
@@ -141,6 +143,7 @@ export function SessionRowActions({
         ) : null}
         {showQuickArchiveAction ? (
           <QuickSessionAction
+            archiveBlockedHint={archiveBlocked ? t('sessions.sidebar.session.menuHint.archiveBusy') : undefined}
             archiveLabel={t('sessions.sidebar.bulkActions.archive')}
             shortcut={isCurrentSession ? archiveShortcut : undefined}
             deleteLabel={t('sessions.sidebar.bulkActions.delete')}

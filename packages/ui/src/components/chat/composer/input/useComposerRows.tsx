@@ -25,6 +25,7 @@ import { ComposerContextRows } from '../../composer/ui/ComposerContextRows';
 import { DraftAttachmentNotes } from '../../composer/ui/DraftAttachmentNotes';
 import { RevertedMessagesStrip } from '../../RevertedMessagesStrip';
 import { SessionFolderMissingRow } from '../../SessionFolderMissingRow';
+import { SessionArchivedRow } from '../../SessionArchivedRow';
 import { SessionTrustPausedRow } from '../../SessionTrustPausedRow';
 import { SessionSuggestionChip } from '@/components/chat/SessionSuggestionChip';
 import { SessionDoneHintRow } from '@/components/chat/SessionDoneHintRow';
@@ -189,6 +190,10 @@ export function useComposerRows({
         />
     ) : null;
 
+    const archivedRow = !isBtwActive && !newSessionDraftOpen && currentSessionId ? (
+        <SessionArchivedRow key={`session-archived:${currentSessionId}`} sessionId={currentSessionId} directory={currentSessionDirectoryForSync ?? currentDirectory ?? undefined} />
+    ) : null;
+
     const folderMissingRow = sessionFolder.missing && currentSessionId && currentSessionDirectoryForSync && !isBtwActive && !newSessionDraftOpen
         ? <SessionFolderMissingRow sessionId={currentSessionId} directory={currentSessionDirectoryForSync} busy={sessionPhase !== 'idle'} />
         : null;
@@ -211,8 +216,9 @@ export function useComposerRows({
     }
     const agentStatusRow = agentStatusText ? <ComposerStatusStrip text={agentStatusText} /> : null;
 
-    const persistentTopRows = folderMissingRow || trustPausedRow || worktreeSetupRow || creatingSessionRow || spaceWaitRow || machineUnavailableRow || goalRow || autoReviewRow || prWatchRow || extensionWaitRow || backgroundShellsRow || revertRow || queueRow || agentStatusRow ? (
+    const persistentTopRows = archivedRow || folderMissingRow || trustPausedRow || worktreeSetupRow || creatingSessionRow || spaceWaitRow || machineUnavailableRow || goalRow || autoReviewRow || prWatchRow || extensionWaitRow || backgroundShellsRow || revertRow || queueRow || agentStatusRow ? (
         <div data-composer-persistent-rows="">
+            {archivedRow}
             {folderMissingRow}
             {trustPausedRow}
             {worktreeSetupRow}

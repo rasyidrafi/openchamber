@@ -80,7 +80,7 @@ afterAll(() => {
 describe('useCommentImagePaste', () => {
   test('a pasted image is cited in the comment and attached once the comment is', async () => {
     await pasteImage('image.png');
-    expect(commentText).toBe('Look at [image-1.png]');
+    expect(commentText).toBe('Look at [image-1.png] ');
     expect(attachedNames).toEqual([]);
 
     await attach(commentText);

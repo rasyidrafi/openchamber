@@ -40,9 +40,16 @@ describe('pasted session ids', () => {
         const edited = follow(ids, value, 0, 0, 'please ');
         const caret = edited.length;
         const result = replaceWithLink(edited, range, caret);
+        expect(result?.link).toBe(`${LINK} `);
+        expect(result?.selection.start).toBe(caret + LINK.length + 1 - ID.length);
+        expect(`${edited.slice(0, range?.from)}${result?.link}${edited.slice(range?.to)}`).toBe(`please see ${LINK} `);
+    });
+
+    test('does not add another space before existing whitespace', () => {
+        const { value, range } = paste(new PastedSessionIds(), ' next', 0, ID);
+        const result = replaceWithLink(value, range, ID.length);
         expect(result?.link).toBe(LINK);
-        expect(result?.selection.start).toBe(caret + LINK.length - ID.length);
-        expect(`${edited.slice(0, range?.from)}${result?.link}${edited.slice(range?.to)}`).toBe(`please see ${LINK}`);
+        expect(result?.selection.start).toBe(LINK.length);
     });
 
     test('keeps a caret that moved before the id where it is', () => {

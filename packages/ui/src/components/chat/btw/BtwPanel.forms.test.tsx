@@ -162,7 +162,7 @@ const tree = (parentId: string, fork: Fork | null) => (
         <ThemeSystemContext.Provider value={themeContext}>
           <TooltipProvider>
             <ChatColumnSessionContext.Provider value={{ sessionId: parentId, directory: PARENT_DIRECTORY }}>
-              {fork ? <BtwPanel parentSessionId={parentId} panel={panelFor(fork)} hidden={false} onExit={() => {}} /> : null}
+              {fork ? <BtwPanel parentSessionId={parentId} panel={panelFor(fork)} hidden={false} onExit={() => {}} onAddToChat={() => {}} /> : null}
             </ChatColumnSessionContext.Provider>
           </TooltipProvider>
         </ThemeSystemContext.Provider>

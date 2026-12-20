@@ -217,6 +217,9 @@ function Probe({
             takeForSend: async (_target, messageId) => {
                 const taken = queuedMessages.filter((message) => !takenRows.has(message.id) && (!messageId || message.id === messageId));
                 for (const message of taken) takenRows.add(message.id);
+                for (let index = queuedMessages.length - 1; index >= 0; index--) {
+                    if (taken.includes(queuedMessages[index])) queuedMessages.splice(index, 1);
+                }
                 return taken;
             },
         },
@@ -311,6 +314,22 @@ afterEach(() => {
     replySpy.mockRestore();
     useSpacesStore.getState().resetForRuntimeSwitch();
     dom.restore();
+});
+
+test('a new steer leaves queued messages for the next empty composer send', async () => {
+    const queuedMessages: QueuedMessage[] = [{
+        id: 'q_1', content: 'later', text: 'later', createdAt: 1,
+        sendConfig: { providerID: 'prov', modelID: 'mod', agent: 'build' },
+    }];
+    renderProbe({ text: 'now', sessionPhase: 'busy', queuedMessages });
+    await act(async () => { await submission.handleSubmit({ delivery: 'steer' }); });
+    expect(sentCalls).toEqual([{ content: 'now', delivery: 'steer', sessionId: PARENT_ID }]);
+    expect(queuedMessages).toHaveLength(1);
+
+    renderProbe({ text: '', sessionPhase: 'idle', queuedMessages });
+    await act(async () => { await submission.handleSubmit(); });
+    expect(sentCalls[1]?.content).toBe('later');
+    expect(queuedMessages).toHaveLength(0);
 });
 
 describe('useComposerSubmission with waiting ownWork worker (#8474)', () => {

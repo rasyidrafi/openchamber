@@ -1,5 +1,6 @@
 
 import { isFenceClose, matchFenceOpen } from '../composerHighlight';
+import { findSessionLinks } from '@/lib/sessionLinks';
 
 export function appendWithLineBreaks(base: string, next: string): string {
     const separator = !base
@@ -52,12 +53,17 @@ export function withInlineInsertionBoundaries(
         && !/\s$/.test(before)
         && !/^\s/.test(content)
         && !/[([{]$/.test(before);
-    const needsTrailingSpace = after.length > 0
-        && !/\s$/.test(content)
+    const needsTrailingSpace = !/\s$/.test(content)
         && !/^\s/.test(after)
         && !/^[\])}.,;:!?]/.test(after);
 
     return `${needsLeadingSpace ? ' ' : ''}${content}${needsTrailingSpace ? ' ' : ''}`;
+}
+
+export function withSessionLinkTrailingSpace(inserted: string, after: string, origins: readonly string[]): string {
+    if (after && !/^\w/.test(after)) return inserted;
+    const links = findSessionLinks(inserted, origins);
+    return links.some((link) => link.end === inserted.length) ? `${inserted} ` : inserted;
 }
 
 export function buildImagePasteInsertion(pastedText: string, citationText: string): string {

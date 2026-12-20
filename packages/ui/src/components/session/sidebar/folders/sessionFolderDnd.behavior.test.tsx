@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { installHookTestDom } from '../test-utils/testDom';
 
 type DragEnd = (event: {
-  active: { data: { current: { type: string; sessionId: string; ownerKey: string } } };
+  active: { data: { current: { type: string; sessionId: string; ownerKey: string; dragPinnedToPlace?: boolean } } };
   over: { data: { current: { type: string; folderId: string; scopeKey: string; ownerKey: string } } } | null;
 }) => void;
 
@@ -52,6 +52,12 @@ describe('SessionFolderDndScope public behavior', () => {
 
       await act(async () => handleDragEnd?.({
         active: { data: { current: { type: 'session', sessionId: 'session-a', ownerKey: 'project-a' } } },
+        over: { data: { current: { type: 'folder', folderId: 'folder-a', scopeKey: '/workspace', ownerKey: 'project-a' } } },
+      }));
+      expect(drops).toEqual([{ sessionId: 'session-a', folderId: 'folder-a' }]);
+
+      await act(async () => handleDragEnd?.({
+        active: { data: { current: { type: 'session', sessionId: 'session-b', ownerKey: 'project-a', dragPinnedToPlace: true } } },
         over: { data: { current: { type: 'folder', folderId: 'folder-a', scopeKey: '/workspace', ownerKey: 'project-a' } } },
       }));
       expect(drops).toEqual([{ sessionId: 'session-a', folderId: 'folder-a' }]);

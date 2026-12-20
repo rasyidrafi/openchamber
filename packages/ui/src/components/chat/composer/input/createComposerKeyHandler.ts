@@ -20,6 +20,7 @@ import type { InlinePickerHandle } from '@/components/inline-picker/useInlinePic
 import { isIMECompositionEvent } from '@/lib/ime';
 import { eventMatchesShortcut, getEffectiveShortcutCombo, normalizeCombo } from '@/lib/shortcuts';
 import { getMarkdownAutoPairEdit, getOrderedListContinuationEdit } from '../../composer/text';
+import { followUpQueuesWhenModifierHeld } from '../followUpModifier';
 
 type Dependencies = {
     largePasteState: Pick<ReturnType<typeof useComposerLargePasteState>, 'largeTextPasteGesture'>;
@@ -238,19 +239,15 @@ export function createComposerKeyHandler({
 
 
             const canQueue = !isBtwActive && !isPageWaiting && inputMode === 'normal' && getCurrentInputSnapshot().hasContent && currentSessionId && (currentSessionPhase !== 'idle' || autoReviewRunning);
+            const queuesFollowUp = followUpBehavior === 'queue';
+            const queuesNow = isCtrlEnter ? followUpQueuesWhenModifierHeld(queuesFollowUp) : queuesFollowUp;
 
-            if (followUpBehavior === 'queue') {
-                if (isCtrlEnter || !canQueue) {
-                    handleSubmit();
-                } else {
-                    void handleQueueMessage();
-                }
+            if (canQueue && queuesNow) {
+                void handleQueueMessage();
+            } else if (canQueue) {
+                handleSubmit({ delivery: 'steer' });
             } else {
-                if (isCtrlEnter || !canQueue) {
-                    handleSubmit();
-                } else {
-                    handleSubmit({ delivery: 'steer' });
-                }
+                handleSubmit();
             }
         }
     };

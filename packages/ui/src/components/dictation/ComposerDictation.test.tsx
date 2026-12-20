@@ -48,13 +48,14 @@ mock.module('@/components/ui/tooltip', () => ({ Tooltip: Passthrough, TooltipTri
 
 const { ComposerDictation } = await import('./ComposerDictation');
 const { ComposerPromptReadOnlyContext, ComposerRecordingSlotContext, ComposerUnderMessageSelectionContext, useSlotComposerRecording } = await import('@/lib/dictation/composerRecording');
+const { ConversationContext } = await import('./ConversationContext');
 interface ColumnView {
     seen: ReturnType<typeof useSlotComposerRecording>;
 }
 
 let root: Root;
 let dom: Window;
-const messages: Array<{ session: string; text: string }> = [];
+const messages: Array<{ session: string; text: string; modifierHeld?: boolean }> = [];
 const insertions: Array<{ session: string; text: string }> = [];
 
 const Composer = ({ session }: { session: string }) => (
@@ -65,7 +66,7 @@ const Composer = ({ session }: { session: string }) => (
                 isMobile={false}
                 footerIconButtonClass="" footerPaddingClass="" iconSizeClass="" sendIconSizeClass=""
                 onInsert={(text) => insertions.push({ session, text })}
-                onInsertAndSend={(text) => messages.push({ session, text: `${session} draft ${text}` })}
+                onInsertAndSend={(text, modifierHeld) => messages.push({ session, text: `${session} draft ${text}`, modifierHeld })}
             />
         </form>
     </section>
@@ -114,7 +115,7 @@ for (const session of ['main', 'pinned']) {
         focus(session === 'main' ? 'pinned' : 'main');
         await toggle();
         await finish();
-        expect(messages).toEqual([{ session, text: `${session} draft transcript` }]);
+        expect(messages).toEqual([{ session, text: `${session} draft transcript`, modifierHeld: false }]);
     });
 }
 
@@ -126,7 +127,7 @@ test('Enter confirms only the recording owner and does not submit the other form
     await act(async () => document.activeElement!.dispatchEvent(enter));
     expect(enter.defaultPrevented).toBe(true);
     await finish();
-    expect(messages).toEqual([{ session: 'pinned', text: 'pinned draft transcript' }]);
+    expect(messages).toEqual([{ session: 'pinned', text: 'pinned draft transcript', modifierHeld: false }]);
 });
 
 test('turning dictation off during a recording keeps its controls until it ends', async () => {
@@ -140,7 +141,7 @@ test('turning dictation off during a recording keeps its controls until it ends'
     const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
     await act(async () => document.activeElement!.dispatchEvent(enter));
     await finish();
-    expect(messages).toEqual([{ session: 'main', text: 'main draft transcript' }]);
+    expect(messages).toEqual([{ session: 'main', text: 'main draft transcript', modifierHeld: false }]);
     expect(document.querySelector('[data-composer-dictation]')).toBeNull();
 });
 
@@ -150,7 +151,7 @@ test('mobile trigger addresses its own composer despite focus elsewhere', async 
     expect(starts).toEqual([1]);
     await toggle();
     await finish();
-    expect(messages).toEqual([{ session: 'pinned', text: 'pinned draft transcript' }]);
+    expect(messages).toEqual([{ session: 'pinned', text: 'pinned draft transcript', modifierHeld: false }]);
 });
 
 test('without composer focus the shortcut starts only the main composer', async () => {
@@ -174,7 +175,7 @@ test('a mic in another composer cannot start or confirm the owned recording', as
     await toggle();
     await toggle();
     await finish();
-    expect(messages).toEqual([{ session: 'pinned', text: 'pinned draft transcript' }]);
+    expect(messages).toEqual([{ session: 'pinned', text: 'pinned draft transcript', modifierHeld: false }]);
 });
 
 test('cancel releases ownership so the next shortcut can record in the other composer', async () => {
@@ -249,6 +250,48 @@ test('Enter in a composer hidden behind a read-only row inserts and never sends,
     await finish();
     expect(messages).toEqual([]);
     expect(insertions).toEqual([{ session: 'main', text: 'transcript' }]);
+});
+
+test('a btw form never escalates to a conversation on the parent session', async () => {
+    let conversationStarts = 0;
+    const conversation = {
+        allowed: true, start: () => { conversationStarts += 1; }, phase: null, duration: 0,
+        running: false, instance: null, detached: false, preferred: () => true,
+    };
+    const Btw = () => (
+        <ConversationContext.Provider value={conversation}>
+            <section data-chat-column="main">
+                <form id="btwform" data-btw-composer="true">
+                    <div data-chat-input="true"><div className="cm-content" tabIndex={0} /></div>
+                    <ComposerDictation
+                        isMobile={false}
+                        footerIconButtonClass="" footerPaddingClass="" iconSizeClass="" sendIconSizeClass=""
+                        onInsert={(text) => insertions.push({ session: 'btw', text })}
+                        onInsertAndSend={(text) => messages.push({ session: 'btw', text })}
+                    />
+                </form>
+            </section>
+        </ConversationContext.Provider>
+    );
+    await act(async () => root.render(<Btw />));
+    document.querySelector<HTMLElement>('#btwform .cm-content')!.focus();
+    await toggle(document.querySelector<HTMLFormElement>('#btwform')!);
+    expect(conversationStarts).toBe(0);
+    expect(starts).toHaveLength(1);
+    await toggle(document.querySelector<HTMLFormElement>('#btwform')!);
+    await finish();
+    expect(messages).toEqual([{ session: 'btw', text: 'transcript' }]);
+    expect(insertions).toEqual([]);
+});
+
+test('Ctrl+Enter confirms the recording owner with the modifier held', async () => {
+    focus('main');
+    await toggle();
+    const enter = new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true, cancelable: true });
+    await act(async () => document.activeElement!.dispatchEvent(enter));
+    expect(enter.defaultPrevented).toBe(true);
+    await finish();
+    expect(messages).toEqual([{ session: 'main', text: 'main draft transcript', modifierHeld: true }]);
 });
 
 test('behind the message selection bar, Escape and Enter pass through and the shortcut inserts, even with auto-send on', async () => {
