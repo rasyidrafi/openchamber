@@ -2522,8 +2522,8 @@ nor consumes the main draft's files, queue, or linked context. Pending snippet
 expansion belongs to the unsent panel. Discarding that panel invalidates the
 send, and a runtime change prevents fork creation and stale UI recovery.
 
-The unsent panel shows "Ask your question" until fork creation starts.
-Existing panels hide titles. Promotion retains the existing internal title, without
+The panel uses the generic side chat label and keeps the question prompt in the composer.
+Promotion retains the existing internal title, without
 transcript fetching or Small Model generation.
 
 ### Why a controlled agent pick carries the effort to the new agent

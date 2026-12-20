@@ -7,6 +7,7 @@ This module owns the `/btw` peek panel, its composer dock priority, and its pare
 ## Invariants
 
 - The main composer is also the BTW input. The panel docks above it on desktop and mobile and leaves it uncovered.
+- The draft and startup share one header row. The loading indicator stays there until the fork has a message, so creating the fork alone never opens an empty transcript.
 - Panel identity comes from the parent's authoritative metadata and requires the linked fork to exist in the live stores. Deletion from another client or the sidebar removes the panel without separate deletion tracking. The fork's directory can be server-canonicalized.
 - Live data uses the fork's identity, and the transcript shows only messages after its inherited-history boundary. That tail is rendered through the shared `MessageList`, so the turn projection, activity fold, row window and live tail are the main chat's, not a panel copy.
 - Collapse returns the composer to the parent while the fork continues running. Promotion makes the fork a normal session and navigates to it. Destruction leaves the parent conversation untouched.
@@ -58,4 +59,4 @@ The frame's bottom stays anchored as the cap changes. The height clamp subtracts
 
 ### Why separate keyed panels and not one changing frame
 
-Separate keyed stages and collapsed/expanded panels allow cross-fades. Exit propagation lets the whole sheet's exit reach whichever panel is visible.
+The draft and creation share a frame so the label changes in place. The live sheet and its collapsed and expanded panels have separate keys for cross-fades. Exit propagation lets the whole sheet's exit reach whichever panel is visible.
