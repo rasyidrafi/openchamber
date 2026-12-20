@@ -5,9 +5,9 @@
 The context panel's Subagents surface: every subagent of the session on
 screen, with what it does now. Each subagent's row is the work-status
 section's own (`SubagentStatusRow`): one component, the same data from
-`useSubagentRows`, so the panel and the section never disagree; a press on a
-row opens that child's session, the same as the section, and the row shows
-the current tool call, which the section leaves out.
+`useSubagentRows`, so the panel and the section never disagree. In the panel
+the row shows the current tool call and expands to show the latest report
+and task. In Work status it opens the child's session directly.
 Every active descendant that lights the sidebar robot appears here, including
 archived reviewers, workflow agents and agents working for another agent.
 
@@ -35,9 +35,14 @@ tab the child's own folder.
   and parent links as the robot. Until a record loads, the row shows its ID.
   When activity stops, `isSubagentPanelMember` keeps ordinary direct children
   and pool workers in the list. Other workflow agents stay in Workflows.
-- A press on a row opens the child's session (`useOpenChildSession`): a chat
-  tab beside the current one on web and desktop, the child's own chat on
-  mobile and VS Code. The row carries no expand state of its own.
+- Rows with questions or permission requests start open. Each toggle flips
+  that default for one child. Expanded rows stay mounted while scrolling so
+  an answer in progress survives leaving the visible range.
+- The report comes from the latest result in the parent. When the row opens,
+  it reads the parent's first subagent prompt for this child, falling back to
+  the child's first user message. Task stays hidden if neither is loaded.
+- Open session uses `useOpenChildSession`: a chat tab beside the current one
+  on web and desktop, the child's own chat on mobile and VS Code.
 - The panel's body is mounted only while its zone shows it: from the moment
   it opens until its closing animation ends (`useOpenUntilSettled` in
   `ContextPanel`). A closed zone keeps drawing its last tab under `inert`,
