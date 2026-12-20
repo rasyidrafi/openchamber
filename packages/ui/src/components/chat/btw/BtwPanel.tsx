@@ -54,11 +54,18 @@ const BTW_SCROLL_CONTAINER_PROPS: TimelineScrollContainerProps = {
 const formCardKey = (form: FormRequest, directory: string, runtimeKey: string): string =>
     [runtimeKey, directory, form.sessionID, form.id].join('\u0000');
 
-const BtwPanelView: React.FC<{ parentSessionId: string; panel: BtwPanelState; hidden: boolean; onExit: () => void }> = ({
+const BtwPanelView: React.FC<{
+    parentSessionId: string;
+    panel: BtwPanelState;
+    hidden: boolean;
+    onExit: () => void;
+    onAddToChat: () => void;
+}> = ({
     parentSessionId,
     panel,
     hidden,
     onExit,
+    onAddToChat,
 }) => {
     const { t } = useI18n();
     useEscapeToExit(onExit, !panel.collapsed && Boolean(panel.pending || panel.creating || panel.btwSessionId));
@@ -75,6 +82,7 @@ const BtwPanelView: React.FC<{ parentSessionId: string; panel: BtwPanelState; hi
                 }}
                 boundaryMessageID={panel.boundaryMessageID}
                 collapsed={panel.collapsed}
+                onAddToChat={onAddToChat}
             />
         );
     } else if (panel.creating) {
@@ -257,7 +265,8 @@ const BtwSheet: React.FC<{
     sessionRef: BtwSessionRef;
     boundaryMessageID: string | null;
     collapsed: boolean;
-}> = ({ sessionRef, boundaryMessageID, collapsed }) => {
+    onAddToChat: () => void;
+}> = ({ sessionRef, boundaryMessageID, collapsed, onAddToChat }) => {
     const { t } = useI18n();
     const handleDestroy = useBtwDestroy(sessionRef);
     const setCollapsed = React.useCallback((next: boolean) => {
@@ -274,6 +283,21 @@ const BtwSheet: React.FC<{
     const headerButtonClass = 'size-7 rounded-lg text-muted-foreground transition-colors hover:text-foreground hover:!bg-transparent active:!bg-transparent';
     const actions = (
         <div className="flex shrink-0 items-center gap-0.5">
+            <Tooltip>
+                <TooltipTrigger asChild>
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className={headerButtonClass}
+                        onClick={onAddToChat}
+                        aria-label={t('chat.btw.addToChat')}
+                    >
+                        <Icon name="chat-3" className="size-3.5" />
+                    </Button>
+                </TooltipTrigger>
+                <TooltipContent side="top" sideOffset={6}>{t('chat.btw.addToChat')}</TooltipContent>
+            </Tooltip>
             <Tooltip>
                 <TooltipTrigger asChild>
                     <Button

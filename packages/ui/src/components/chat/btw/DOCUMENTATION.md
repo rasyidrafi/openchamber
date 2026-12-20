@@ -14,8 +14,19 @@ This module owns the `/btw` peek panel, its composer dock priority, and its pare
 - Composer and popup Escape handlers have priority. The panel owner decides whether exiting cancels or collapses.
 - The working indicator keeps its row reserved to prevent a line-height layout shift. Its clock pauses while the row is invisible because the mounted clock otherwise continues stepping.
 - The session error notice remains available when a turn fails before producing an assistant reply, so a lone question still has a visible failure explanation.
+- "Add to chat" appends the fork's deep link to the parent's composer draft and collapses the panel, so the parent's next message carries the fork as a session reference. The link lands once: a draft that already holds it is left alone.
 
 ## Decisions
+
+### Why "Add to chat" hands over a session link and not a copy of the fork
+
+The parent's next message carries `openchamber://session/<fork id>`, the same reference a pasted session link or a session `@`-mention produces, and the agent reads the fork with the `openchamber` tool (`session.messages`). The reference stays live, so an answer the fork gives after the click is included when the agent reads it, and the message stays short. Copying the fork's messages into the composer would freeze a snapshot, grow the message with the parent's own history the fork inherited, and need its own trimming rules.
+
+The handler appends through `restoreDraft`, which merges into the target draft whether or not that draft is on screen and writes it through `writeChatDraft`. The btw composer is the one on screen while the panel is expanded, so the parent's draft is not visible then; collapsing the panel brings the composer back to the parent and the link renders as a chip.
+
+### Why the fork's session reference says its inherited history is the parent's
+
+A fork copies the parent's messages, so reading it with `session.messages` returns the parent's history twice over. `sessionReference` marks a fork (`isBtwSession`) and its context text says the inherited history is the thread's own and only messages after the fork are new, and it asks for the tail (`last: 20`). A plain session reference keeps the generic wording.
 
 ### Why primitive subscriptions and memoization and not whole-session updates
 

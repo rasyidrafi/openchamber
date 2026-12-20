@@ -152,7 +152,7 @@ const renderFork = async () => {
         <ThemeSystemContext.Provider value={themeContext}>
           <TooltipProvider>
             <ChatColumnSessionContext.Provider value={{ sessionId: PARENT_ID, directory: PARENT_DIRECTORY }}>
-              {showPanel ? <BtwPanel parentSessionId={PARENT_ID} panel={panel} hidden={false} onExit={() => {}} /> : null}
+              {showPanel ? <BtwPanel parentSessionId={PARENT_ID} panel={panel} hidden={false} onExit={() => {}} onAddToChat={() => {}} /> : null}
             </ChatColumnSessionContext.Provider>
           </TooltipProvider>
         </ThemeSystemContext.Provider>

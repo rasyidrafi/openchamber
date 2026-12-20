@@ -11,7 +11,8 @@ import { selectAutoReviewRunning, useAutoReviewStore } from '@/stores/useAutoRev
 import { useSelectionStore } from '@/sync/selection-store';
 import { useInputStore } from '@/sync/input-store';
 import { useInlineCommentDraftStore } from '@/stores/useInlineCommentDraftStore';
-import { createChatDraftIdentity, clearChatDraft, getChatDraftIdentityKey } from '@/lib/chatDraftPersistence';
+import { createChatDraftIdentity, clearChatDraft, getChatDraftIdentityKey, readChatDraft } from '@/lib/chatDraftPersistence';
+import { buildSessionLink } from '@/lib/sessionLinks';
 import { useHeldQueuedSendRestore } from '@/hooks/useHeldQueuedSendRestore';
 import { useBtwStore } from '@/stores/useBtwStore';
 import { btwPendingComposerKey } from '@/lib/btw';
@@ -65,6 +66,18 @@ export function useComposerSessionLifecycle({
         }
         panels.setPanelState(currentSessionId, { collapsed: true });
     }, [activeRuntimeKey, btwSessionId, currentDirectory, currentSessionDirectoryForSync, currentSessionId, immediateBtwSubmitRef]);
+
+    const handleAddBtwToChat = React.useCallback(() => {
+        if (!currentSessionId || !btwSessionId) return;
+        const identity = createChatDraftIdentity(activeRuntimeKey, currentSessionDirectoryForSync ?? currentDirectory, currentSessionId);
+        if (!identity) return;
+        const link = buildSessionLink(btwSessionId);
+        const isCurrent = chatDraftIdentity !== null
+            && getChatDraftIdentityKey(chatDraftIdentity) === getChatDraftIdentityKey(identity);
+        const existing = isCurrent ? composerText.get() : readChatDraft(identity).text;
+        if (!existing.includes(link)) restoreDraft(identity, link, new Set());
+        useBtwStore.getState().setPanelState(currentSessionId, { collapsed: true });
+    }, [activeRuntimeKey, btwSessionId, chatDraftIdentity, composerText, currentDirectory, currentSessionDirectoryForSync, currentSessionId, restoreDraft]);
 
     React.useEffect(() => {
         const request = pendingBtwComposerRequest;
@@ -138,6 +151,6 @@ export function useComposerSessionLifecycle({
     });
 
     return {
-        sessionPhase, autoReviewRunning, currentSessionPhase, handleExitBtw, handleOpenMobilePanel,
+        sessionPhase, autoReviewRunning, currentSessionPhase, handleExitBtw, handleAddBtwToChat, handleOpenMobilePanel,
     };
 }
