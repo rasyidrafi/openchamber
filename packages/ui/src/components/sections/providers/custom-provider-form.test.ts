@@ -113,9 +113,36 @@ describe('client certificate', () => {
 
   test('editing shows the stored paths, never the certificate the live provider resolved', () => {
     const live = { id: 'gw', name: 'Gateway', settings: { baseURL: 'https://gw.example/v1', tls: { cert: '-----BEGIN CERTIFICATE-----', key: '-----BEGIN KEY-----' } } };
+    // An entry that could not be read keeps whatever certificate it holds.
     expect(providerToEditFormState(live, null).tls).toBeNull();
     const stored = { settings: { baseURL: 'https://gw.example/v1', tls: { cert: '{file:/etc/client.pem}', key: '{file:/etc/client.key}', passphrase: '{env:P}' } } };
     expect(providerToEditFormState(live, stored).tls).toEqual({ cert: '/etc/client.pem', key: '/etc/client.key', passphrase: '{env:P}' });
+    // A paired machine view withholds the stored certificate, and says so.
+    expect(providerToCustomFormState({ ...live, unreadTls: true }).tls).toBeNull();
+  });
+});
+
+describe('unread stored headers', () => {
+  test('editing a provider whose stored entry could not be read leaves its headers alone', () => {
+    const live = { id: 'gw', name: 'Gateway', settings: { baseURL: 'https://gw.example/v1' }, models: [{ id: 'm', name: 'M' }] };
+    const form = providerToEditFormState(live, null);
+    expect(form.headers).toBeUndefined();
+
+    const saved = validateCustomProvider({
+      form, t, existingProviderIDs: new Set(), editingProviderID: 'gw', allowExistingAuth: true,
+    });
+    expect(saved.result).toBeDefined();
+    expect(saved.result?.config).not.toHaveProperty('headers');
+  });
+
+  test('a header typed into an unread entry still replaces the stored ones', () => {
+    const live = { id: 'gw', name: 'Gateway', settings: { baseURL: 'https://gw.example/v1' }, models: [{ id: 'm', name: 'M' }] };
+    const form = providerToEditFormState(live, null);
+    const saved = validateCustomProvider({
+      form: { ...form, headers: [{ row: 'h-new', key: 'X-Test', value: '1' }] },
+      t, existingProviderIDs: new Set(), editingProviderID: 'gw', allowExistingAuth: true,
+    });
+    expect(saved.result?.config.headers).toEqual({ 'X-Test': '1' });
   });
 });
 
@@ -517,7 +544,7 @@ describe('provider edit helpers', () => {
     expect(state.apiKey).toBe('{env:CAMPUS_KEY}');
     expect(state.protocol).toBe('openai-chat');
     expect(state.models[0]).toEqual({ ...MODEL_ROW_DEFAULTS, row: state.models[0].row, id: 'fast', savedID: 'fast', name: 'Fast', variants: '', savedVariants: {} });
-    expect(state.headers[0]).toEqual({ row: state.headers[0].row, key: 'X-Campus', value: '1' });
+    expect(state.headers?.[0]).toEqual({ row: state.headers?.[0]?.row, key: 'X-Campus', value: '1' });
   });
 
   test('prefills the protocol from a v1 model api.npm', () => {
@@ -543,7 +570,7 @@ describe('provider edit helpers', () => {
 
     expect(state.protocol).toBe('anthropic-messages');
     expect(state.baseURL).toBe('https://llm.example.edu/v1');
-    expect(state.headers[0]).toEqual({ row: state.headers[0].row, key: 'X-Campus', value: '1' });
+    expect(state.headers?.[0]).toEqual({ row: state.headers?.[0]?.row, key: 'X-Campus', value: '1' });
     expect(state.models[0]).toEqual({ ...MODEL_ROW_DEFAULTS, row: state.models[0].row, id: 'fast', savedID: 'fast', providerModelID: 'fast-model', name: 'Fast', variants: '', savedVariants: {} });
   });
 

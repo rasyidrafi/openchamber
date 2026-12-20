@@ -185,6 +185,27 @@ stored model overrides into the editor: copying the live list into config
 would keep removed gateway models forever. The built-in Bifrost, Kong,
 LiteLLM and Portkey IDs have their own discovery plugins.
 
+### Why a built-in provider's Edit opens the model overlay
+
+The Providers page has one Edit action, in the Accounts header. Its destination
+comes from the stored config entry, not from package detection. A stored
+`settings.baseURL` marks a provider the user defined in config, so Edit opens
+the custom-provider form. A built-in provider has no stored baseURL, so Edit
+opens the model overlay even after its first override has created a config
+entry. Package detection would misread that entry as a custom provider and
+open the wrong form. OpenCode Zen (`opencode`) uses the same routing and
+overlay as any other built-in provider.
+
+The overlay form shows every live catalog model with its ID read-only and the
+catalog value as the field placeholder. Only fields changed from the stored
+config baseline are sent, so later upstream additions and changed catalog
+values keep flowing through unless the user overrode that field. Added models
+are stored under the provider as custom models. Catalog models have no delete
+or reset action in this form; the eye toggle in the available-models list
+still controls picker visibility. Edit state lives in `useProviderEdit`, which
+also derives the routing from the selected provider's stored config and UI
+state; with nothing selected it reports no Edit.
+
 Source-control cards whose descriptor carries `auth.login` show its service-owned sign-in hint when that instance has no account. With no PAT method, the instance renders its signed-in user without token, add-account or CLI-switch controls. The service owns sign-in outside the app. Opening that card rechecks status; a failed read keeps the auth store's prior account metadata and reports an error, while only a successful empty result removes the displayed login. The same card is used by the web, desktop and mobile Integrations pages.
 
 `providers/` is not an autosave page. Connecting a provider is an action, not a
@@ -381,6 +402,12 @@ accepted, because OpenCode resolves a relative path beside its config file
 while discovery runs elsewhere, so the same path would read two different
 files. The server keeps a certificate the form never read
 (`packages/web/server/lib/opencode/DOCUMENTATION.md`, `providers.js`).
+
+Built-in model edits reuse the custom form's model summary and save to the existing
+provider config layer. Reset is offered for stored overrides of known catalog
+models, since the live list can also include models defined only in config. Reset
+stages removal of that model's override until Save; OpenCode resolves the inherited
+values after the write. The VS Code bridge does not support overlay removal.
 
 "Model defaults from" sets the provider's `canonical`: OpenCode then gives each
 model whose ID that catalog provider also lists its limits, capabilities, costs

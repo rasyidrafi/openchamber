@@ -252,6 +252,22 @@ test('a new provider opens its first blank model row for editing', async () => {
   expect(buttonByText(container, 'New model').getAttribute('aria-expanded')).toBe('true');
 });
 
+test('a provider on another machine shows the same certificate and model defaults fields as a local one', async () => {
+  const container = await render(
+    <CustomProviderForm
+      directory="/nodes/a1b2c3d4e5f6/Users/me/project"
+      existingProviderIDs={new Set()}
+      catalogProviders={catalog}
+      mode="edit"
+      initialValues={savedProvider}
+      onSubmit={() => {}}
+    />,
+  );
+  expect(container.querySelector('[aria-label="Model defaults from"]')).not.toBeNull();
+  await act(async () => buttonByText(container, 'Client certificate').click());
+  expect(container.querySelector<HTMLInputElement>('input[aria-label="Certificate file"]')).not.toBeNull();
+});
+
 test('found models are reviewed once and added as collapsed rows next to the saved ones', async () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = Object.assign(async () => Response.json({

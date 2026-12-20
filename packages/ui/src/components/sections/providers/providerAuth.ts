@@ -9,8 +9,9 @@ import type {
 import { z } from 'zod';
 import { isVSCodeRuntime } from '@/lib/desktop';
 import { isCapacitorApp } from '@/lib/platform';
-import type { Provider } from '@/lib/opencode/model';
+import type { Model, Provider } from '@/lib/opencode/model';
 import { runtimeFetch } from '@/lib/runtime-fetch';
+import { rankByQuery } from '@/lib/search/fuzzySearch';
 
 export type CredentialConnection = Extract<ConnectionInfo, { type: 'credential' }>;
 
@@ -160,6 +161,26 @@ export const shouldShowModelsSection = (input: {
 }): boolean =>
   input.modelCount > 0 &&
   (!input.integrationsLoaded || input.hasCredentials || Boolean(input.isEditableCustomProvider));
+
+export type ModelVisibilityFilter = 'all' | 'enabled' | 'disabled';
+
+export const orderProviderModels = <T extends Pick<Model, 'name' | 'id'>>(
+  models: readonly T[],
+  query: string,
+  hiddenModelIds: ReadonlySet<string> | null,
+  filter: ModelVisibilityFilter = 'all',
+  catalogName?: (model: T) => string | undefined,
+): T[] => {
+  const ranked = rankByQuery(models, query, (model) => [
+    typeof model?.name === 'string' ? model.name : '',
+    typeof model?.id === 'string' ? model.id : '',
+    catalogName?.(model) ?? '',
+  ]);
+  if (!hiddenModelIds) return ranked;
+  const enabled = ranked.filter((model) => !hiddenModelIds.has(model.id));
+  const disabled = ranked.filter((model) => hiddenModelIds.has(model.id));
+  return filter === 'enabled' ? enabled : filter === 'disabled' ? disabled : [...enabled, ...disabled];
+};
 
 export function providerPageSections(input: {
   canBeConfigDefined: boolean;

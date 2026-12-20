@@ -491,6 +491,7 @@ export const SettingsRadioGroup: React.FC<SettingsRadioGroupProps> = ({
 interface SettingsChipOption<T extends string> {
   value: T;
   label: React.ReactNode;
+  'aria-description'?: string;
   disabled?: boolean;
   selectedClassName?: string;
   tooltip?: React.ReactNode;
@@ -582,6 +583,7 @@ export function SettingsChipGroup<T extends string>({
             size="sm"
             disabled={option.disabled}
             aria-pressed={selected}
+            aria-description={option['aria-description']}
             className={settingsChipClassName(selected, option.selectedClassName)}
             onClick={() => onChange(option.value)}
           >
