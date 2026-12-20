@@ -473,7 +473,7 @@ export function renderComposerForm({
                                 onFocus={mobileShell.onEditorFocus}
                                 onBlur={handleEditorBlur}
                                 placeholder={isBtwActive
-                                    ? t('chat.btw.mainComposerPlaceholder')
+                                    ? t(btwPanel.btwSessionId ? 'chat.btw.followUp' : 'chat.btw.mainComposerPlaceholder')
                                     : currentSessionId || newSessionDraftOpen
                                         ? inputMode === 'shell'
                                             ? t('chat.chatInput.placeholder.shell')
