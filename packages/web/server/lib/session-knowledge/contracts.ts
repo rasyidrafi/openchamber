@@ -3,16 +3,28 @@ import type { PermissionRule } from '../opencode/permission-rules.js';
 
 type InstructionEntries = ReturnType<typeof createOpenCodeClient>['experimental']['session']['instructions']['entry'];
 
+export interface KnowledgeAttachment {
+  id: string;
+  filename: string;
+  mime: string;
+  size: number;
+  sha256: string;
+  path?: string;
+  missing?: boolean;
+}
+
 export interface KnowledgeNote {
   id: string;
   body: string;
   createdAt: number;
+  attachments?: KnowledgeAttachment[];
 }
 
 export interface KnowledgePlan {
   id: string;
   title: string;
   body: string;
+  attachments?: KnowledgeAttachment[];
 }
 
 export interface MemoryTitle {
@@ -97,7 +109,7 @@ export interface SessionKnowledgeDependencies {
       notes: KnowledgeNote[];
       plans: Pick<KnowledgePlan, 'id' | 'title'>[];
     }>;
-    readPlan: (projectId: string, planId: string) => Promise<{ body: string } | null>;
+    readPlan: (projectId: string, planId: string) => Promise<{ body: string; attachments?: KnowledgeAttachment[]; path?: string } | null>;
   };
   agentMemoryRuntime: {
     readAll: (projectId: string | null) => Promise<{

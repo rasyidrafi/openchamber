@@ -14,6 +14,8 @@ The managed Chats root (`~/.config/openchamber/chats`) is also one context owner
 | `<projectsDir>/<identity>/context.json` | **this module, exclusively** | notes, todos, plan manifest |
 | `<repo>/.openchamber/notes-todos.json` | this module, while the personal `notesTodosInRepository` option is on (see *Notes and todos in the repository*) | notes and todos |
 | `<projectsDir>/<identity>/plans/*.md` | **this module, exclusively** | plan bodies |
+| `<projectsDir>/<identity>/assets/<sha256>.<ext>` + `assets.json` | **this module, exclusively** (`asset-store.ts`) | content-addressed attachment blobs for notes and personal plans, manifest keyed by sha256 |
+| `<projectsDir>/<identity>/note-assets/` | this module, read-only legacy input | pre-redesign note attachments; backfilled into `assets/` on first read, never written again |
 | `<projectsDir>/<identity>/memory.json` | `packages/web/server/lib/agent-memory` | what the agent chose to remember about the project |
 | `<repo>/<plansDir>/*.md` | this module (read, edit, delete, move) when the team config names a `plansDir`; the folder is the team's, any tool may write there | shared plan bodies |
 
@@ -273,6 +275,9 @@ collision gets a numeric suffix. Sharing is refused only when the checkout canno
 | POST | `/api/project-context/:projectId/plans/:planId/share` | moves the plan into the shared folder; `400` without one, `404` when unknown |
 | POST | `/api/project-context/:projectId/plans/:planId/unshare` | moves a `shared:` plan back; `404` when unknown |
 | PUT | `/api/project-context/:projectId/plans/:planId/session` | takes `{sessionId}`, the session the plan was just sent to; replaces the previous one; `404` when unknown |
+| POST | `/api/project-context/:projectId/notes/:noteId/assets` | `201`; raw file body with `x-filename` header (URL-encoded) or JSON `{filename, mimeType, dataUrl}`; returns `{asset}` with sha256; `404` when the note is unknown |
+| POST | `/api/project-context/:projectId/plans/:planId/assets` | same upload for a personal plan; `400` on a shared plan, `404` when unknown |
+| GET | `/api/project-context/:projectId/notes/assets/:assetId` and `/api/project-context/:projectId/assets/:assetId` | serves the blob with inert CSP, `nosniff`, immutable cache; PDF as attachment download; `404` when unknown |
 
 **Body parsing is attached per route.** This server has no global JSON parser:
 `core-routes` parses only an allowlist of `/api` path prefixes so the generic
@@ -285,6 +290,51 @@ on a bare express app so that failure mode fails the suite instead of the user.
 `projectId` is validated against `/^[a-zA-Z0-9._:-]+$/`, which rejects
 separators and traversal. Validation failures are `400`; malformed stored data
 and I/O failures are `500`.
+
+## Attachments
+
+Notes and personal plans own structured `attachments[]` entries (`id`, `filename`,
+`mime`, `size`, `sha256`, `createdAt`). The markdown body keeps
+`![name](oc-asset://<id>)` / `[name](oc-asset://<id>)` only as the inline position
+marker. Ownership, validation, rendering metadata, and garbage collection all read
+the structured field. The server refuses a body (note create/patch, plan
+create/update) whose references are not in the owner's `attachments` (`400`), so a
+copied reference can never outlive the note that owned the file, and a reference to
+another project's blob can never be stored. Legacy `oc-note-asset://` references
+parse the same way on read and are normalized away on the next write.
+
+Blobs are content-addressed by sha256 under `assets/`, with one manifest entry per
+hash (`assets.json` version 2). Copying a note, re-uploading the same bytes, or
+adopting a project folder therefore cannot strand or double-delete a file: GC scans
+every owner's `attachments` under the context write lock and drops blobs and
+manifest entries nothing references. Cleanup runs inside `deleteNote`/`deletePlan`
+and after body saves, so the HTTP panel, the agent knowledge tool, and account-sync
+imports all pass through the same code. Uploads sniff the real signature (PNG,
+JPEG, GIF, WebP, PDF; 10 MB each, 50 per owner, 200 blobs per project) and accept
+raw bodies, so filenames with spaces need no encoding tricks beyond the header.
+
+Shared plans are plain markdown in the team folder. They carry no attachments:
+upload to a `shared:` plan is refused, sharing a plan that owns attachments or
+references blobs is refused, and `readContext` strips attachment metadata from
+shared-flagged links. Notes in the repository store keep their blobs in the local
+`assets/` folder; the repository file carries only the JSON entries.
+
+### Why content-addressed blobs and not per-note files
+
+The previous store keyed files by a generated id plus the declared extension and
+tracked the owner in a separate manifest. Removing a reference from the body did
+not delete the file, copying markdown shared one file between two notes, and deleting
+one note removed the other's image. Keying the file by its hash makes the blob
+independent of any single owner, so duplication and folder adoption are safe by
+construction and GC has one rule to follow.
+
+### Why the notes-and-todos repository switch does not move blobs
+
+The repository file is shared through Git, and binaries in Git would bloat every
+clone for every teammate. Structured metadata travels with the note; the bytes stay
+in the local project folder. A machine that pulls the repository file without its
+blobs sees the attachment as missing in pinned context instead of a broken image,
+and account sync carries the bytes as separate items (below).
 
 ## Change notifications
 
@@ -449,6 +499,12 @@ destination already had one.
 not convert a version 1 string note: this module owns that conversion, and
 doing it in two places would mean two definitions of the same migration.
 
+`mergeProjectAssetFiles` runs right after it: it unions both `assets.json`
+manifests by sha256 and copies every blob the destination lacks, before
+`moveDirectoryContents` deletes the source folder. Both `assets/` and the
+legacy `note-assets/` folder are merged this way, so a storage-folder migration
+never strands attachment bytes.
+
 `mergeProjectConfigData` still merges the legacy `projectNotes` /
 `projectTodos` / `projectPlanFiles` keys. That is deliberate: a project whose
 context has not been migrated yet keeps its data in `<projectId>.json`, and the
@@ -458,3 +514,4 @@ migration picks it up from the merged destination afterwards.
 
 - `runtime.test.js` — storage, sanitization, migration, locking, plan lifecycle, repository notes and todos.
 - `routes.http.test.js` — status-code mapping, payload validation, failure surfacing.
+- `asset-store.test.js` — structured attachments: filenames with spaces, manifest corruption isolating one entry, sha256 dedupe, GC on delete, dangling-reference refusal, legacy backfill, personal-plan attachments, folder adoption copy.

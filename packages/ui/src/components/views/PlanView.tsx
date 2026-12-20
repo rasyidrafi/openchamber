@@ -32,6 +32,8 @@ import { EditorView } from '@codemirror/view';
 import { copyTextToClipboard } from '@/lib/clipboard';
 import { generateBranchName } from '@/lib/git/branchNameGenerator';
 import { fetchProjectPlan, parsePlanMarkdown, resolveProjectContextId, type SavedProjectPlanTarget } from '@/lib/projectContextApi';
+import { planAttachToolbarAction, usePlanAttachments } from './planAttachments';
+import { PlanAttachmentInput } from './PlanAttachmentInput';
 import { CHAT_DRAFT_PROJECT_ID } from '@/lib/chatDirectories';
 import { createPlanSaveQueue } from '@/lib/planSaveQueue';
 import { createFileContentPoller } from './fileContentPoller';
@@ -63,8 +65,6 @@ type PlanViewProps = {
 };
 
 const NO_PROJECT = { id: '', path: '' };
-
-const LEADING_HEADING = /^\s*#\s+.+?(?:\n+|$)/;
 
 type PlanSendTarget = 'session' | 'worktree';
 
@@ -198,6 +198,7 @@ export const PlanView: React.FC<PlanViewProps> = ({ visible = true, savedProject
   const [loadedProjectPlanPath, setLoadedProjectPlanPath] = React.useState<string | null>(null);
   const hasDocument = Boolean(loadedProjectPlanId);
   const [content, setContent] = React.useState<string>('');
+  const { planSource, attachingPlanFile, planFileInputRef, setPlanSource, attachPlanFiles, previewContentOf, planExtraComponents } = usePlanAttachments({ savedPlanProjectRef, savedPlanId, setContent, t });
   const { isPlaying: isTTSPlaying, play: playTTS, stop: stopTTS } = useMessageTTS();
   const showMessageTTSButtons = useConfigStore((state) => state.showMessageTTSButtons);
   const [saveError, setSaveError] = React.useState<string | null>(null);
@@ -210,11 +211,7 @@ export const PlanView: React.FC<PlanViewProps> = ({ visible = true, savedProject
     }
     return parsePlanMarkdown(content, t('planView.title.default')).title;
   }, [content, t]);
-  const previewContent = React.useMemo(() => {
-    const heading = LEADING_HEADING.exec(content);
-    return heading ? content.slice(heading[0].length) : content;
-  }, [content]);
-  const sendPromptTitle = React.useMemo(() => parsedTitle.trim() || t('planView.title.default'), [parsedTitle, t]);
+  const previewContent = React.useMemo(() => previewContentOf(content), [content, previewContentOf]); const sendPromptTitle = React.useMemo(() => parsedTitle.trim() || t('planView.title.default'), [parsedTitle, t]);
   const [loading, setLoading] = React.useState(false);
   const [mdViewMode, setMdViewMode] = React.useState<'preview' | 'edit'>('preview');
   const [startsEmpty, setStartsEmpty] = React.useState(false);
@@ -458,6 +455,7 @@ export const PlanView: React.FC<PlanViewProps> = ({ visible = true, savedProject
           runtimeKey: activeRuntimeKey,
         };
         setContent(plan.raw);
+        setPlanSource(plan.source ?? null);
         setStartsEmpty(!parsePlanMarkdown(plan.raw, '').body.trim());
         setLoadedProjectPlanId(savedPlanId);
         setLoadedProjectPlanPath(plan.path ?? null);
@@ -474,7 +472,7 @@ export const PlanView: React.FC<PlanViewProps> = ({ visible = true, savedProject
     return () => {
       cancelled = true;
     };
-  }, [activeRuntimeKey, savedPlanId, savedPlanKey, savedPlanProjectRef, saveQueue, scheduleSave]);
+  }, [activeRuntimeKey, savedPlanId, savedPlanKey, savedPlanProjectRef, saveQueue, scheduleSave, setPlanSource]);
 
   const [heldForMove, setHeldForMove] = React.useState(false);
   React.useEffect(() => {
@@ -811,7 +809,8 @@ export const PlanView: React.FC<PlanViewProps> = ({ visible = true, savedProject
               pressed: viewMode === 'preview',
               onSelect: () => saveMdViewMode(viewMode === 'preview' ? 'edit' : 'preview'),
               pinned: true,
-            }],
+            },
+            ...planAttachToolbarAction({ source: planSource, disabled: attachingPlanFile, label: t('planView.actions.attachFiles'), onSelect: () => planFileInputRef.current?.click() })],
           ] : []}
           menuOnly={hasDocument ? [
             {
@@ -846,6 +845,7 @@ export const PlanView: React.FC<PlanViewProps> = ({ visible = true, savedProject
       </div>
       </ContextPanelHeaderToolbar>
 
+      <PlanAttachmentInput visible={planSource === 'personal'} inputRef={planFileInputRef} onFiles={(files) => { void attachPlanFiles(files); }} />
       <TodoSendDialog
         open={pendingPlanSend !== null}
         onOpenChange={(open) => {
@@ -885,7 +885,7 @@ export const PlanView: React.FC<PlanViewProps> = ({ visible = true, savedProject
                         </div>
                       }
                     >
-                      <SimpleMarkdownRenderer content={previewContent} documentAssets={markdownDocumentAssets} className="typography-markdown-body" frontmatter="properties" enableFileReferences={false} hostsDiagramPreview />
+                      <SimpleMarkdownRenderer content={previewContent} documentAssets={markdownDocumentAssets} extraComponents={planExtraComponents} className="typography-markdown-body" frontmatter="properties" enableFileReferences={false} hostsDiagramPreview />
                     </ErrorBoundary>
                   </div>
                   <OverlayScrollbar containerRef={previewRef} />

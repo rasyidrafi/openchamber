@@ -208,7 +208,9 @@ describe('note assets over HTTP', () => {
       .post(`${BASE}/notes/${noteId}/assets`)
       .send({ filename: 'shot.png', mimeType: 'image/png', dataUrl: pngUrl })
       .expect(201);
-    expect(uploaded.body.asset).toMatchObject({ noteId, filename: 'shot.png', mime: 'image/png', size: PNG.length });
+    expect(uploaded.body.asset).toMatchObject({ filename: 'shot.png', mime: 'image/png', size: PNG.length });
+    expect(uploaded.body.asset.sha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(uploaded.body.asset).not.toHaveProperty('noteId');
     const assetId = uploaded.body.asset.id;
     const served = await request(app).get(`${BASE}/notes/assets/${assetId}`).expect(200);
     expect(served.headers['content-type']).toBe('image/png');

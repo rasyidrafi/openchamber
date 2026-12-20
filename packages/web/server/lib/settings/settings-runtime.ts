@@ -9,7 +9,7 @@ import { backupHiddenLegacyProfile } from './settings-legacy-profile-backup.js';
 import { createSettingsFileReplace } from './settings-file-replace.js';
 import { publishSettingsFile } from './settings-publication.js';
 import { cleanupOrphanedSettingsTempFiles } from './settings-temp-cleanup.js';
-import { withSettingsRecoveryLock } from './settings-lock.js';
+import { withSettingsRecoveryLock } from './settings-lock.js'; import { mergeProjectAssetFiles } from './settings-asset-merge.js';
 import { createRuntimeSettingsApplier, type SettingsChangeHandlers } from './settings-reconciliation.js';
 import type { SettingsDocument, createSettingsHelpers } from './settings-helpers.js';
 import type { SettingsProject, createSettingsNormalizationRuntime } from './settings-normalization-runtime.js';
@@ -361,7 +361,7 @@ export const createSettingsRuntime = (deps: SettingsRuntimeDependencies) => {
       await writeJsonFile(newConfigPath, merged);
     }
 
-    await mergeProjectContextFiles(oldStorageDir, newStorageDir);
+    await mergeProjectContextFiles(oldStorageDir, newStorageDir); await mergeProjectAssetFiles({ fsPromises, path, oldStorageDir, newStorageDir });
     await moveDirectoryContents(oldStorageDir, newStorageDir);
     await fsPromises.rm(oldConfigPath, { force: true });
   };
@@ -377,7 +377,7 @@ export const createSettingsRuntime = (deps: SettingsRuntimeDependencies) => {
       throw error;
     }
     const boundedStorageDir = path.join(PROJECTS_ROOT_DIR, stem);
-    await mergeProjectContextFiles(rawStorageDir, boundedStorageDir);
+    await mergeProjectContextFiles(rawStorageDir, boundedStorageDir); await mergeProjectAssetFiles({ fsPromises, path, oldStorageDir: rawStorageDir, newStorageDir: boundedStorageDir });
     await moveDirectoryContents(rawStorageDir, boundedStorageDir);
   };
 

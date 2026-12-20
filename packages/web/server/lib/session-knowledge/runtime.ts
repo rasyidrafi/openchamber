@@ -171,19 +171,32 @@ export const measureMemoryIndex = ({ global, project }: Pick<MemoryIndex, 'globa
   return { budget: KNOWLEDGE_MAX_LENGTH, used: block.length, omitted };
 };
 
+const ASSET_REFERENCE_PATTERN = /!?\[([^\]]+)\]\((?:oc-asset|oc-note-asset):\/\/([A-Za-z0-9][A-Za-z0-9_-]*)\)/g;
+
+const expandAssetReferences = (body: string, attachments: { id: string; filename: string; mime: string; sha256: string; path?: string; missing?: boolean }[] | undefined) => {
+  if (!attachments?.length) return body;
+  const byId = new Map(attachments.map((entry) => [entry.id, entry]));
+  return body.replace(ASSET_REFERENCE_PATTERN, (_match, label: string, id: string) => {
+    const attachment = byId.get(id);
+    if (!attachment) return label;
+    const where = attachment.path ? ` at ${attachment.path}` : attachment.missing ? ' (file missing on this machine)' : '';
+    return `${label} (${attachment.filename}, ${attachment.mime}, sha256 ${attachment.sha256}${where})`;
+  });
+};
+
 const buildPinnedBlock = ({ notes, plans }: { notes: KnowledgeNote[]; plans: KnowledgePlan[] }) => {
   const sections = [];
   if (notes.length > 0) {
     const rendered = notes
       .slice()
       .sort((a, b) => a.createdAt - b.createdAt)
-      .map((note) => `- ${note.body.trim()}`)
+      .map((note) => `- ${expandAssetReferences(note.body.trim(), note.attachments)}`)
       .join('\n');
     sections.push(`## Pinned notes\n\n${rendered}`);
   }
   for (const plan of plans) {
     sections.push(plan.body
-      ? `## Pinned plan: ${plan.title}\n\n${plan.body}`
+      ? `## Pinned plan: ${plan.title}\n\n${expandAssetReferences(plan.body, plan.attachments)}`
       : `## Pinned plan: ${plan.title}\n\n(plan content unavailable)`);
   }
   if (sections.length === 0) return '';
@@ -322,7 +335,7 @@ export const createSessionKnowledgeRuntime = (dependencies: SessionKnowledgeDepe
         plans = await Promise.all(pinnedPlans.map(async (plan) => {
           try {
             const content = await projectContextRuntime.readPlan(projectId, plan.id);
-            return { id: plan.id, title: plan.title, body: content?.body?.trim() || '' };
+            return content?.attachments?.length ? { id: plan.id, title: plan.title, body: content.body.trim(), attachments: content.attachments } : { id: plan.id, title: plan.title, body: content?.body?.trim() || '' };
           } catch {
             return { id: plan.id, title: plan.title, body: '' };
           }

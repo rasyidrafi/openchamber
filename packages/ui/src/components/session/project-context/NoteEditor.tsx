@@ -18,8 +18,9 @@ import { AttachedOverlayScrollbar } from '@/components/ui/AttachedOverlayScrollb
 import { useOptionalThemeSystem } from '@/contexts/useThemeSystem';
 import { getFileTypeIconHref } from '@/lib/fileTypeIcons';
 import { INTERACTIVE_REFERENCE_CHIP_CLASS, REFERENCE_CHIP_LABEL_CLASS } from '@/lib/messages/inlineMessageLinks';
-import { noteAssetUrl, parseNoteAssetReference } from '@/lib/noteAssets';
-import type { ProjectRef } from '@/lib/projectContextApi';
+import { assetUrl, parseAssetReference } from '@/lib/noteAssets';
+import type { ProjectAttachment, ProjectRef } from '@/lib/projectContextApi';
+
 
 const HIDDEN_MARKS = new Set(['HeaderMark', 'EmphasisMark', 'CodeMark', 'StrikethroughMark', 'LinkMark', 'URL', 'QuoteMark']);
 
@@ -127,6 +128,8 @@ const noteAssetFileChip = (href: string, filename: string): HTMLElement => {
 
 // SAFETY: the widgets read the project this editor was opened for; null renders the asset filename instead of an image.
 const projectRefRef = { current: null as ProjectRef | null };
+// SAFETY: the widgets read the attachments of the note this editor was opened for; an empty list renders the asset filename instead of a chip.
+const attachmentsRef = { current: [] as ProjectAttachment[] };
 // SAFETY: the file chip reads the theme variant the decoration was drawn under; the next decoration pass picks up a switch.
 const themeVariantRef = { current: 'dark' as 'light' | 'dark' };
 const NOTE_ASSET_IMAGE_RE = /^!\[([^\]]*)\]\(\s*(?:<([^>]*)>|([^)\s]+))(?:\s+["'][^)]*)?\)$/;
@@ -159,14 +162,18 @@ const buildDecorations = (view: EditorView): DecorationSet => {
           const text = state.doc.sliceString(node.from, node.to);
           const pattern = node.name === 'Image' ? NOTE_ASSET_IMAGE_RE : NOTE_ASSET_LINK_RE;
           const match = pattern.exec(text);
-          const assetId = match ? parseNoteAssetReference(match[2] ?? match[3]) : null;
+          const assetId = match ? parseAssetReference(match[2] ?? match[3]) : null;
           if (match && assetId) {
             const projectRef = projectRefRef.current;
+            const known = attrsByIdInEditor(assetId);
+            const kind = known
+              ? (known.mime.startsWith('image/') ? 'image' : 'file')
+              : (node.name === 'Image' ? 'image' : 'file');
             const widget = new NoteAssetWidget(
               assetId,
               match[1] ?? '',
-              node.name === 'Image' ? 'image' : 'file',
-              projectRef ? noteAssetUrl(projectRef, assetId) : null,
+              kind,
+              projectRef ? assetUrl(projectRef, assetId) : null,
             );
             marks.push(Decoration.replace({ widget }).range(node.from, node.to));
             return false;
@@ -226,6 +233,8 @@ const livePreview = ViewPlugin.fromClass(class {
   }
 }, { decorations: (plugin) => plugin.decorations });
 
+const attrsByIdInEditor = (assetId: string) => attachmentsRef.current.find((entry) => entry.id === assetId) ?? null;
+
 const noteHighlight = HighlightStyle.define([
   { tag: tags.heading, fontWeight: '600' },
   { tag: tags.strong, fontWeight: '600' },
@@ -279,10 +288,12 @@ export const NoteEditor: React.FC<{
   ariaLabel: string;
   maxLength: number;
   projectRef?: ProjectRef | null;
+  attachments?: ProjectAttachment[];
   onFiles?: (files: File[]) => void;
   insertRef?: React.MutableRefObject<((markdown: string) => void) | null>;
-}> = ({ value, onChange, onBlur, ariaLabel, maxLength, projectRef = null, onFiles, insertRef }) => {
+}> = ({ value, onChange, onBlur, ariaLabel, maxLength, projectRef = null, attachments, onFiles, insertRef }) => {
   projectRefRef.current = projectRef;
+  attachmentsRef.current = attachments ?? [];
   const themeSystem = useOptionalThemeSystem();
   const themeVariant = themeSystem?.currentTheme.metadata.variant === 'light' ? 'light' : 'dark';
   themeVariantRef.current = themeVariant;
