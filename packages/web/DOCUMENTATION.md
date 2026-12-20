@@ -39,9 +39,9 @@ This package owns the browser build, Vite plugins, development launchers and web
   with bun and npm, runs its checks with the installed package as the working
   directory so bare imports resolve as they do for its server, fails when that
   resolves an unpatched zod or a bun-pty that drops output written before its first listener, or when a patched dependency is missing
-  from the list, and runs in release and canary before publishing. It packs the
-  SDK too and points the install at that tarball, because the web package
-  depends on an SDK version that may not be on npm yet. Patches of UI
+  from the list, and runs in release and canary before publishing. The SDK is
+  bundled from the checkout too; the check imports a server module using it
+  without overriding dependency resolution. Patches of UI
   dependencies need no entry: Vite bundles them into `dist`.
 - Local `oc-dev` deployment resolves the installed executable from the
   package's `bin.openchamber`. Remote deployment uses the package manager's
@@ -89,6 +89,12 @@ Docker and development worked. Rewriting the server to work without each patch
 was the alternative: for zod that is 19 schemas, and nothing would stop the
 next schema from relying on the patch again. bun-pty's fix landed upstream in
 0.6.2, so it needs no patch now; it stays bundled, which costs nothing.
+
+### Why the SDK is bundled with the web package
+
+The checkout's SDK can differ from the npm package with the same version. The
+web server imports its exports at startup, so the tarball must carry the SDK
+built from the same checkout.
 
 ### Why locale imports are sliced and not bundled whole
 

@@ -54,7 +54,7 @@
     "postinstall": "node ./fix-deprecation.js && node scripts/build-tsc-package.mjs sdk && node scripts/build-tsc-package.mjs account-core && bun run extensions:build && node ./packages/electron/scripts/ensure-electron.mjs --best-effort",
     "dev:web:server": "bun run --cwd packages/web dev:server:watch",
     "start:web": "bun run --cwd packages/web start",
-    "pack:web": "bun run build:web && bun pm pack --cwd packages/web --ignore-scripts --gzip-level 6",
+    "pack:web": "bun run build:sdk && bun run build:web && bun pm pack --cwd packages/web --ignore-scripts --gzip-level 6",
     "electron:dev": "bun run extensions:build && node --import ./packages/web/scripts/register-server-sources.mjs --conditions=openchamber-source ./packages/electron/scripts/electron-dev.mjs",
     "electron:dev:bundled": "bun run extensions:build && OPENCHAMBER_ELECTRON_USE_BUNDLED_UI=1 node --import ./packages/web/scripts/register-server-sources.mjs --conditions=openchamber-source ./packages/electron/scripts/electron-dev.mjs",
     "electron:build": "bun run --cwd packages/electron package",
@@ -109,7 +109,7 @@
     "profile:analyze": "node scripts/perf/analyze-run.mjs",
     "verify": "node scripts/verify/run.mjs",
     "build:force": "bun run --cwd packages/web build:web:force",
-    "pack:web:force": "bun run build:force && bun pm pack --cwd packages/web --ignore-scripts --gzip-level 6"
+    "pack:web:force": "bun run build:sdk && bun run build:force && bun pm pack --cwd packages/web --ignore-scripts --gzip-level 6"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
