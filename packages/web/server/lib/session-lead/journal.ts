@@ -161,6 +161,14 @@ export const createLeadJournal = (dataDir: string, error: (message: string, stat
     database().run('INSERT OR IGNORE INTO lead_publications VALUES(?,?,?)', [owner, anchor, mark]);
     publications.add(owner);
   };
-  return { database, publications, stagePublication, add, page, directionPages, index, stage, pending, pendingDecisions, matches, confirm, confirmed, discard, remove, rememberObjective, close: () => { connection?.close(); connection = undefined; } };
+  const stageVoicePublication = (owner: string, anchor: string, mark: number, token: string, prompt: string) => {
+    const db = database();
+    db.transaction(() => {
+      if (db.get('SELECT 1 FROM lead_publications WHERE owner=? AND anchor LIKE ?', [owner, `voice:${token}:%`])) throw error('Voice task already has a pending publication', 409);
+      db.run('INSERT INTO lead_publications VALUES(?,?,?)', [owner, `voice:${token}:${prompt}:${anchor}`, mark]);
+    });
+    publications.add(owner);
+  };
+  return { database, publications, stagePublication, stageVoicePublication, add, page, directionPages, index, stage, pending, pendingDecisions, matches, confirm, confirmed, discard, remove, rememberObjective, close: () => { connection?.close(); connection = undefined; } };
 };
 export type LeadJournal = ReturnType<typeof createLeadJournal>;

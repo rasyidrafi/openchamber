@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { compactWireCall, gateCompactControlTools } from './compact-control.js';
 
 describe('compact control tool adapter', () => {
+  it('passes the voice task token through the lead publication tool', () => {
+    expect(compactWireCall('openchamber_lead', { action: 'lead.publish', messageId: '00000000-0000-4000-8000-000000000001' }))
+      .toMatchObject({ input: { action: 'lead.publish', messageId: '00000000-0000-4000-8000-000000000001' } });
+  });
   it('passes the peers filter to session.list', () => {
     expect(compactWireCall('openchamber', { action: 'session.list', filters: { peers: 'true' } }))
       .toMatchObject({ input: { action: 'session.list', peers: true } });

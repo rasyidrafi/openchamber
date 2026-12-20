@@ -29,6 +29,8 @@ import { ReturnToParentButton } from './column/ReturnToParentButton';
 import { LeadDigestRow } from './column/LeadDigestRow';
 import { PinnedRow } from './column/PinnedRow';
 import { resolveSessionPlaceholder } from './column/sessionPlaceholder';
+import { mergeVoiceMessages } from './timeline/mergeVoiceMessages';
+import { useVoiceHistory } from '@/hooks/useVoiceHistory';
 import { useAutoOpenDraft, useChatColumnSelection } from './column/useChatColumnSelection';
 import { useChatColumnScope } from './column/useChatColumnScope';
 import { useChatColumnControls } from './column/useChatColumnControls';
@@ -57,6 +59,7 @@ type ChatContainerProps = {
     active?: boolean;
     autoOpenDraft?: boolean;
     readOnly?: boolean;
+    voiceConversation?: boolean;
     pinnedSession?: { sessionId: string; directory: string | null };
     registerParentSessionBack?: (handler: (() => void) | null) => void;
 };
@@ -73,6 +76,7 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
     active = true,
     autoOpenDraft: autoOpenDraftProp = true,
     readOnly = false,
+    voiceConversation = false,
     pinnedSession,
     registerParentSessionBack,
 }) => {
@@ -293,6 +297,12 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
         activeTurnChangeRef,
         loadHistoryUntilMessageRef,
     });
+    const voiceHistory = useVoiceHistory(currentSessionId ?? '', effectiveSessionDirectory);
+    const textTimeline = timelineController.renderedMessages;
+    const renderedTimeline = React.useMemo(
+        () => mergeVoiceMessages(textTimeline, voiceHistory, currentSessionId ?? ''),
+        [textTimeline, voiceHistory, currentSessionId],
+    );
     const {
         chatQuoteHighlights,
         loadQuoteSource,
@@ -372,6 +382,7 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
         isDesktopExpandedInput,
         isSessionHydrating,
         messageCount: allMessages.length,
+        voiceMessageCount: voiceHistory.length,
         showsCachedRows: sessionMessages.some((message) => isCachedTranscriptRecord(message.info)),
         sessionIsWorking,
         spaceStopped,
@@ -406,7 +417,7 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
             onListMetricsChange={onListMetricsChange}
             onTimelineDataChange={onTimelineDataChange}
             messageListRef={messageListRef}
-            renderedMessages={timelineController.renderedMessages}
+            renderedMessages={renderedTimeline}
             subagentHistory={subagentHistory}
             isLoadingOlder={timelineController.isLoadingOlder}
             sessionIsWorking={sessionIsWorking && !projection?.background}
@@ -495,7 +506,7 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
                     ) : null}
 
                     <FormDockModeContext.Provider value={resolveFormDockMode(formsInChat, showScrollButton)}>
-                    <ConversationProvider allowed={!pinned && !messageSelectionActive && !blocked}>
+                    <ConversationProvider allowed={voiceConversation && !pinned && !messageSelectionActive && !blocked}>
                     <ComposerSlot
                         attachComposerSlot={attachComposerSlot}
                         floatingComposer={floatingComposer}

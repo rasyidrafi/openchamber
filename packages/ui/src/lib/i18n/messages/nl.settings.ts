@@ -15,6 +15,10 @@ import { extensionCatalogI18n } from './extension-catalog.i18n';
 import { extensionPowersI18n } from './extension-powers.i18n';
 import { sessionTitleModelSettingsI18n } from './session-title-model-settings.i18n';
 export const settingsDict = {
+  'settings.voice.call.title': 'Spraakoproep',
+  'settings.voice.call.accountVoice': 'De stem wordt beheerd via je account.',
+  'settings.voice.call.readOnly': 'Deze client kan de instellingen voor spraakoproepen niet wijzigen.',
+  'settings.voice.call.failed': 'De instellingen voor spraakoproepen konden niet worden geladen of opgeslagen.',
   'settings.openchamber.visual.field.attachmentSaveMode': 'Bijlagen als bestanden opslaan',
   'settings.openchamber.visual.field.attachmentSaveMode.none': 'Niet opslaan',
   'settings.openchamber.visual.field.attachmentSaveMode.pasted-images': 'Alleen geplakte afbeeldingen',

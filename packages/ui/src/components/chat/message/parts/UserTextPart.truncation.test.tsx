@@ -11,6 +11,7 @@ import { useUIStore } from '@/stores/useUIStore';
 import UserTextPart from './UserTextPart';
 import type { Part } from '@/lib/opencode/model';
 import { CONTEXT_METADATA_KEY } from '@/lib/messages/contextParts';
+import { leadVoiceTask } from '@/lib/voice/leadVoiceTask';
 
 // Plain rendering keeps the lazy markdown module out of the test graph; the
 // expand affordance is mode-independent.
@@ -145,6 +146,28 @@ const setClampedGeometry = (el: HTMLElement, clampedHeight: number, contentHeigh
 };
 
 describe('UserTextPart expand affordance (issue #3742)', () => {
+    test('a saved Lead voice prompt renders the task without its internal suffix', async () => {
+        const dom = installDomStub();
+        const root = createRoot(dom.container);
+        const text = leadVoiceTask('Review the build', '12345678-1234-4abc-8abc-123456789abc');
+        const render = async (value: string) => act(async () => root.render(
+            <SyncProvider sdk={sdk} directory=""><I18nProvider><UserTextPart
+                part={makeTextPart(value)} isMobile={false} messageExpanded onExpandMessage={() => {}}
+                partIndex={0} attachmentFilenames={[]} onTruncationChange={() => {}} onCollapsedLinesChange={() => {}}
+            /></I18nProvider></SyncProvider>,
+        ));
+        try {
+            await render(text);
+            expect(dom.container.textContent).toContain('Review the build');
+            expect(dom.container.textContent).not.toContain('openchamber-voice-task');
+            expect(dom.container.textContent).not.toContain('lead.publish');
+            await render('Ordinary task with lead.publish text');
+            expect(dom.container.textContent).toContain('Ordinary task with lead.publish text');
+        } finally {
+            await act(async () => root.unmount());
+            dom.restore();
+        }
+    });
     test('collapsed truncated message reports truncation and a click on the text expands the message', async () => {
         const dom = installDomStub();
         let expandCalls = 0;

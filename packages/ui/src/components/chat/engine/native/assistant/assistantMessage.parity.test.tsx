@@ -824,6 +824,20 @@ test('a completed text answer mounts no controls island and opens its branch men
         useSessionUIStore.setState({ forkAfterMessage: old });
     }
 });
+test('a saved voice answer has no server-backed pin or fork from here', async () => {
+    const { mergeVoiceMessages } = await import('../../../timeline/mergeVoiceMessages');
+    const [voice] = mergeVoiceMessages([], [{ id: 'call:answer', callId: 'call', role: 'assistant', text: 'Spoken answer', createdAt: created }], sessionId);
+    if (voice.info.role !== 'assistant') throw new Error('Expected a voice answer');
+    const { native } = await draw(assistant(voice.parts, voice.info));
+    expect(native.querySelector('[data-row-tooltip="Pin to context"]')).toBeNull();
+    const branch = native.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]');
+    if (!branch) throw new Error('Branch trigger did not mount');
+    await act(async () => { branch.click(); });
+    const labels = [...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent);
+    expect(labels).toContain('Start new session from this answer');
+    expect(labels).not.toContain('Fork from here');
+    expect(labels).not.toContain('Ask other models');
+});
 test('copy, copy turn and copy link use the same clipboard payloads as the React actions', async () => {
     useUIStore.setState({ showSplitAssistantMessageActions: true });
     const write = spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined);

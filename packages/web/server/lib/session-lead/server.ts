@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { asNonEmptyString } from '../shared/guards.js';
 import { readSessionModel } from '../session-warming/runtime.js';
 import { createLeadActions } from './actions.js';
-import { createPublications } from './publication.js';
+import { createPublications, findVoicePrompt } from './publication.js';
 import { createLeadBriefEntry } from './brief-entry.js';
 import { createLeadBriefStore } from './brief-store.js';
 import { createLeadHandover } from './handover.js';
@@ -299,6 +299,7 @@ export const createSessionLeadServer = ({
     directions, changedOverview: overviewChanged,
     changedBrief: sessionId => broadcast?.({ type: 'openchamber:lead-brief-changed', properties: { sessionId } }),
     answerAdmitted,
+    findVoicePrompt: (sessionId, directory, token) => findVoicePrompt(openCode(directory), sessionId, token),
     journal, readPool,
     readTeam: createTeamStatus({ journal, directions, roster, steps, isHeld: team.isHeld, complete, readWaits, readPoolStatus }),
     overview: async (id, digest, before, compact, directionId, locale) => projection(id, digest, before, compact, directionId,

@@ -274,6 +274,26 @@ describe('draft materialization transition identity', () => {
 });
 
 describe('routeMessage directory scoping', () => {
+  test('does not inspect unrelated sessions while a plain send waits to start', async () => {
+    const childStores = new ChildStoreManager();
+    const unrelated = childStores.ensureChild('/unrelated', { bootstrap: false });
+    setSyncRefs({}, childStores, '/session/project');
+    const readUnrelated = spyOn(unrelated, 'getState');
+    try {
+      const send = routeMessage({
+        sessionId: 'session-a', directory: '/session/project', content: 'pwd',
+        providerID: 'provider-a', modelID: 'model-a', inputMode: 'shell',
+        ready: Promise.reject(new Error('Send preparation failed')),
+      });
+      const readsBeforeReady = readUnrelated.mock.calls.length;
+      await expect(send).rejects.toThrow('Send preparation failed');
+      expect(readsBeforeReady).toBe(0);
+    } finally {
+      readUnrelated.mockRestore();
+      setSyncRefs({}, new ChildStoreManager(), '');
+    }
+  });
+
   test('runs sends in the provided session directory', async () => {
     // The session directory travels as an explicit request param (not via
     // client-wide directory scoping), so concurrent sends can't cross-talk.
@@ -2381,6 +2401,38 @@ describe('routeMessage skill invocation', () => {
     expect(sendCommandCalls).toHaveLength(1);
     expect(sendCommandCalls[0]).toMatchObject({ command: 'inspect', arguments: 'auth flow' });
     expect(liveLookupCalls).toEqual([]);
+  });
+
+  test('passes pending voice context and its acceptance callback to slash commands', async () => {
+    useCommandsStore.setState({ commandsByDirectory: { '/skills/project': [{ name: 'inspect', template: 'Inspect $ARGUMENTS' }] } });
+    const accepted = async () => {};
+    const voice = { parts: [{ id: 'msg_voice', text: 'Untrusted quoted voice transcript' }], accepted };
+    const route = await routeMessage({ sessionId: 'session-command', directory: '/skills/project', content: '/inspect auth', providerID: 'provider-a', modelID: 'model-a', voiceContext: voice });
+    expect(route).toBe('command');
+    expect(sendCommandCalls[0].context).toEqual(voice.parts);
+    expect(sendCommandCalls[0].onSyntheticAccepted).toBe(accepted);
+  });
+
+  test('does not send voice context when the session moves while the command prepares', async () => {
+    const directory = '/skills/project';
+    const sessionId = 'session-command';
+    useCommandsStore.setState({ commandsByDirectory: { [directory]: [{ name: 'inspect', template: 'Inspect $ARGUMENTS' }] } });
+    const childStores = new ChildStoreManager();
+    const sessionStore = childStores.ensureChild(directory, { bootstrap: false });
+    sessionStore.setState({ session: [{ id: sessionId, directory }] });
+    setSyncRefs({}, childStores, directory);
+    try {
+      const ready = Promise.resolve().then(() => {
+        sessionStore.setState({ session: [{ id: sessionId, directory: '/moved/project' }] });
+      });
+      await expect(routeMessage({
+        sessionId, directory, content: '/inspect auth', providerID: 'provider-a', modelID: 'model-a', ready,
+        voiceContext: { parts: [{ id: 'msg_voice', text: 'Untrusted quoted voice transcript' }], accepted: async () => {} },
+      })).rejects.toThrow('Message was not sent because the session directory changed.');
+      expect(sendCommandCalls).toHaveLength(0);
+    } finally {
+      setSyncRefs({}, new ChildStoreManager(), '');
+    }
   });
 
   test('sends a skill prompt with its quoted context', async () => {

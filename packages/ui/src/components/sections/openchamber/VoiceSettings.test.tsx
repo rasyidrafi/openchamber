@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { Window } from 'happy-dom';
 import React, { act } from 'react';
 import type { Root } from 'react-dom/client';
+import { z } from 'zod';
 
 import { I18nProvider } from '@/lib/i18n';
 import { useConfigStore } from '@/stores/useConfigStore';
@@ -34,7 +35,7 @@ describe('VoiceSettings endpoint paths', () => {
   let initialConfig: ReturnType<typeof useConfigStore.getState>;
   let initialI18n: ReturnType<typeof useI18nStore.getState>;
 
-  const globalNames = ['window', 'document', 'HTMLElement', 'Element', 'Node', 'ResizeObserver', 'localStorage', 'sessionStorage', 'IS_REACT_ACT_ENVIRONMENT', 'fetch', 'requestAnimationFrame', 'cancelAnimationFrame', 'MutationObserver'];
+  const globalNames = ['window', 'document', 'HTMLElement', 'Element', 'Node', 'Event', 'CustomEvent', 'ResizeObserver', 'localStorage', 'sessionStorage', 'IS_REACT_ACT_ENVIRONMENT', 'fetch', 'requestAnimationFrame', 'cancelAnimationFrame', 'MutationObserver'];
 
   beforeEach(async () => {
     useVoiceTab.getState().setTab('voice');
@@ -48,6 +49,8 @@ describe('VoiceSettings endpoint paths', () => {
       HTMLElement: windowInstance.HTMLElement,
       Element: windowInstance.Element,
       Node: windowInstance.Node,
+      Event: windowInstance.Event,
+      CustomEvent: windowInstance.CustomEvent,
       ResizeObserver: windowInstance.ResizeObserver,
       localStorage: windowInstance.localStorage,
       sessionStorage: windowInstance.sessionStorage,
@@ -82,6 +85,65 @@ describe('VoiceSettings endpoint paths', () => {
   const inputWithPlaceholder = (placeholder: string) => (
     Array.from(host.querySelectorAll('input')).find((element) => element.placeholder === placeholder)
   );
+
+  test('shows a prompt when no voice call model is selected', async () => {
+    globalThis.fetch = async (input) => String(input).includes('/api/voice-call/config')
+      ? Response.json({ enabled: false, baseUrl: '', model: '', voice: '', hasApiKey: false, configured: false, canConfigure: true, transport: 'datachannel' })
+      : Response.json({});
+    await act(async () => root.render(<I18nProvider><VoiceSettings /></I18nProvider>));
+    const card = host.querySelector('[data-settings-item="voice.call"]')!;
+    expect(card.querySelector('[aria-label="Model"]')?.textContent).toBe('Select model...');
+  });
+
+  test('saves voice call settings and reloads without exposing the key', async () => {
+    let stored = { enabled: true, baseUrl: 'https://voice.example/v1', model: 'codex/gpt-realtime-2.1', voice: 'alloy', hasApiKey: false, configured: false, canConfigure: true, transport: 'datachannel' };
+    const settingsRequest = z.object({ baseUrl: z.string(), apiKey: z.string().optional() });
+    let submitted: z.infer<typeof settingsRequest> | undefined;
+    let changes = 0;
+    window.addEventListener('openchamber:voice-call-config-changed', () => { changes += 1; });
+    globalThis.fetch = async (input, options) => {
+      if (String(input).includes('/api/voice-call/config')) {
+        if (options?.method === 'PUT') {
+          submitted = settingsRequest.parse(JSON.parse(String(options.body)));
+          stored = { ...stored, baseUrl: submitted.baseUrl, hasApiKey: Boolean(submitted.apiKey), configured: true };
+        }
+        return Response.json(stored);
+      }
+      return Response.json({});
+    };
+    await act(async () => root.render(<I18nProvider><VoiceSettings /></I18nProvider>));
+    const card = host.querySelector('[data-settings-item="voice.call"]')!;
+    const address = card.querySelector<HTMLInputElement>('[aria-label="Server URL"]')!;
+    const key = card.querySelector<HTMLInputElement>('[aria-label="API key"]')!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(windowInstance.HTMLInputElement.prototype, 'value')?.set?.call(address, 'https://other.example/v1');
+      address.dispatchEvent(new Event('input', { bubbles: true }));
+      Object.getOwnPropertyDescriptor(windowInstance.HTMLInputElement.prototype, 'value')?.set?.call(key, 'private-key');
+      key.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await act(async () => { Array.from(card.querySelectorAll('button')).find(button => button.textContent === 'Save')?.click(); });
+    expect(submitted).toMatchObject({ baseUrl: 'https://other.example/v1', apiKey: 'private-key' });
+    expect(changes).toBe(1);
+    expect(key.value).toBe('');
+    await act(async () => root.render(<I18nProvider><div /></I18nProvider>));
+    await act(async () => root.render(<I18nProvider><VoiceSettings /></I18nProvider>));
+    const reloaded = host.querySelector('[data-settings-item="voice.call"]')!;
+    expect(reloaded.querySelector<HTMLInputElement>('[aria-label="Server URL"]')?.value).toBe('https://other.example/v1');
+    expect(reloaded.querySelector<HTMLInputElement>('[aria-label="API key"]')?.value).toBe('');
+    expect(reloaded.textContent).not.toContain('private-key');
+  });
+
+  test('keeps voice call settings read-only when configuration is forbidden', async () => {
+    globalThis.fetch = async (input) => String(input).includes('/api/voice-call/config')
+      ? Response.json({ enabled: true, baseUrl: 'https://voice.example/v1', model: 'codex/gpt-live-1.1-codex', voice: 'alloy', hasApiKey: true, configured: true, canConfigure: false, transport: 'sideband' })
+      : Response.json({});
+    await act(async () => root.render(<I18nProvider><VoiceSettings /></I18nProvider>));
+    const card = host.querySelector('[data-settings-item="voice.call"]')!;
+    expect(card.textContent).toContain('This client cannot change voice call settings.');
+    expect(card.textContent).toContain('The voice is controlled by your account.');
+    expect(card.querySelectorAll('input:enabled, select:enabled')).toHaveLength(0);
+    expect(Array.from(card.querySelectorAll('button')).some(button => button.textContent === 'Save')).toBe(false);
+  });
 
   test('shows the selected Kokoro speaker and requires acceptance before downloading Supertonic', async () => {
     const model = { installed: false, downloading: false, downloadProgress: null, downloadError: null };

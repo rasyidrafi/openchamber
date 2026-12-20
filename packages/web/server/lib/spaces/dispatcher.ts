@@ -81,6 +81,7 @@ const HOST_ONLY_ROUTES = Object.freeze([
   '/api/linear',
   '/api/tracker',
   '/api/voice',
+  '/api/voice-call',
   '/api/tts',
   '/api/dictation',
   '/api/guests',

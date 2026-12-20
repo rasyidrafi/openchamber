@@ -44,6 +44,7 @@ import {
 } from './lib/tunnels/types.js';
 import { prepareNotificationLastMessage } from './lib/notifications/index.js';
 import { registerTtsRoutes } from './lib/tts/routes.js';
+import { mountVoiceCallGateway } from './lib/voice-call/routes.js';
 import { detectSayTtsCapability } from './lib/tts/capability-runtime.js';
 import { createTerminalRuntime } from './lib/terminal/runtime.js';
 import { createDictationRuntime } from './lib/dictation/runtime.js';
@@ -2587,8 +2588,7 @@ async function main(options: WebUiServerOptions = {}) {
   });
   uiAuthController = bootstrapResult.uiAuthController;
   desktopWork.registerRoute(app, { hasDesktopRuntimeConfig: Boolean(getDesktopRuntimeConfig), isAuthorized: (req, res) => isRequestAuthorized(req, res, { tunnelAuthController, uiAuthController }) });
-  app.use(spaceArchive.guard);
-  app.use(machines.routeRemotes((req, res, next) => (spacesHost ? spacesHost.middleware(req, res, next) : next())));
+  mountVoiceCallGateway(app, express, { guard: spaceArchive.guard, routeRemotes: machines.routeRemotes((req, res, next) => (spacesHost ? spacesHost.middleware(req, res, next) : next())), directory: OPENCHAMBER_DATA_DIR, uiAuth: uiAuthController, tunnelAuth: tunnelAuthController, hub: globalMessageStreamHub, reader: { buildOpenCodeUrl, getOpenCodeAuthHeaders, isSpaceSession: (id) => spacesHost?.index.claimedBy(id) != null } });
   server.prependListener('upgrade', machines.routeUpgrades({ uiAuthController, tunnelAuthController, isRequestOriginAllowed }, (...args) => { spacesHost?.upgradeHandler(...args); }));
   const startSpacesHost = (host: NonNullable<typeof spacesHost>) => {
     host.prepareUpgrades({ uiAuthController, isRequestOriginAllowed });

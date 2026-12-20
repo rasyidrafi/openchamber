@@ -485,6 +485,29 @@ describe("sendMessage", () => {
     expect(requests.map(r => r.url.pathname)).toEqual(["/api/session/ses_voice/synthetic", "/api/session/ses_voice/prompt"])
   })
 
+  test("reports synthetic acceptance before a failed prompt", async () => {
+    const accepted: string[] = []
+    responses.push(json({ id: "msg_context" }), json({ _tag: "InvalidRequestError", message: "bad prompt" }, 400))
+    await expect(opencodeClient.sendMessage({
+      id: "ses_voice", providerID: "opencode-go", text: "continue",
+      context: [{ id: "msg_context", text: "quoted transcript" }],
+      onSyntheticAccepted: (id: string) => { accepted.push(id) },
+    })).rejects.toThrow()
+    expect(accepted).toEqual(["msg_context"])
+    expect(requests.map((r) => r.url.pathname)).toEqual(["/api/session/ses_voice/synthetic", "/api/session/ses_voice/prompt"])
+  })
+
+  test("reports synthetic acceptance before a failed command", async () => {
+    const accepted: string[] = []
+    responses.push(json({ id: "msg_context" }), json({ _tag: "InvalidRequestError", message: "bad command" }, 400))
+    await expect(opencodeClient.sendCommand({
+      id: "ses_voice", command: "inspect", context: [{ id: "msg_context", text: "quoted transcript" }],
+      onSyntheticAccepted: (id: string) => { accepted.push(id) },
+    })).rejects.toThrow()
+    expect(accepted).toEqual(["msg_context"])
+    expect(requests.map((r) => r.url.pathname)).toEqual(["/api/session/ses_voice/synthetic", "/api/session/ses_voice/command"])
+  })
+
   test("switches model and agent, admits context as synthetic messages, then prompts", async () => {
     responses.push(agentList("build", "plan"), noContent(), noContent(), json({ id: "syn_1" }), json({ id: "msg_1" }))
     const id = await opencodeClient.sendMessage({

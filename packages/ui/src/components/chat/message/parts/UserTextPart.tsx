@@ -41,6 +41,7 @@ import { withLineDirectionMarks } from './plainTextLineDirection';
 import { appOwnOrigins } from '@/lib/router/appOrigins';
 import { ScrollableOverlay } from '@/components/ui/ScrollableOverlay';
 import { useGuestLinkRules } from '@/lib/guests/links';
+import { visibleLeadVoiceTask } from '@/lib/voice/leadVoiceTask';
 
 type PartWithText = Part & { text?: string; content?: string; value?: string };
 
@@ -91,7 +92,7 @@ const UserTextPart: React.FC<UserTextPartProps> = ({
     const partWithText = part as PartWithText;
     const rawText = partWithText.text;
     const serializedText = typeof rawText === 'string' ? rawText : partWithText.content || partWithText.value || '';
-    const terminalContextState = React.useMemo(() => extractTerminalContexts(serializedText), [serializedText]);
+    const terminalContextState = React.useMemo(() => extractTerminalContexts(visibleLeadVoiceTask(serializedText)), [serializedText]);
     const textContent = terminalContextState.visibleText;
 
     const [isTruncated, setIsTruncated] = React.useState(false);

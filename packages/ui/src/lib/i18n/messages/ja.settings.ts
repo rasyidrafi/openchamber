@@ -15,6 +15,10 @@ import { extensionCatalogI18n } from './extension-catalog.i18n';
 import { extensionPowersI18n } from './extension-powers.i18n';
 import { sessionTitleModelSettingsI18n } from './session-title-model-settings.i18n';
 export const settingsDict = {
+  'settings.voice.call.title': '音声通話',
+  'settings.voice.call.accountVoice': '音声はアカウントで管理されます。',
+  'settings.voice.call.readOnly': 'このクライアントでは音声通話の設定を変更できません。',
+  'settings.voice.call.failed': '音声通話の設定を読み込むか保存できませんでした。',
   'settings.openchamber.visual.field.attachmentSaveMode': '添付ファイルを保存',
   'settings.openchamber.visual.field.attachmentSaveMode.none': '保存しない',
   'settings.openchamber.visual.field.attachmentSaveMode.pasted-images': '貼り付けた画像のみ',

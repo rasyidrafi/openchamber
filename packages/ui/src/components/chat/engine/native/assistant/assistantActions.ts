@@ -16,6 +16,7 @@ import { useGlobalSessionsStore } from '@/stores/useGlobalSessionsStore';
 import { messageSelectionKey, useMessageSelectionStore } from '@/stores/useMessageSelectionStore';
 import { useUIStore } from '@/stores/useUIStore';
 import { setContextObligatoryMessage } from '@/sync/session-actions';
+import { isVoiceTranscriptMessage } from '@/lib/voice/callHistory';
 import { useSessionUIStore } from '@/sync/session-ui-store';
 import { assistantImageActions } from '../../../message/body/useAssistantImageShare';
 import { reviewTransferAction } from '../../../message/body/useReviewTransferAction';
@@ -180,14 +181,17 @@ export function createAssistantActions({ contentRef, textRef, copyMessage, copyT
         const image = assistantImageActions({ messageId, messageContentRef: contentRef, messageTextContentRef: textRef, assistantTextParts: input.parts,
             earlierAssistantText: row.turnGroupingContext?.earlierAssistantText }, { t, theme: context.assistant?.theme, vscode: env.vscode, sliced: Boolean(row.slice),
             imageExportTarget: env.imageExportTarget });
-        const onCopyLink = copyMessageLinkAction(sessionId, messageId, t);
+        const voiceTranscript = isVoiceTranscriptMessage(row.message.info);
+        const onCopyLink = voiceTranscript ? undefined : copyMessageLinkAction(sessionId, messageId, t);
+        const handleForkFromHere = !voiceTranscript && sessionId
+            ? () => { void useSessionUIStore.getState().forkAfterMessage(sessionId, messageId); } : undefined;
         const onCopyFooter = row.turnGroupingContext?.earlierAssistantText ? copyTurn : copyMessage;
         const turnId = row.turnGroupingContext?.turnId;
         const onSelectMessages = turnId && env.columnSessionId === sessionId && !isMiniChatSurface
             ? () => useMessageSelectionStore.getState().begin(sessionId, messageSelectionKey('answer', turnId)) : undefined;
         const contextPinned = env.pins.has(messageId);
         const createdAt = time?.created;
-        const onToggleContextPin = !env.isVSCode && sessionId && createdAt ? async () => {
+        const onToggleContextPin = !voiceTranscript && !env.isVSCode && sessionId && createdAt ? async () => {
             if (pinPending) return;
             const version = generation;
             pinPending = true;
@@ -205,12 +209,12 @@ export function createAssistantActions({ contentRef, textRef, copyMessage, copyT
         } : undefined;
         const guests = sessionId && !isMiniChatSurface ? env.guestActions : [];
         return { env, t, row, messageId, sessionId, turnId, copyable, footer, isMiniChatSurface, isReviewSessionView, canUseProjectPlanActions,
-            isFooterTTSPlaying, assistantPlanText, transfer, image, onCopyLink, onCopyFooter, onSelectMessages, contextPinned, onToggleContextPin, guests };
+            isFooterTTSPlaying, assistantPlanText, transfer, image, onCopyLink, onCopyFooter, onSelectMessages, contextPinned, onToggleContextPin, handleForkFromHere, guests };
     }
 
     function menuElement(kind: MenuKind, anchor: HTMLButtonElement, close: (restore?: boolean) => void, values: NonNullable<ReturnType<typeof state>>, key?: MenuOpenKey) {
         const { env, t, sessionId, messageId, turnId, assistantPlanText, isMiniChatSurface, isReviewSessionView, canUseProjectPlanActions,
-            isFooterTTSPlaying, copyable, transfer, image, onCopyFooter, onCopyLink, onSelectMessages, contextPinned, onToggleContextPin, guests, row } = values;
+            isFooterTTSPlaying, copyable, transfer, image, onCopyFooter, onCopyLink, onSelectMessages, contextPinned, onToggleContextPin, handleForkFromHere, guests, row } = values;
         const dialog = (type: DialogKind) => {
             open(anchor, (dismiss) => assistantActionDialog(type, { sessionId, messageId, text: assistantPlanText, environment: env, close: dismiss }), { dialog: type });
         };
@@ -222,7 +226,7 @@ export function createAssistantActions({ contentRef, textRef, copyMessage, copyT
                 const item = buildGuestMessageItem(entry.action.id, { sessionId, sessionTitle, directory }, input?.row.message ?? row.message);
                 void runGuestAction(entry, item, t, undefined, env.chatScope);
             },
-            canAsk: canUseProjectPlanActions && Boolean(turnId), canMultiRun: canUseProjectPlanActions,
+            canAsk: canUseProjectPlanActions && Boolean(handleForkFromHere && turnId), canMultiRun: canUseProjectPlanActions,
             ask: () => {
                 const session = useGlobalSessionsStore.getState().activeSessions.find(({ id }) => id === sessionId);
                 if (!session || !turnId) return;
@@ -234,7 +238,7 @@ export function createAssistantActions({ contentRef, textRef, copyMessage, copyT
             actions: {
                 assistantPlanText, canUseProjectPlanActions, contextPinPending: pinPending, contextPinned, currentProjectRef: env.sessionProjectRef,
                 handleForkClick: () => { if (assistantPlanText.trim()) dialog('fork'); },
-                handleForkFromHere: () => { if (sessionId) void useSessionUIStore.getState().forkAfterMessage(sessionId, messageId); },
+                handleForkFromHere,
                 handleSaveAsPlanClick: () => { if (assistantPlanText.trim()) dialog('plan'); },
                 hasCopyableText: copyable, imageExportTarget: env.imageExportTarget, isFooterTTSPlaying, isMiniChatSurface, isReviewSessionView,
                 onCopyFooter, onCopyLink, onSelectMessages, onToggleContextPin,

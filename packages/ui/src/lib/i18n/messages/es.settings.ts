@@ -15,6 +15,10 @@ import { extensionCatalogI18n } from './extension-catalog.i18n';
 import { extensionPowersI18n } from './extension-powers.i18n';
 import { sessionTitleModelSettingsI18n } from './session-title-model-settings.i18n';
 export const settingsDict = {
+  'settings.voice.call.title': 'Llamada de voz',
+  'settings.voice.call.accountVoice': 'La voz se controla desde tu cuenta.',
+  'settings.voice.call.readOnly': 'Este cliente no puede cambiar los ajustes de llamadas de voz.',
+  'settings.voice.call.failed': 'No se pudieron cargar o guardar los ajustes de llamadas de voz.',
   'settings.openchamber.visual.field.attachmentSaveMode': 'Guardar adjuntos como archivos',
   'settings.openchamber.visual.field.attachmentSaveMode.none': 'No guardar',
   'settings.openchamber.visual.field.attachmentSaveMode.pasted-images': 'Solo imágenes pegadas',

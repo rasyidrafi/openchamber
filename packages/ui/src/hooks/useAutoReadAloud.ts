@@ -4,6 +4,7 @@ import { claimReplyForAutoRead } from '@/lib/messages/autoReadClaims';
 import { findCompletedReplyIds, type LatestReply, type LatestReplyRecord } from '@/lib/messages/latestReply';
 import { isCapacitorApp } from '@/lib/platform';
 import type { PlayMessageTTSOptions } from './useMessageTTS';
+import { useVoiceCallActive, voiceCallActivityEpoch } from '@/lib/voice/callActivity';
 
 export interface AutoReadAloudOptions {
     sessionKey: string;
@@ -28,6 +29,8 @@ export const useAutoReadAloud = ({
     play,
     claim = claimReplyForAutoRead,
 }: AutoReadAloudOptions): void => {
+    const callActive = useVoiceCallActive(sessionKey);
+    enabled = enabled && !callActive;
     const activeSessionKeyRef = useRef<string | null>(null);
     const observedActiveRef = useRef(false);
     const initializedRef = useRef(false);
@@ -102,6 +105,7 @@ export const useAutoReadAloud = ({
         if (!reply || reply.messageId === latestReplyIdRef.current) return;
 
         latestReplyIdRef.current = reply.messageId;
+        if (!enabled) heardReplyIdsRef.current.add(reply.messageId);
         if (!enabled || !observedActiveRef.current || heardReplyIdsRef.current.has(reply.messageId) || olderCompletedReplyIds.has(reply.messageId)) {
             return;
         }
@@ -109,8 +113,10 @@ export const useAutoReadAloud = ({
         heardReplyIdsRef.current.add(reply.messageId);
         const { messageId, text } = reply;
         const epoch = backgroundEpochRef.current;
+        const callEpoch = voiceCallActivityEpoch();
         const canStart = () => (!nativeMobile || (foregroundRef.current && document.visibilityState !== 'hidden'))
             && backgroundEpochRef.current === epoch
+            && voiceCallActivityEpoch() === callEpoch
             && currentRef.current.enabled
             && currentRef.current.sessionKey === sessionKey
             && currentRef.current.reply?.messageId === messageId;

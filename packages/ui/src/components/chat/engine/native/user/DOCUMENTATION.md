@@ -62,7 +62,8 @@ read from the store when the overlay opens and watched while it is open.
 The desktop rewind menu uses the rewind arrow as its anchor, including for an
 attachment-only prompt in Mini Chat. It stays open across harmless row updates
 and closes when the row, prompt, or anchor leaves. The phone and tablet More
-sheet lists both rewind actions directly.
+sheet lists both rewind actions directly. Voice prompts have no OpenCode record,
+so their actions omit rewind, fork and context pin on all devices.
 
 ### Which user content still uses row islands
 

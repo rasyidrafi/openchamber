@@ -15,6 +15,10 @@ import { extensionCatalogI18n } from './extension-catalog.i18n';
 import { extensionPowersI18n } from './extension-powers.i18n';
 import { sessionTitleModelSettingsI18n } from './session-title-model-settings.i18n';
 export const settingsDict = {
+  'settings.voice.call.title': '語音通話',
+  'settings.voice.call.accountVoice': '語音由你的帳戶控制。',
+  'settings.voice.call.readOnly': '此用戶端無法變更語音通話設定。',
+  'settings.voice.call.failed': '無法載入或儲存語音通話設定。',
   'settings.openchamber.visual.field.attachmentSaveMode': '將附件儲存為檔案',
   'settings.openchamber.visual.field.attachmentSaveMode.none': '不儲存',
   'settings.openchamber.visual.field.attachmentSaveMode.pasted-images': '僅儲存貼上的圖片',

@@ -15,6 +15,10 @@ import { extensionCatalogI18n } from './extension-catalog.i18n';
 import { extensionPowersI18n } from './extension-powers.i18n';
 import { sessionTitleModelSettingsI18n } from './session-title-model-settings.i18n';
 export const settingsDict = {
+  'settings.voice.call.title': '음성 통화',
+  'settings.voice.call.accountVoice': '음성은 계정에서 관리합니다.',
+  'settings.voice.call.readOnly': '이 클라이언트에서는 음성 통화 설정을 변경할 수 없습니다.',
+  'settings.voice.call.failed': '음성 통화 설정을 불러오거나 저장하지 못했습니다.',
   'settings.openchamber.visual.field.attachmentSaveMode': '첨부 항목을 파일로 저장',
   'settings.openchamber.visual.field.attachmentSaveMode.none': '저장하지 않음',
   'settings.openchamber.visual.field.attachmentSaveMode.pasted-images': '붙여넣은 이미지만',

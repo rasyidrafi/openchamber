@@ -15,6 +15,10 @@ import { extensionCatalogI18n } from './extension-catalog.i18n';
 import { extensionPowersI18n } from './extension-powers.i18n';
 import { sessionTitleModelSettingsI18n } from './session-title-model-settings.i18n';
 export const settingsDict = {
+  'settings.voice.call.title': '语音通话',
+  'settings.voice.call.accountVoice': '语音由你的账户控制。',
+  'settings.voice.call.readOnly': '此客户端无法更改语音通话设置。',
+  'settings.voice.call.failed': '无法加载或保存语音通话设置。',
   'settings.openchamber.visual.field.attachmentSaveMode': '将附件保存为文件',
   'settings.openchamber.visual.field.attachmentSaveMode.none': '不保存',
   'settings.openchamber.visual.field.attachmentSaveMode.pasted-images': '仅保存粘贴的图片',

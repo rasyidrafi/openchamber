@@ -14,6 +14,7 @@ import type { createLeadOverview, OverviewLocale } from './overview.js';
 import type { createStrategy } from './strategy.js';
 import type { createTeamStatus } from './team-status.js';
 import type { createPoolStore } from '../pools/store.js';
+import { voiceToken } from './publication.js';
 
 type Projection = ReturnType<ReturnType<typeof createLeadOverview>['overview']> & {
   strategy: ReturnType<ReturnType<typeof createStrategy>['state']>;
@@ -33,6 +34,7 @@ export interface LeadActionDependencies {
   changedOverview: (owner: string) => void;
   changedBrief: (owner: string) => void;
   answerAdmitted: (sessionId: string, directory: string, messageId: string) => Promise<boolean>;
+  findVoicePrompt: (sessionId: string, directory: string, token: string) => Promise<string | null>;
   overview: (sessionId: string, digest?: LeadDigest, before?: number, compact?: boolean, directionId?: string, locale?: OverviewLocale) => Projection | Promise<Projection>;
   refreshOverview: (sessionId: string, directory: string, digest?: LeadDigest, compact?: boolean, locale?: OverviewLocale) => Promise<Projection>;
   strategy: (sessionId: string, directory: string, enabled: boolean, digest?: LeadDigest, compact?: boolean, locale?: OverviewLocale) => Promise<Projection>;
@@ -127,7 +129,7 @@ const applyEdits = (body: string, edits: readonly z.infer<typeof editSchema>[]):
   return { body: result };
 };
 
-export const createLeadActions = ({ getSession, updateMetadata, hasAvailableIcon, briefs, handOver, createError, journal, answerAdmitted, overview, readPool, readTeam, refreshOverview, strategy, directions, changedOverview, changedBrief, now = Date.now }: LeadActionDependencies) => {
+export const createLeadActions = ({ getSession, updateMetadata, hasAvailableIcon, briefs, handOver, createError, journal, answerAdmitted, findVoicePrompt, overview, readPool, readTeam, refreshOverview, strategy, directions, changedOverview, changedBrief, now = Date.now }: LeadActionDependencies) => {
   const oneBriefWriteAtATime = createOneAtATime();
   const requireLead = async (sessionId: string | null) => {
     if (!sessionId) throw createError('Call this from the lead session itself', 400);
@@ -310,7 +312,17 @@ export const createLeadActions = ({ getSession, updateMetadata, hasAvailableIcon
       const session = await requireLead(contextSessionId);
       const lead = readLead(session.metadata);
       if (!lead) throw createError('This session is no longer a lead', 409);
-      journal.stagePublication(session.id, anchor, lead.at);
+      if (input.messageId === undefined) journal.stagePublication(session.id, anchor, lead.at);
+      else {
+        const parsed = voiceToken.safeParse(input.messageId);
+        if (!parsed.success) throw createError('Invalid voice task token', 400);
+        const token = parsed.data.toLowerCase();
+        const existing = z.object({ openchamber: z.object({ leadVoiceResults: z.record(z.string(), z.unknown()) }) }).safeParse(session.metadata).data?.openchamber.leadVoiceResults;
+        if (existing && Object.hasOwn(existing, token)) throw createError('Voice task already completed', 409);
+        const prompt = await findVoicePrompt(session.id, session.directory, token);
+        if (!prompt || !/^msg_[A-Za-z0-9]+$/.test(prompt)) throw createError('Voice task was not admitted', 409);
+        journal.stageVoicePublication(session.id, anchor, lead.at, token, prompt);
+      }
       return { pending: true, instruction: 'Write the final answer now, without further tools.' };
     }
     if (action === 'lead.team') {

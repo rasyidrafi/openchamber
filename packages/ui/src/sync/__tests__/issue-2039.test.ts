@@ -115,6 +115,7 @@ mock.module("@/stores/utils/safeStorage", () => ({
 
 mock.module("@/lib/opencode/client", () => ({
   OpencodeApiError: Error,
+  isOpencodeNotFound: () => false,
   opencodeClient: {
     getDirectory: () => null,
     getFilesystemHome: mock(async () => "/home/test"),

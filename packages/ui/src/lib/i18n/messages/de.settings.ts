@@ -15,6 +15,10 @@ import { extensionCatalogI18n } from './extension-catalog.i18n';
 import { extensionPowersI18n } from './extension-powers.i18n';
 import { sessionTitleModelSettingsI18n } from './session-title-model-settings.i18n';
 export const settingsDict = {
+  'settings.voice.call.title': 'Sprachanruf',
+  'settings.voice.call.accountVoice': 'Die Stimme wird über dein Konto gesteuert.',
+  'settings.voice.call.readOnly': 'Dieser Client kann die Einstellungen für Sprachanrufe nicht ändern.',
+  'settings.voice.call.failed': 'Die Einstellungen für Sprachanrufe konnten nicht geladen oder gespeichert werden.',
   'settings.openchamber.visual.field.attachmentSaveMode': 'Anhänge als Dateien speichern',
   'settings.openchamber.visual.field.attachmentSaveMode.none': 'Nicht speichern',
   'settings.openchamber.visual.field.attachmentSaveMode.pasted-images': 'Nur eingefügte Bilder',

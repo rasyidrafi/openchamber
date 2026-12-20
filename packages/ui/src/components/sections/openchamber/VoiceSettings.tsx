@@ -47,6 +47,8 @@ import { VoiceModelList } from './VoiceModelList';
 import { VoiceCard, VoiceToggle, SpeechControl } from './VoiceControls';
 import { Switch } from '@/components/ui/switch';
 import { LanguageVoices } from './LanguageVoices';
+import { VoiceCallSettings } from './VoiceCallSettings';
+import { VoicePlaybackSettings } from './VoicePlaybackSettings';
 
 const LOCAL_TTS_MODEL_ID = 'kokoro-v1_0';
 const buildLocalTtsVoiceOptions = (models: LocalSpeechModel[], locale: string): VoiceOption[] => {
@@ -150,8 +152,6 @@ export const VoiceSettings: React.FC = () => {
     const openaiCompatibleTtsEndpointPath = useConfigStore((state) => state.openaiCompatibleTtsEndpointPath);
     const openaiCompatibleKeyProvider = useConfigStore((state) => state.openaiCompatibleKeyProvider);
     const setOpenaiCompatibleTtsEndpointPath = useConfigStore((state) => state.setOpenaiCompatibleTtsEndpointPath);
-    const showMessageTTSButtons = useConfigStore((state) => state.showMessageTTSButtons);
-    const autoReadAloudEnabled = useConfigStore((state) => state.autoReadAloudEnabled);
     const ttsInputMode = useConfigStore((state) => state.ttsInputMode);
     const setTtsInputMode = useConfigStore((state) => state.setTtsInputMode);
     const ttsChunkedMode = useConfigStore((state) => state.ttsChunkedMode);
@@ -168,8 +168,6 @@ export const VoiceSettings: React.FC = () => {
     const setSttOpencodeModel = useConfigStore((state) => state.setSttOpencodeModel);
     const sttLanguage = useConfigStore((state) => state.sttLanguage);
     const setSttLanguage = useConfigStore((state) => state.setSttLanguage);
-    const setShowMessageTTSButtons = useConfigStore((state) => state.setShowMessageTTSButtons);
-    const setAutoReadAloudEnabled = useConfigStore((state) => state.setAutoReadAloudEnabled);
     const dictationEnabled = useConfigStore((state) => state.dictationEnabled);
     const setDictationEnabled = useConfigStore((state) => state.setDictationEnabled);
     const dictationAutoSend = useConfigStore((state) => state.dictationAutoSend);
@@ -586,6 +584,7 @@ export const VoiceSettings: React.FC = () => {
                             </div>
                         </VoiceCard>
                     </div>
+                    <VoiceCallSettings />
                     {(voiceProvider === 'local' || voiceProvider === 'say') && (
                         <section className="space-y-2" data-settings-item="voice.languages">
                             <h2 className="typography-settings-group-title">{t('settings.voice.page.byLanguage')}</h2>
@@ -596,13 +595,7 @@ export const VoiceSettings: React.FC = () => {
                                 sayVoices={sayVoices} previewLocal={previewLocalVoice} previewSay={previewVoice} />}
                         </section>
                     )}
-                    <section data-settings-item="voice.playback">
-                        <h2 className="typography-settings-group-title mb-2">{t('settings.voice.page.messages')}</h2>
-                        <VoiceToggle checked={showMessageTTSButtons} onChange={setShowMessageTTSButtons} label={t('settings.voice.page.showButton')} />
-                        <VoiceToggle checked={autoReadAloudEnabled} onChange={setAutoReadAloudEnabled}
-                            label={t('settings.voice.page.field.autoReadAloud')} info={t('settings.voice.page.tooltip.autoReadAloud')}
-                            settingsItem="voice.auto-read-aloud" />
-                    </section>
+                    <VoicePlaybackSettings />
                 </div>
             ) : !isMobile && (
                 <div className="mb-6 flex flex-wrap items-center gap-2">

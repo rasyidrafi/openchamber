@@ -159,7 +159,7 @@ const ALL_PARAMETER_PROPERTIES = {
   projectId: { type: 'string', description: 'Not with directory' },
   directory: { type: 'string', description: "Absolute path; default: this session's directory" },
   sessionId: { type: 'string' },
-  messageId: { type: 'string', description: 'Fork boundary' },
+  messageId: { type: 'string', description: 'Fork boundary, or for lead.publish the voice task UUID from its prompt' },
   link: LINK_PARAMETER,
   taskId: { type: 'string' },
   target: { type: 'object', description: 'Where the action runs. Default and { kind: "local" }: the machine running the calling agent. session.list with mine:true and no target includes every child you own.', properties: { kind: { type: 'string', enum: ['local', 'node', 'auto'] }, node: { type: 'string' } }, required: ['kind'], additionalProperties: false },

@@ -18,6 +18,7 @@
 
 - In Capacitor mobile, automatic readings require a visible document and a confirmed active app. Replies skipped in the background are consumed locally without taking a cross-window claim. Web, desktop, VS Code, and hosted mobile allow automatic readings in the background.
 - A native mobile background transition invalidates a pending automatic start even if the user returns before preparation completes. Session changes, replacement, and disabling automation also invalidate pending starts on every runtime.
+- A voice call stops current reading and suppresses automatic readings for its runtime, directory and session until the call ends. Replies completed during the call are consumed without a later replay; starting a call also invalidates pending playback preparation.
 - Providers call `beforePlayback` after asynchronous preparation and before scheduling audible audio. Once the first chunk starts, foreground changes do not prevent subsequent chunks.
 - Manual readings do not require foreground eligibility. A replaced reading must never begin late.
 - On desktop Linux, browser speech rejects an empty voice list after voice discovery, before taking playback ownership. Callers finish the reading on rejection so a missing speech-dispatcher backend cannot leave it marked as playing. Other platforms, Android included, go on to speak with the default voice, because an empty list there does not prove synthesis is unavailable.
@@ -25,8 +26,18 @@
 - Only 1 reading is active across the app. Whole-message, mobile action-sheet, and selection controls for the same message share a key, so each can show and stop the reading regardless of which control starts it. Completion of a replaced or stopped reading cannot clear its successor.
 - The OpenCode source uses the same playback and audio focus as other server voices. A missing or refused OpenCode model ends the reading with an error. It never switches to another voice source.
 - Conversation mode requires an explicit microphone start. Enabling it only permits listening to resume after speech; playback pauses recognition to prevent the microphone from transcribing synthesized speech.
+- Voice calls start from a user gesture and release the microphone when the call or its composer scope ends. The gateway holds provider credentials. Web, Electron, hosted mobile and Capacitor use the host runtime gateway; VS Code and isolated spaces have no call controls.
+- A final realtime transcript replaces its deltas by provider item ID. Delegation waits for transcript persistence, accepts each completed provider tool call once and can process further voice events while the task runs. An ordinary delegation reads the answer after its admitted prompt and stops at a newer prompt. A Lead delegation needs an explicit publication tied to both the admission token and prompt ID.
 
 ## Decisions
+
+### Why Voice Call has setup and delegation deadlines
+
+The peer may never finish ICE gathering, and an admitted prompt may never publish a result. The 15-second setup and 10-minute delegation deadlines bound these waits. Neither schedules normal progress, which comes from peer events and session store updates.
+
+### Why hangup keeps the admitting runtime
+
+The current runtime can change while the provider is still answering. The gateway captures authenticated cleanup before sending the offer. Hangup uses the admitting runtime, with the existing reconnect queue when its relay is unavailable. Event reads and sends stop using the old call after the runtime changes.
 
 ### Why pronunciation follows cleanup
 

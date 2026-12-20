@@ -16,7 +16,7 @@ type FooterSheetActionsParams = {
     currentProjectRef: unknown;
     extraActions: Array<{ id: string; label: string; icon: React.ReactNode; onSelect: () => void }> | undefined;
     handleForkClick: () => void;
-    handleForkFromHere: () => void;
+    handleForkFromHere?: () => void;
     handleSaveAsPlanClick: () => void;
     hasCopyableText: boolean;
     imageExportTarget: ImageExportTarget;
@@ -150,7 +150,7 @@ export const buildFooterSheetActions = ({
         });
     }
     if (!isMiniChatSurface && !isReviewSessionView) {
-        actions.push({
+        if (handleForkFromHere) actions.push({
             id: 'fork-from-here',
             onPointerRow: true,
             label: t('chat.messageBody.actions.fork'),

@@ -657,6 +657,28 @@ test('mobile More opens one sheet overlay and releases it on selection', async (
     expect(hub.getSnapshot()).toHaveLength(0);
 });
 
+const voicePrompt = async () => {
+    const { mergeVoiceMessages } = await import('../../../timeline/mergeVoiceMessages');
+    const [voice] = mergeVoiceMessages([], [{ id: 'call:item', callId: 'call', role: 'user', text: 'Spoken prompt', createdAt: 1 }], 'session');
+    if (voice.info.role !== 'user') throw new Error('Expected a voice prompt');
+    return { ...input(voice.parts), message: { info: voice.info, parts: voice.parts }, historyActionsLocked: false };
+};
+
+test('a desktop voice prompt keeps copy but has no Rewind control', async () => {
+    const { native } = await mount(await voicePrompt());
+    expect(native.querySelector('[aria-label="Revert to this message"]')).toBeNull();
+    expect(native.querySelector('[data-row-tooltip="Copy message"]')).not.toBeNull();
+});
+
+test('a mobile voice prompt keeps copy but has no OpenCode history actions', async () => {
+    window.__OPENCHAMBER_SURFACE__ = 'mobile';
+    const { native } = await mount(await voicePrompt());
+    await act(async () => { native.querySelector<HTMLButtonElement>('[aria-label="More actions"]')?.click(); });
+    const sheet = document.querySelector('[role="dialog"]');
+    expect(sheet?.textContent).toContain('Copy message');
+    expect(/Rewind|Fork|Pin to context/i.test(sheet?.textContent ?? '')).toBe(false);
+});
+
 test('native visibility rules expose the desktop strip on no-hover, hover or keyboard focus', async () => {
     const { native } = await mount(input([text('Prompt')]));
     const original = native.querySelector('[data-user-message-actions]')!;

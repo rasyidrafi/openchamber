@@ -121,6 +121,30 @@ const send = async (path, { method = 'GET', headers = {}, body } = {}) => {
 const key = (machinePath, nodeId = NODE) => nodeKeyOf(nodeId, machinePath);
 
 describe('routing', () => {
+  it('keeps machine-scoped voice calls off both machine and host, including in enterprise mode', async () => {
+    try {
+      for (const enterprise of [false, true]) {
+        if (enterprise) process.env.OPENCHAMBER_ENTERPRISE_MODE = '1';
+        else delete process.env.OPENCHAMBER_ENTERPRISE_MODE;
+        for (const method of ['GET', 'POST']) {
+          for (const selector of ['query', 'header']) {
+            const directory = key('/repo');
+            const target = `/api/voice-call/${method === 'GET' ? 'config' : 'calls'}`;
+            const answer = await send(selector === 'query' ? `${target}?directory=${encodeURIComponent(directory)}` : target, {
+              method, headers: selector === 'header' ? { 'x-opencode-directory': encodeURIComponent(directory) } : {},
+            });
+            expect([enterprise, method, selector, answer.status, answer.json().code]).toEqual([enterprise, method, selector, 403, 'host_only_route']);
+            expect(machine.seen).toHaveLength(0);
+          }
+        }
+      }
+      const control = await send(`/api/session/ses_1?directory=${encodeURIComponent(key('/repo'))}`);
+      expect(control.status).toBe(200);
+      expect(machine.seen).toHaveLength(1);
+    } finally {
+      delete process.env.OPENCHAMBER_ENTERPRISE_MODE;
+    }
+  });
   it('bounds the open pages snapshot of a machine and no other read', async () => {
     bounded.length = 0;
     const directory = encodeURIComponent(key('/Users/me/project'));

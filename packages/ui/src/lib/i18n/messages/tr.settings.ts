@@ -15,6 +15,10 @@ import { extensionCatalogI18n } from './extension-catalog.i18n';
 import { extensionPowersI18n } from './extension-powers.i18n';
 import { sessionTitleModelSettingsI18n } from './session-title-model-settings.i18n';
 export const settingsDict = {
+  'settings.voice.call.title': 'Sesli arama',
+  'settings.voice.call.accountVoice': 'Ses, hesabınız tarafından yönetilir.',
+  'settings.voice.call.readOnly': 'Bu istemci sesli arama ayarlarını değiştiremez.',
+  'settings.voice.call.failed': 'Sesli arama ayarları yüklenemedi veya kaydedilemedi.',
   'settings.openchamber.visual.field.attachmentSaveMode': 'Ekleri dosya olarak kaydet',
   'settings.openchamber.visual.field.attachmentSaveMode.none': 'Kaydetme',
   'settings.openchamber.visual.field.attachmentSaveMode.pasted-images': 'Yalnızca yapıştırılan görseller',
