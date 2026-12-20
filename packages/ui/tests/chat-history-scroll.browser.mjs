@@ -104,13 +104,11 @@ function Transcript({ rows, footerHeight }) {
         showReasoningTraces: false, collapsibleThinkingBlocks: false, registerList,
         listRef, hub, rowContext, nativeContext,
     });
-    // The chat's fixed 48 px "Load older" slot (ChatContainer.tsx). With
-    // nothing above the rows, a reader at scrollTop 0 is at the list's
-    // start, and the list shows a prepend from the top in any version.
+    // Start with the load-older slot above the first row.
     return <>
         <div ref={transcript.setScroller} style={{ height: 600, width: 800, overflow: 'auto', overflowAnchor: 'none' }}>
             <div className="oc-transcript-content">
-                <div ref={transcript.setHeader}><div style={{ height: 48 }} /></div>
+                <div ref={transcript.setHeader} style={{ height: 48 }} />
                 <div ref={transcript.setList} />
                 <div ref={transcript.setFooter}><div style={{ height: footerHeight }} /></div>
             </div>
@@ -176,6 +174,10 @@ function App() {
         probe.remove();
         const elapsed = performance.now() - started;
         const after = read();
+        // History can become complete after the prepended rows have settled.
+        scroller.querySelector('.oc-transcript-content').firstElementChild.style.height = '16px';
+        await frames(5);
+        const headerShift = read() - after;
         setFooterHeight(500);
         setRows(current => [...current, ...rowsFrom(80, 1)]);
         await frames(20);
@@ -185,7 +187,7 @@ function App() {
             dataCount: list.getState().data.length,
             missingFrames: samples.filter(value => value === null).length,
             maxShift: Math.max(...samples.filter(value => value !== null).map(value => Math.abs(value - before))),
-            tailGrowthShift,
+            headerShift, tailGrowthShift,
         };
     };
     // A steady scroll toward older rows, far from the start, through rows
@@ -465,6 +467,7 @@ try {
         assert.ok(result.elapsed < 5_000, 'The renderer was producing frames without background throttling');
         assert.equal(result.missingFrames, 0, 'The visible row stayed mounted');
         assert.ok(result.maxShift <= 1, `History shifted the visible anchor by ${result.maxShift}px`);
+        assert.ok(Math.abs(result.headerShift) <= 1, `The history header shifted the reader by ${result.headerShift}px`);
         assert.ok(Math.abs(result.tailGrowthShift) <= 1, 'Content below the reader must not move them');
     }
     // The touch layout's deferral: without it the list corrects scrollTop

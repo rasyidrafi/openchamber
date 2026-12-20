@@ -140,7 +140,7 @@ export const ChatViewport = React.memo(({
     }, [scrollRef]);
 
     const listHeader = React.useMemo(() => (
-        <div className="flex h-12 justify-center pt-3 pb-1">
+        <div className={canLoadEarlierPrompts ? 'flex h-12 justify-center pt-3 pb-1' : 'h-4'}>
             {showLoadOlderButton ? (
                 <Button
                     variant="secondary"
@@ -155,7 +155,7 @@ export const ChatViewport = React.memo(({
                 </Button>
             ) : null}
         </div>
-    ), [isLoadingOlder, onLoadOlder, showLoadOlderButton, t]);
+    ), [canLoadEarlierPrompts, isLoadingOlder, onLoadOlder, showLoadOlderButton, t]);
 
     const attachEndFade = React.useCallback((node: HTMLDivElement | null) => registerComposerInsetReader(node), []);
     const attachTailReserve = React.useCallback((node: HTMLDivElement | null) => registerComposerInsetReader(node), []);

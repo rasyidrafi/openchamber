@@ -136,9 +136,9 @@ The directory can settle after opening, so caching by the full key can retain a 
 
 The context marks only the main transcript. A table reads the nearest chat scroller that contains it, so a retained timeline cannot borrow the active session's viewport through a shared ref.
 
-### Why keep a fixed history header and not toggle its slot
+### Why history availability sets the header height
 
-The load-older button toggles inside a permanently reserved header. Changing the height above the rows shifts an end-pinned transcript during sends and reverts.
+Complete histories need only 16 px above the first row. While older messages remain, the header keeps 48 px even when the button is offscreen. Resizing it at the button's scroll threshold would move the reader back across that threshold.
 
 ### Why reserve composer space in the footer and not add list overlay height
 
