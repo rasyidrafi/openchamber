@@ -39,7 +39,7 @@ export interface AssetStoreDependencies {
   notify: (projectId: string) => void;
 }
 
-interface BlobEntry { sha256: string; mime: string; size: number }
+export interface BlobEntry { sha256: string; mime: string; size: number }
 
 const blobEntrySchema = z.object({ sha256: z.string(), mime: z.string(), size: z.number() });
 const legacyAssetSchema = z.object({
