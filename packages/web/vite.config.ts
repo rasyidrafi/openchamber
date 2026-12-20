@@ -92,7 +92,11 @@ export default defineConfig({
     shareDocumentPlugin({
       uiSource: path.resolve(__dirname, '../ui/src'),
       aliases,
-      react: () => react({ babel: reactBabel }),
+      react: () => cacheReactBabel([react({ babel: reactBabel })], {
+        directory: path.join(os.homedir(), '.cache', 'openchamber', 'react-babel'),
+        root: realpathSync(path.resolve(__dirname, '../..')),
+        setup: reactBabel,
+      }),
     }),
     VitePWA({
       strategies: 'injectManifest',
@@ -118,6 +122,11 @@ export default defineConfig({
   },
   worker: {
     format: 'es',
+    rolldownOptions: {
+      transform: {
+        define: { __DIFFS_WORKER__: 'true' },
+      },
+    },
   },
   define: {
     'process.env': {},
@@ -156,7 +165,7 @@ export default defineConfig({
     outDir: path.resolve(__dirname, 'dist'),
     emptyOutDir: true,
     chunkSizeWarningLimit: 500,
-    rollupOptions: {
+    rolldownOptions: {
       input: {
         main: path.resolve(__dirname, 'index.html'),
         mobile: path.resolve(__dirname, 'mobile.html'),

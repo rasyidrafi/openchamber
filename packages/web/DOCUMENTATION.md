@@ -4,6 +4,11 @@
 
 This package owns the browser build, Vite plugins, development launchers and web test configuration. Browser bootstrap belongs to `src/DOCUMENTATION.md`, server contracts to `server/DOCUMENTATION.md`, and CLI contracts to `bin/lib/DOCUMENTATION.md`.
 
+## Build
+
+- Web and CLI build on Rolldown (Vite 8). Server, UI, and bundled OpenCode builds run through Rolldown; repeated stages are fingerprinted and cached under ~/.cache/openchamber/build (OPENCHAMBER_BUILD_CACHE_DIR overrides, OPENCHAMBER_NO_BUILD_CACHE=1 disables).
+- The release build (bun run --cwd packages/web build) runs server and UI in parallel; prepack still rebuilds the server. VS Code stays on Vite 7.
+
 ## Invariants
 
 - `type-check:server` checks all converted server and CLI implementations under
