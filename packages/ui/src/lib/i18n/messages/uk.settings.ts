@@ -14,6 +14,10 @@ import { thirdPartyIntegrationI18n } from './third-party-integrations.i18n';
 import { extensionCatalogI18n } from './extension-catalog.i18n';
 import { extensionPowersI18n } from './extension-powers.i18n';
 export const settingsDict = {
+  'settings.voice.call.title': 'Голосовий дзвінок',
+  'settings.voice.call.accountVoice': 'Голос налаштовується у вашому обліковому записі.',
+  'settings.voice.call.readOnly': 'Цей клієнт не може змінювати налаштування голосових дзвінків.',
+  'settings.voice.call.failed': 'Не вдалося завантажити або зберегти налаштування голосових дзвінків.',
   'settings.openchamber.visual.field.attachmentSaveMode': 'Зберігати вкладення як файли',
   'settings.openchamber.visual.field.attachmentSaveMode.none': 'Не зберігати',
   'settings.openchamber.visual.field.attachmentSaveMode.pasted-images': 'Лише вставлені зображення',

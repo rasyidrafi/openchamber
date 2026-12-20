@@ -15,6 +15,7 @@ const base: PlaceholderInput = {
   isDesktopExpandedInput: false,
   isSessionHydrating: true,
   messageCount: 0,
+  voiceMessageCount: 0,
   showsCachedRows: false,
   sessionIsWorking: false,
   spaceStopped: false,
@@ -53,5 +54,9 @@ describe("resolveSessionPlaceholder", () => {
     const html = markup({ ...base, isSessionHydrating: false })
     expect(html).not.toContain("data-chat-hydration-skeleton")
     expect(html).not.toContain("chat.container.sessionLoadError.title")
+  })
+
+  test("saved voice messages open the transcript without any text messages", () => {
+    expect(resolveSessionPlaceholder({ ...base, voiceMessageCount: 2, isSessionHydrating: false, loadStatus: 'ready' })).toBeUndefined()
   })
 })

@@ -48,6 +48,67 @@ const sources = {
 };
 
 describe('lead history', () => {
+  it('publishes only a verified voice task final answer, once', async () => {
+    const token = '00000000-0000-4000-8000-000000000001';
+    let metadata = { openchamber: { lead: { at: 1 } } };
+    const update = async (_id, decide) => {
+      const patch = decide(metadata);
+      if (patch) metadata = mergeMetadataPatch(metadata, patch);
+      return { changed: Boolean(patch) };
+    };
+    const actions = createLeadActions({ journal, createError, getSession: async () => ({ id: owner, directory: '/repo', metadata }), updateMetadata: update,
+      findVoicePrompt: async (_id, _directory, value) => value === token ? 'msg_prompt' : null });
+    await expect(actions.execute('lead.publish', { messageId: token }, owner, 'anchor')).resolves.toMatchObject({ pending: true });
+    await expect(actions.execute('lead.publish', { messageId: token }, owner, 'other')).rejects.toThrow('pending publication');
+    const answer = { id: 'answer', type: 'assistant', content: [{ type: 'text', text: 'Finished' }], finish: 'stop', time: { completed: 2 } };
+    const list = async () => ({ data: [{ id: 'idle', type: 'idle', outcome: 'succeeded' }, answer, { id: 'anchor', type: 'assistant' }] });
+    const publications = createPublications(journal, () => ({ message: { list } }), async () => '/repo', update);
+    publications.idle(owner);
+    await vi.waitFor(() => expect(metadata.openchamber.leadVoiceResults?.[token]).toEqual({ promptId: 'msg_prompt', answerMessageId: 'answer' }));
+    expect(metadata.openchamber.leadPublished.answer).toBe(true);
+    await expect(actions.execute('lead.publish', { messageId: token }, owner, 'later')).rejects.toThrow('already completed');
+    publications.stop();
+  });
+
+  it('does not attribute an interrupted or unrelated publication to a voice task', async () => {
+    const token = '00000000-0000-4000-8000-000000000001';
+    let metadata = { openchamber: { lead: { at: 1 } } };
+    const update = async (_id, decide) => {
+      const patch = decide(metadata);
+      if (patch) metadata = mergeMetadataPatch(metadata, patch);
+      return { changed: Boolean(patch) };
+    };
+    journal.stageVoicePublication(owner, 'voice-anchor', 1, token, 'msg_prompt');
+    journal.stagePublication(owner, 'other-anchor', 1);
+    const answer = id => ({ id, type: 'assistant', content: [{ type: 'text', text: id }], finish: 'stop', time: { completed: 2 } });
+    const list = async () => ({ data: [
+      { id: 'idle2', type: 'idle', outcome: 'succeeded' }, answer('other-answer'), { id: 'other-anchor', type: 'assistant' },
+      { id: 'idle1', type: 'idle', outcome: 'interrupted' }, answer('voice-answer'), { id: 'voice-anchor', type: 'assistant' },
+    ] });
+    const publications = createPublications(journal, () => ({ message: { list } }), async () => '/repo', update);
+    publications.idle(owner);
+    await vi.waitFor(() => expect(journal.publications.has(owner)).toBe(false));
+    expect(metadata.openchamber.leadPublished).toEqual({ 'other-answer': true });
+    expect(metadata.openchamber.leadVoiceResults).toBeUndefined();
+    publications.stop();
+  });
+
+  it('retires the oldest voice result when a lead reaches its retention limit', async () => {
+    const token = '00000000-0000-4000-8000-000000000001';
+    const older = Object.fromEntries(Array.from({ length: 512 }, (_, i) => [`old-${i}`, { promptId: `p${i}`, answerMessageId: `a${i}` }]));
+    let metadata = { openchamber: { lead: { at: 1 }, leadVoiceResults: older } };
+    const update = async (_id, decide) => { const patch = decide(metadata); if (patch) metadata = mergeMetadataPatch(metadata, patch); return { changed: Boolean(patch) }; };
+    journal.stageVoicePublication(owner, 'anchor', 1, token, 'msg_prompt');
+    const list = async () => ({ data: [{ id: 'idle', type: 'idle', outcome: 'succeeded' }, { id: 'answer', type: 'assistant', content: [{ type: 'text', text: 'Done' }], finish: 'stop', time: { completed: 2 } }, { id: 'anchor', type: 'assistant' }] });
+    const publications = createPublications(journal, () => ({ message: { list } }), async () => '/repo', update);
+    publications.idle(owner);
+    await vi.waitFor(() => expect(metadata.openchamber.leadVoiceResults[token]).toBeDefined());
+    expect(Object.keys(metadata.openchamber.leadVoiceResults)).toHaveLength(512);
+    expect(metadata.openchamber.leadVoiceResults['old-0']).toBeUndefined();
+    expect(metadata.openchamber.leadVoiceResults['old-1']).toBeDefined();
+    publications.stop();
+  });
+
   it('shares a large inventory across compact readers, retaining closed history and updating only the active assignment', () => {
     vi.useFakeTimers();
     vi.setSystemTime(100);

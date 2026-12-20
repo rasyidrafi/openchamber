@@ -14,6 +14,10 @@ import { thirdPartyIntegrationI18n } from './third-party-integrations.i18n';
 import { extensionCatalogI18n } from './extension-catalog.i18n';
 import { extensionPowersI18n } from './extension-powers.i18n';
 export const settingsDict = {
+  'settings.voice.call.title': 'שיחה קולית',
+  'settings.voice.call.accountVoice': 'הקול נקבע בחשבון שלך.',
+  'settings.voice.call.readOnly': 'לקוח זה אינו יכול לשנות את הגדרות השיחות הקוליות.',
+  'settings.voice.call.failed': 'לא ניתן לטעון או לשמור את הגדרות השיחות הקוליות.',
   'settings.openchamber.visual.field.attachmentSaveMode': 'שמירת קבצים מצורפים כקבצים',
   'settings.openchamber.visual.field.attachmentSaveMode.none': 'לא לשמור',
   'settings.openchamber.visual.field.attachmentSaveMode.pasted-images': 'רק תמונות שהודבקו',

@@ -119,6 +119,8 @@ import { clearLastActiveSession, persistLastActiveSession, readLastActiveSession
 import { createSessionDraftId, useSessionDraftsStore } from "@/stores/useSessionDraftsStore"
 import { persistWorktreeTopology, readPersistedWorktreeTopology } from "./worktree-topology-cache"
 import { rememberRuntimeLiveStatus } from "./runtime-live-memory"
+import { withVoiceContext, type VoiceContext } from "./voice-context"
+import { getAuthoritativeSessionDirectory, resolveDirectoryKey } from "./session-directory-authority"
 import { showChatsSectionForNewChat } from "./chats-section-visibility"
 import {
   createInputHistoryIdentity,
@@ -143,11 +145,15 @@ export async function routeMessage(params: Pick<SendMessageOptions, "isCurrentRu
   beforeSend?: () => void | Promise<void>
   onMessageMinted?: (messageId: string) => void
   markBusy?: boolean
+  voiceContext?: VoiceContext | null
 }): Promise<'command' | 'prompt' | 'shell'> {
   const assertRuntimeCurrent = () => {
     if (params.isCurrentRuntime?.() === false || (params.runtimeKey !== undefined && params.runtimeKey !== getRuntimeKey())) {
       throw new Error("Message was not sent because the runtime changed.")
     }
+    if (!params.voiceContext?.parts.length) return
+    const liveDirectory = getAuthoritativeSessionDirectory(params.sessionId)
+    if (liveDirectory && liveDirectory !== normalizePath(params.directory)) throw new Error("Message was not sent because the session directory changed.")
   }
   assertRuntimeCurrent()
   const requestDirectory = params.directory ?? undefined
@@ -187,6 +193,7 @@ export async function routeMessage(params: Pick<SendMessageOptions, "isCurrentRu
     assertRuntimeCurrent()
     params.appendSubmissions?.()
     const commandContext = [
+      ...(params.voiceContext?.parts ?? []),
       ...contextItems,
       ...skillInstructionContext(),
     ]
@@ -202,6 +209,7 @@ export async function routeMessage(params: Pick<SendMessageOptions, "isCurrentRu
       delivery: params.delivery,
       directory: sendDirectory(),
       beforeSend: params.beforeSend,
+      onSyntheticAccepted: params.voiceContext?.accepted,
       commitRevert: revertStaged ? () => commitSessionRevert(params.sessionId, sendDirectory()) : undefined,
     })
     return 'command'
@@ -220,7 +228,7 @@ export async function routeMessage(params: Pick<SendMessageOptions, "isCurrentRu
     content: promptContent,
     directory: requestDirectory,
     files: sendFiles,
-    context: contextItems,
+    context: [...(params.voiceContext?.parts ?? []), ...contextItems],
     ready: params.ready,
     markBusy: params.markBusy, steer: params.delivery === 'steer', messageIds: params.messageIds,
     appendSubmissions: params.appendSubmissions,
@@ -243,6 +251,7 @@ export async function routeMessage(params: Pick<SendMessageOptions, "isCurrentRu
         skills: skills && { ...skills, instructionId: params.messageIds?.skillInstruction },
         assertPending: assertRuntimeCurrent,
         beforeSend: params.beforeSend,
+        onSyntheticAccepted: params.voiceContext?.accepted,
         commitRevert,
       }).then(() => {})
     },
@@ -408,15 +417,6 @@ export type SessionUIState = {
 
 
 
-const resolveDirectoryKey = (session: Session): string | null => {
-  const sessionRecord = session as Session & {
-    directory?: string | null
-    project?: { worktree?: string | null } | null
-  }
-  return normalizePath(sessionRecord.directory ?? null)
-    ?? normalizePath(sessionRecord.project?.worktree ?? null)
-}
-
 const safeStorage = getDeferredSafeStorage()
 const DRAFT_TARGET_STORAGE_KEY = "oc.chatInput.lastDraftTarget"
 
@@ -450,17 +450,6 @@ const persistDraftTarget = (target: PersistedDraftTarget): void => {
 const getAttachmentForSession = (sessionId: string | null | undefined): SessionWorktreeAttachment | undefined => {
   if (!sessionId) return undefined
   return useSessionWorktreeStore.getState().getAttachment(sessionId)
-}
-
-const getAuthoritativeSessionDirectory = (sessionId: string): string | null => {
-  const target = getAllSyncSessions().find((s) => s.id === sessionId)
-  const recordDirectory = target ? resolveDirectoryKey(target) : null
-  if (recordDirectory) return normalizePath(recordDirectory)
-  const globalSession = useGlobalSessionsStore.getState().entityById.get(sessionId)
-  const globalDirectory = normalizePath(globalSession?.directory)
-  if (globalDirectory) return globalDirectory
-  const owningDirectory = getSyncSessionDirectory(sessionId)
-  return owningDirectory ? normalizePath(owningDirectory) : null
 }
 
 export const getRememberedSessionDirectory = (sessionId: string): {
@@ -1980,7 +1969,7 @@ export const useSessionUIStore = create<SessionUIState>()((set, get) => ({
       const settleSentSelection = targetSessionId
         ? useSelectionStore.getState().captureSessionSelectionSentSettlement(targetSessionId, providerID, modelID, effectiveAgent, variant, keep)
         : undefined
-      const routed = await routeMessage({
+      const sendRouted = (voiceContext: VoiceContext | null) => routeMessage({
         runtimeKey: capturedRuntimeKey, isCurrentRuntime: isCurrentRuntimeInstance,
         sessionId: targetSessionId || "",
         directory: currentSessionDirectory,
@@ -1998,6 +1987,7 @@ export const useSessionUIStore = create<SessionUIState>()((set, get) => ({
         delivery: options?.delivery,
         skills: options?.skills,
         metadata: options?.metadata,
+        voiceContext,
         ready: knowledgeSync,
         beforeSend: options?.progress?.requestLeaving,
         onMessageMinted: options?.progress?.messageMinted,
@@ -2005,7 +1995,10 @@ export const useSessionUIStore = create<SessionUIState>()((set, get) => ({
           additionalParts?.map((part, index) => ({ ...part, id: part.id ?? options?.messageIds?.context(index) })),
           inputMode === "shell" ? null : targetSessionId, currentSessionDirectory, Date.now(), options?.messageIds?.context(additionalParts?.length ?? 0),
         ),
-      }).catch((error) => {
+      })
+      const routed = await (targetSessionId && currentSessionDirectory && inputMode !== 'shell'
+        ? withVoiceContext({ runtimeKey: capturedRuntimeKey, directory: currentSessionDirectory, sessionId: targetSessionId, isCurrent: isCurrentRuntimeInstance }, sendRouted)
+        : sendRouted(null)).catch((error) => {
         const selection = useSelectionStore.getState()
         if (carriedPick && selection.getSessionAgentPick(carriedPick.sessionId) === null
           && selection.getSessionAgentSelection(carriedPick.sessionId) === carriedPick.agent) {

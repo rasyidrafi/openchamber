@@ -6,13 +6,9 @@ This module owns composer and plain-field dictation controls, composer overlay i
 
 ## Invariants
 
-- The main chat offers Conversation in the recording overlay and remembers the
-  last mode on this device. A switch transfers the current recording into one
-  spoken turn. End releases the microphone and playback, leaving the draft and
-  any running agent work intact. Plain fields and pinned chats keep dictation.
-  A conversation targets the column session, so a BTW form never escalates to
-  one: the form's `data-btw-composer` mark keeps its recording as dictation
-  into the BTW draft, and the overlay offers no voice-chat switch there.
+- Chat uses dictation only. The microphone and shortcut ignore a saved
+  Conversation preference, and the recording overlay offers no mode switch.
+  Message playback remains independent of voice input.
 
 - A plain field's recording lives in `FieldDictationHost` at the app root, never in the field: a panel tab, a project switch or a closed panel unmounts or hides the field. `lib/dictation/fieldDictation.ts` holds the recordings by field key. The transcript goes to the field captured at start, mounted or not; starting in another field finishes the running one into its own.
 - Closing a field's panel finishes its recording, however the panel closes. A panel registers itself with `useFieldPanelOpen`; a tab switch inside it keeps the registration, so the recording goes on. The check runs after the commit, so a panel that re-registers in the same update has not closed.

@@ -5,6 +5,8 @@ import { createRoot, type Root } from 'react-dom/client';
 
 import type { LatestReply, LatestReplyRecord } from '@/lib/messages/latestReply';
 import { useAutoReadAloud, type AutoReadAloudOptions } from './useAutoReadAloud';
+import { beginVoiceCallActivity } from '@/lib/voice/callActivity';
+import { startReading } from '@/lib/voice/activeReading';
 
 let root: Root | null = null;
 let host: HTMLElement;
@@ -83,6 +85,40 @@ afterEach(() => {
 });
 
 describe('useAutoReadAloud', () => {
+    test('a voice call stops reading, consumes replies, and restores reading after hangup', async () => {
+        const { calls, play } = recorder();
+        const claims: string[] = [];
+        const claim = async (id: string) => { claims.push(id); return true; };
+        const props = { sessionKey: 'ses_1', ready: true, sessionIsActive: true, reply: null, enabled: true, play, claim };
+        await mount(props);
+        let end = () => {};
+        await act(async () => { end = beginVoiceCallActivity('ses_1'); });
+        await mount({ ...props, reply: reply('during') });
+        await act(async () => end());
+        await mount({ ...props, reply: reply('during') });
+        expect(claims).toEqual([]);
+        expect(calls).toEqual([]);
+        await mount({ ...props, reply: reply('after') });
+        expect(calls).toEqual(['Text of after']);
+        await mount({ ...props, reply: reply('during') });
+        expect(calls).toEqual(['Text of after']);
+    });
+
+    test('a call stops current playback and invalidates a pending claim even after hangup', async () => {
+        const { calls, play } = recorder();
+        let resolveClaim: (claimed: boolean) => void = () => {};
+        const claim = () => new Promise<boolean>((resolve) => { resolveClaim = resolve; });
+        const props = { sessionKey: 'ses_1', ready: true, sessionIsActive: true, reply: null, enabled: true, play, claim };
+        await mount(props);
+        await mount({ ...props, reply: reply('pending') });
+        let stopped = false;
+        startReading('message', () => { stopped = true; });
+        let end = () => {};
+        await act(async () => { end = beginVoiceCallActivity('ses_1'); end(); });
+        expect(stopped).toBe(true);
+        await act(async () => resolveClaim(true));
+        expect(calls).toEqual([]);
+    });
     const setVisible = (visible: boolean) => {
         Object.defineProperty(document, 'visibilityState', { configurable: true, value: visible ? 'visible' : 'hidden' });
         document.dispatchEvent(new window.Event('visibilitychange'));

@@ -163,7 +163,7 @@ export const createCompactControlSchema = (
   };
 
   const leadParameters: ParameterMap = pick(merged, [
-    'topic', 'decision', 'reason', 'supersedes', 'directionId', 'before', 'brief',
+    'topic', 'decision', 'reason', 'supersedes', 'directionId', 'before', 'brief', 'messageId',
     'edits', 'strands', 'tracks', 'questions', 'news', 'suggestions',
   ]);
 

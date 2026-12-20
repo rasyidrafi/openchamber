@@ -538,6 +538,34 @@ describe('space dispatcher', () => {
     expect(inside.seen).toHaveLength(0);
   });
 
+  it('keeps space-scoped voice calls off both space and host, including in enterprise mode', async () => {
+    await start();
+    try {
+      for (const enterprise of [false, true]) {
+        if (enterprise) process.env.OPENCHAMBER_ENTERPRISE_MODE = '1';
+        else delete process.env.OPENCHAMBER_ENTERPRISE_MODE;
+        for (const method of ['GET', 'POST']) {
+          for (const selector of ['query', 'header', 'prefix']) {
+            const route = `/voice-call/${method === 'GET' ? 'config' : 'calls'}`;
+            const directory = encodeURIComponent(`/spaces/${ID}/repo`);
+            const target = selector === 'prefix' ? `/api/spaces/${ID}${route}` : `/api${route}${selector === 'query' ? `?directory=${directory}` : ''}`;
+            const headers = selector === 'header' ? { 'x-opencode-directory': directory } : {};
+            const response = await fetch(host.url(target), { method, headers });
+            expect(response.status, `${enterprise} ${method} ${selector}`).toBe(403);
+            expect((await response.json()).code).toBe('host_only_route');
+            expect(inside.seen).toHaveLength(0);
+            expect(transport.calls.connect).toBe(0);
+          }
+        }
+      }
+      const allowed = await fetch(host.url(`/api/spaces/${ID}/session/ses_1`));
+      expect(allowed.status).toBe(200);
+      expect(inside.seen).toHaveLength(1);
+    } finally {
+      delete process.env.OPENCHAMBER_ENTERPRISE_MODE;
+    }
+  });
+
   it('refuses a request that names a space directory and a directory outside that space, in either order', async () => {
     await start();
     const space = encodeURIComponent(`/spaces/${ID}/repo`);

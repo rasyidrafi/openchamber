@@ -114,6 +114,7 @@ describe('agent tool action allowlist', () => {
     ['session.create', { projectId: 'project-1' }],
     ['session.send', { sessionId: 'ses_1', prompt: 'Next step' }],
     ['session.fork', { sessionId: 'ses_1', messageId: 'msg_1' }],
+    ['lead.publish', { messageId: '00000000-0000-4000-8000-000000000001' }],
     ['session.status', { sessionId: 'ses_1' }],
     ['session.messages', { sessionId: 'ses_1', limit: 1 }],
     ['session.markDone', { sessionId: 'ses_1' }],
@@ -475,6 +476,7 @@ describe('managed agent tool runtime', () => {
     const tool = await loadTools(dataDir, 'schema');
     expect(tool.openchamber).not.toHaveProperty('title');
     expect(tool.openchamber_lead.options).toEqual({ codemode: true, permission: 'openchamber' });
+    expect(tool.openchamber_lead.input.properties.parameters.properties.messageId).toMatchObject({ type: 'string' });
     expect(tool.openchamber_pool.options).toEqual({ codemode: true, permission: 'openchamber' });
     expect(tool.openchamber.input.properties.action.enum).toEqual([
       'projects.list', 'models.search', 'machines.list', 'session.create', 'session.send',

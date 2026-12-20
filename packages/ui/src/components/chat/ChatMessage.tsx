@@ -48,6 +48,7 @@ import { useGlobalSessionsStore } from '@/stores/useGlobalSessionsStore';
 import { getContextObligatoryMessages } from '@/lib/contextObligatoryMessages';
 import { setContextObligatoryMessage } from '@/sync/session-actions';
 import { isCachedTranscriptRecord } from '@/sync/transcript-cache';
+import { isVoiceTranscriptMessage } from '@/lib/voice/callHistory';
 import { isVSCodeRuntime } from '@/lib/desktop';
 import { useChatColumnActions } from './chatColumnSession';
 import { MessageSelectionMark } from './messageSelection/MessageSelectionMark';
@@ -96,7 +97,8 @@ const ChatMessage: React.FC<ChatMessageProps> = ({
     const { t } = useI18n();
     const { isMobile, isTablet, hasTouchInput } = useDeviceInfo();
     const alwaysShowMessageActions = isMobile || isTablet;
-    const canPinIntoContext = !isVSCodeRuntime();
+    const voiceTranscript = isVoiceTranscriptMessage(message.info);
+    const canPinIntoContext = !voiceTranscript && !isVSCodeRuntime();
     const messageContainerRef = React.useRef<HTMLDivElement | null>(null);
     const slice = React.useContext(MessageSliceContext);
     const sliceName = slice?.from ? `${slice.from.partId}:${slice.from.offset}` : undefined;
@@ -114,7 +116,7 @@ const ChatMessage: React.FC<ChatMessageProps> = ({
 
     const [copiedCode, setCopiedCode] = React.useState<string | null>(null);
     const [copiedMessage, setCopiedMessage] = React.useState(false);
-    const handleCopyLink = useCopyMessageLink(message.info.sessionID, message.info.id);
+    const handleCopyLink = useCopyMessageLink(voiceTranscript ? undefined : message.info.sessionID, message.info.id);
     const sliceBounds = slice ? `${sliceName ?? ''}-${slice.to?.partId ?? ''}:${slice.to?.offset ?? ''}` : '';
     const { expandedTools, toggleTool: handleToggleTool } = useExpandedTools(message.info.id, sliceBounds);
     const [popupContent, setPopupContent] = React.useState<ToolPopupContent>({
@@ -126,7 +128,7 @@ const ChatMessage: React.FC<ChatMessageProps> = ({
     const messageRole = React.useMemo(() => deriveMessageRole(message.info), [message.info]);
     const isUser = messageRole.isUser;
     const isPending = isWaitingSteer(message.info);
-    const historyActionsLocked = isPending || isCachedTranscriptRecord(message.info);
+    const historyActionsLocked = isPending || isCachedTranscriptRecord(message.info) || voiceTranscript;
     const chatSurfaceMode = useChatSurfaceMode();
 
     const sessionId = message.info.sessionID;

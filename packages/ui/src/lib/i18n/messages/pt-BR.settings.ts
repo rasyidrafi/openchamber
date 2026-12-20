@@ -14,6 +14,10 @@ import { thirdPartyIntegrationI18n } from './third-party-integrations.i18n';
 import { extensionCatalogI18n } from './extension-catalog.i18n';
 import { extensionPowersI18n } from './extension-powers.i18n';
 export const settingsDict = {
+  'settings.voice.call.title': 'Chamada de voz',
+  'settings.voice.call.accountVoice': 'A voz é controlada pela sua conta.',
+  'settings.voice.call.readOnly': 'Este cliente não pode alterar as configurações de chamada de voz.',
+  'settings.voice.call.failed': 'Não foi possível carregar ou salvar as configurações de chamada de voz.',
   'settings.openchamber.visual.field.attachmentSaveMode': 'Salvar anexos como arquivos',
   'settings.openchamber.visual.field.attachmentSaveMode.none': 'Não salvar',
   'settings.openchamber.visual.field.attachmentSaveMode.pasted-images': 'Só imagens coladas',

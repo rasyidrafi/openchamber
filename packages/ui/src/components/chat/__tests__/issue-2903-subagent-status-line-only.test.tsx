@@ -15,6 +15,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
+import { renderToStaticMarkup } from 'react-dom/server';
 import type { Message, Part } from '@/lib/opencode/model';
 
 mock.module('sonner', () => ({
@@ -58,11 +59,11 @@ mock.module('@/stores/useTodosPersistStore', () => ({
 const { useSessionMessageRecords } = await import('@/sync/sync-context');
 const { ChildStoreManager } = await import('@/sync/child-store');
 const { getSessionMaterializationStatus } = await import('@/sync/materialization');
+const { resolveSessionPlaceholder } = await import('../column/sessionPlaceholder');
 import type { State } from '@/sync/types';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const readSource = (...segments: string[]) => readFileSync(join(__dirname, '..', ...segments), 'utf-8');
-const sessionPlaceholderSource = readSource('column', 'sessionPlaceholder.tsx');
 const composerSlotSource = readSource('column', 'ComposerSlot.tsx');
 const syncContextSource = readSource('..', '..', 'sync', 'session-message-records.ts');
 
@@ -256,16 +257,26 @@ describe('issue #2903 busy subagent status-line-only', () => {
     // before it and must not render one of its own. The empty state itself no
     // longer lives here: the draft surface owns it since the draft transition
     // animation landed.
-    expect(sessionPlaceholderSource).toContain('if (messageCount === 0 && !sessionIsWorking)');
+    const input: Parameters<typeof resolveSessionPlaceholder>[0] = {
+      t: (key) => key,
+      draftOpen: false,
+      draftPresentationExiting: false,
+      useCompactDraftLayout: false,
+      isDesktopExpandedInput: false,
+      isSessionHydrating: false,
+      messageCount: 0,
+      voiceMessageCount: 0,
+      showsCachedRows: false,
+      sessionIsWorking: false,
+      spaceStopped: false,
+      effectiveSessionDirectory: DIRECTORY,
+      loadStatus: 'ready',
+      authSessionExpired: false,
+      retrySessionLoad: () => undefined,
+    };
+    const idle = resolveSessionPlaceholder(input);
+    expect(/^<div\b[^>]*><\/div>$/.test(renderToStaticMarkup(<>{idle}</>))).toBe(true);
+    expect(resolveSessionPlaceholder({ ...input, sessionIsWorking: true })).toBeUndefined();
     expect(composerSlotSource).toContain('<StatusRowContainer />');
-
-    const emptyIdleGuard = 'if (messageCount === 0 && !sessionIsWorking)';
-    const emptyIdleReturn = sessionPlaceholderSource.indexOf(emptyIdleGuard);
-    expect(emptyIdleReturn).toBeGreaterThan(-1);
-    const emptyIdleBlock = sessionPlaceholderSource.slice(
-      emptyIdleReturn,
-      emptyIdleReturn + 1600,
-    );
-    expect(emptyIdleBlock).not.toContain('<StatusRowContainer />');
   });
 });

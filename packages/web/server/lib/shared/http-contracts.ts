@@ -26,6 +26,7 @@ export interface Request<Body = unknown, Params = Record<string, string>, Search
 }
 
 export interface Response<Body = unknown> extends ServerResponse {
+  locals: { voiceOwner?: string; voiceCanConfigure?: boolean };
   status<Code>(code: Code): this;
   json(body: Body): this;
   send(body?: Body): this;

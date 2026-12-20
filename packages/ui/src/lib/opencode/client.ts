@@ -21,7 +21,6 @@ import type { FilesAPI } from "../api/types"
 import { getDesktopHomeDirectory } from "../desktop"
 import { isAmbiguousTransportFailure, isDefiniteTransportFailure, markAmbiguousTransportFailure, markDefiniteTransportFailure, markUndeliveredTransportFailure } from "@/lib/relay/transport-error"
 import { FilesystemError, parseFilesystemErrorReason } from "@/lib/api/files-errors"
-import type { ContextPartMetadata } from "@/lib/messages/contextParts"
 import { getRuntimeUrlResolver } from "@/lib/runtime-url"
 import { runtimeFetch } from "@/lib/runtime-fetch"
 import { captureRuntimeCleanup } from "@/lib/runtime-cleanup"
@@ -70,7 +69,8 @@ import { runningShellFromWire, shellCancellationNote, type RunningShell, type Sh
 import { runningImageJobFromWire, type RunningImageJob } from "./background-image"
 import { writeTempFiles, type TempFileResult, type TempFileSource } from "./temp-files"
 import { subagentCancellationNote } from "./subagent-run"
-import { toJsonRecord } from "./json"
+import { admitSyntheticContext, type SyntheticContextInput } from "./synthetic-context"
+export type { SyntheticContextInput } from "./synthetic-context"
 import { projectProviderCatalog, type ProviderCatalog } from "./provider-catalog"
 import { readMessageThroughAncestors } from "./message-ownership"
 import { readRevertRestorePaths } from "./revert-restore-paths"
@@ -491,13 +491,6 @@ const fsHomeResponseSchema = z.object({
   canonicalChatsRoot: fsAbsolutePathSchema.optional(),
   canonicalLegacyChatsRoot: fsAbsolutePathSchema.optional(),
 })
-
-export type SyntheticContextInput = {
-  id?: string
-  text: string
-  metadata?: ContextPartMetadata
-  description?: string
-}
 
 const pageCursor = (cursor: { previous?: string | null; next?: string | null }) =>
   compact({ previous: cursor.previous ?? undefined, next: cursor.next ?? undefined })
@@ -1196,6 +1189,7 @@ class OpencodeService {
     skills?: SkillMentions
     assertPending?: () => void
     beforeSend?: () => void | Promise<void>
+    onSyntheticAccepted?: (id: string) => void | Promise<void>
     commitRevert?: () => Promise<void>
   }): Promise<string> {
     const { assertCanSend, isCurrent, admit } = captureSendRuntime(params.runtimeKey, params.assertPending)
@@ -1225,17 +1219,8 @@ class OpencodeService {
         commitRevert = undefined
       }
       admit()
-      await call("session.synthetic", () =>
-        this.clientFor(params.directory).session.synthetic({
-          sessionID: params.id,
-          id: noteSentMessage(item.id ?? ascendingId("msg")),
-          text: item.text,
-          description: item.description,
-          metadata: item.metadata ? toJsonRecord(item.metadata) : undefined,
-          delivery: params.delivery,
-          resume: false,
-        }),
-      )
+      await admitSyntheticContext(params, item, (request) => call("session.synthetic", () =>
+        this.clientFor(params.directory).session.synthetic(request)), noteSentMessage(item.id ?? ascendingId("msg")))
     }
     const prompt = async (skills: readonly SkillAttachmentRef[]) => {
       admit()
@@ -1298,6 +1283,7 @@ class OpencodeService {
     delivery?: SessionInboxDelivery
     directory?: string | null
     beforeSend?: () => void | Promise<void>
+    onSyntheticAccepted?: (id: string) => void | Promise<void>
     commitRevert?: () => Promise<void>
   }): Promise<void> {
     const { assertCanSend, isCurrent } = captureSendRuntime(params.runtimeKey)
@@ -1312,17 +1298,8 @@ class OpencodeService {
       }
       for (const item of context) {
         assertCanSend()
-        await call("session.synthetic", () =>
-          this.clientFor(params.directory).session.synthetic({
-            sessionID: params.id,
-            id: item.id,
-            text: item.text,
-            description: item.description,
-            metadata: item.metadata ? toJsonRecord(item.metadata) : undefined,
-            delivery: params.delivery,
-            resume: false,
-          }),
-        )
+        await admitSyntheticContext(params, item, (request) => call("session.synthetic", () =>
+          this.clientFor(params.directory).session.synthetic(request)))
       }
       assertCanSend()
       await params.beforeSend?.()

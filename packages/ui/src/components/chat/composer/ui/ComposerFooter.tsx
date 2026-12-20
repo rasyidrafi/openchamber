@@ -4,6 +4,7 @@ import React from 'react';
 
 import { SessionGoalButton, SessionGoalObjectiveCounter } from '@/components/chat/SessionGoalButton';
 import { ComposerDictation } from '@/components/dictation/ComposerDictation';
+import { VoiceCallButton } from './VoiceCallButton';
 import { Icon } from '@/components/icon/Icon';
 import type { GuestAttachItem } from '@/hooks/useGuestSurfaces';
 import { useI18n } from '@/lib/i18n';
@@ -207,6 +208,7 @@ function ComposerFooterView(props: ComposerFooterProps) {
                         <div className="flex items-center min-w-0 gap-x-1 justify-end">
                             {waitingForOpenCode ? <OpenCodeStartupNote /> : null}
                             <div className="flex items-center gap-x-1 flex-shrink-0">
+                                {!isBtw && !newSessionDraftOpen && <VoiceCallButton sessionId={currentSessionId} directory={directory} disabled={dictationActive} buttonClass={footerIconButtonClass} iconClass={iconSizeClass} selection={pinnedSelection} />}
                                 {showDictation ? <Tooltip><TooltipTrigger asChild><button
                                     type="button"
                                     className={footerIconButtonClass}
@@ -279,6 +281,7 @@ function ComposerFooterView(props: ComposerFooterProps) {
                     <div className={cn('flex items-center flex-1 justify-end', isVSCode ? cn(footerGapClass, 'md:gap-x-3') : 'gap-x-2')} data-dictation-chain="true">
                         {waitingForOpenCode ? <OpenCodeStartupNote className="flex-shrink-0" /> : null}
                         {parallelRun ? <MemoModelControls className={cn('flex-1 min-w-0')} agentOnly /> : isBtw ? <ModelControls className={cn('flex-1 min-w-0 justify-end')} sessionId={modelSessionId ?? null} selection={btwSelection} rememberVariantPicks={false} modelSelectorOpen={btwModelSelectorOpen} onModelSelectorOpenChange={onBtwModelSelectorOpenChange} /> : pinnedSelection ? <ModelControls className={cn('flex-1 min-w-0 justify-end')} sessionId={currentSessionId} selection={pinnedSelection} rememberVariantPicks /> : <MemoModelControls className={cn('flex-1 min-w-0 justify-end')} onRunInParallel={onRunInParallel} />}
+                        {!isBtw && !newSessionDraftOpen && !parallelRun && <VoiceCallButton sessionId={currentSessionId} directory={directory} disabled={dictationActive} buttonClass={footerIconButtonClass} iconClass={iconSizeClass} selection={pinnedSelection} />}
                         <MemoComposerDictation
                             radius={chatInputRadius}
                             isMobile={isMobile}

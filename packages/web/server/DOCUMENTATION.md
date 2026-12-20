@@ -152,7 +152,7 @@ it imports.
   turn-end notifications. Private relay hosting and
   outgoing or received shared pages require the pinned self-hosted relay;
   uploads and link opening cannot choose another relay. External tunnels are
-  refused, speech stays on this machine, push omits conversation content and
+  refused, speech stays on this machine, Voice Call is disabled because it uses a separate provider, push omits conversation content and
   update checks omit usage reporting.
 - Settings and service environment overlays do not reach managed OpenCode,
   because a variable can add a provider key. Git, terminals and exec still

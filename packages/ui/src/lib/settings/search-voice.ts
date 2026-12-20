@@ -2,6 +2,7 @@ import { useConfigStore } from '@/stores/useConfigStore';
 import type { SettingsSearchItem } from './search';
 
 export const VOICE_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
+  { id: 'voice.call', page: 'voice', titleKey: 'settings.voice.call.title', keywords: ['voice call', 'realtime', 'live', 'model', 'api key', 'base url'] },
   { id: 'voice.input', page: 'voice', titleKey: 'settings.voice.page.field.enableVoiceInput', keywords: ['microphone', 'dictation', 'misheard', 'correct', 'small model'] },
   { id: 'voice.conversation', page: 'voice', titleKey: 'voice.chat.mode', keywords: ['conversation', 'hands free', 'voice', 'microphone'] },
   { id: 'voice.preferences', page: 'voice', titleKey: 'settings.voice.page.assistant', keywords: ['speech rate', 'speech pitch', 'speech volume', 'voice preferences'] },

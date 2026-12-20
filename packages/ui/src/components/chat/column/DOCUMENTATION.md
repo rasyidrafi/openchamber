@@ -128,6 +128,8 @@ Automatic speech uses the reply message ID so its message button shows playback 
 
 ### Voice conversations
 
+Voice Call history loads in the owning chat column before the transcript mounts. A session can contain saved calls without any OpenCode messages, so the column counts both sources when choosing the empty placeholder. Voice records join the rendered timeline without entering the OpenCode history paging or rewind path.
+
 The primary column keeps the voice session live while the user looks at files, diffs or another chat. A background conversation retains its own history, activity, permissions, forms and reply stream. Only the explicit transfer action changes the recipient, between turns. A new chat adopts the session ID minted for its first voice turn. Leaving an unsubmitted draft or switching runtimes ends capture. Permissions and forms in the voice session pause capture. Only Stop agent aborts work.
 
 Voice turns send plain prompts with a per-turn synthetic style instruction and use steering during work. They bypass draft submission, including its attachments and goal. Both foreground and background columns feed the voice session the same transcript as the selected view. Lead Chat exposes direct replies and published results, while Activity includes background steps. Switching to Chat drops hidden speech by matching the actual text parts, since a visible card can share a message ID with hidden text. Local synthesis can prepare the first sentence during streaming.

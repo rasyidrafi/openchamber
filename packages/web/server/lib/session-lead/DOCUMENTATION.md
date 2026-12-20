@@ -8,6 +8,16 @@ answer in a successful turn qualifies. Steering or another tool cancels it.
 Merge `openchamber.leadPublished[answerID] = true` before removing the request;
 replay writes the same key. No inbox entry or model wake is involved.
 
+A voice task carries a UUID marker in its admitted user prompt. The lead may
+pass that UUID as `messageId` to `lead.publish` when the task is finished.
+The server verifies exactly one matching prompt in the newest 2,000 messages and
+stages its ID with the publication. A successful final answer records
+`openchamber.leadVoiceResults[token] = { promptId, answerMessageId }` with the
+publication. A duplicate marker, duplicate pending publication or already
+completed token is refused. Failed or interrupted publications never receive
+a result. The most recent 512 results remain in session metadata; adding a
+result removes the oldest record. A retained result is never overwritten.
+
 ## Ownership
 
 A lead is a session the user marked, or asked an agent to start, to own a direction of work

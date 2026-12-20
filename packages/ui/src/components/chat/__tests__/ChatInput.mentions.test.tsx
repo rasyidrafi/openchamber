@@ -189,7 +189,7 @@ type Composer = {
   choose: (text: string) => Promise<void>;
 };
 
-type ComposerOptions = { startDirectory: string | null; pinned?: boolean; column?: boolean; fullChat?: boolean };
+type ComposerOptions = { startDirectory: string | null; pinned?: boolean; column?: boolean; fullChat?: boolean; voiceConversation?: boolean };
 
 // Bun starts the next test when one times out, but the timed-out body keeps running. Its act() would
 // overlap the next test's, and React then stops rendering inside act() for the rest of the file, so
@@ -228,13 +228,13 @@ const mountComposer = async (run: (composer: Composer) => Promise<void>, options
   document.body.append(container);
   const root = createRoot(container);
   try {
-    const Surface = options?.fullChat ? (await import('../ChatContainer')).ChatContainer : ChatInput;
+    const Chat = options?.fullChat ? (await import('../ChatContainer')).ChatContainer : null;
     await act(async () => root.render(
       <RuntimeAPIContext.Provider value={runtimeAPIs}><ThemeSystemProvider><I18nProvider>
         <SyncProvider sdk={sdk} directory={DIRECTORY}>
           <ChatColumnSessionContext.Provider value={options?.pinned || options?.column ? { sessionId, directory: DIRECTORY } : null}>
             <ChatColumnActionsContext.Provider value={{ pinned: Boolean(options?.pinned), openSession: () => {}, openTimelineDialog: () => {}, focusInput: () => {} }}>
-              <Surface />
+              {Chat ? <Chat voiceConversation={options?.voiceConversation} /> : <ChatInput />}
             </ChatColumnActionsContext.Provider>
           </ChatColumnSessionContext.Provider>
         </SyncProvider>
@@ -792,6 +792,21 @@ test('on a phone, a Send tap that queues a follow-up while an input method commi
   }
 });
 
+test('chat opens dictation even with a saved conversation preference', async () => {
+  const { rememberConversation, prefersConversation } = await import('@/lib/voice/conversation');
+  const preferred = prefersConversation();
+  rememberConversation(true);
+  try {
+    await withDictation(async ({ container }) => {
+      const overlay = container.querySelector('.oc-dictation-overlay');
+      expect(overlay?.querySelector('[aria-label="Insert transcript"]')).toBeTruthy();
+      expect(overlay?.textContent).not.toContain('Conversation');
+    }, run => withComposer(run, { fullChat: true, startDirectory: null }));
+  } finally {
+    rememberConversation(preferred);
+  }
+});
+
 test('voice stays with the original session and waits for actual microphone input', async () => {
   const { rememberConversation, prefersConversation, useConversationOwner } = await import('@/lib/voice/conversation');
   const worker = globalThis.Worker;
@@ -920,7 +935,7 @@ test('voice stays with the original session and waits for actual microphone inpu
       await act(async () => transfer?.click());
       expect(owner()?.target.sessionId).toBe(other);
       expect(container.textContent).toContain('Mic off');
-    }, { fullChat: true, startDirectory: null });
+    }, { fullChat: true, voiceConversation: true, startDirectory: null });
   } finally {
     rememberConversation(preferred);
     send.mockRestore();
@@ -933,7 +948,7 @@ test('voice stays with the original session and waits for actual microphone inpu
   }
 });
 
-const withPhoneDictation = async (run: (composer: Composer, finishAudioStop: () => void) => Promise<void>) => {
+const withDictation = async (run: (composer: Composer, finishAudioStop: () => void) => Promise<void>, mount = withPhoneComposer) => {
   const { dictationEnabled } = useConfigStore.getState();
   let finishAudioStop!: () => void;
   const audioStop = new Promise<void>((resolve) => { finishAudioStop = resolve; });
@@ -953,7 +968,7 @@ const withPhoneDictation = async (run: (composer: Composer, finishAudioStop: () 
   const transcript = spyOn(DictationStreamSender.prototype, 'finish').mockResolvedValue({ dictationId: 'test', text: 'dictated' });
   useConfigStore.setState({ dictationEnabled: true });
   try {
-    await withPhoneComposer(async (composer) => {
+    await mount(async (composer) => {
       const form = composer.container.querySelector('form')!;
       try {
         await act(async () => window.dispatchEvent(new CustomEvent('openchamber:dictation-toggle', { detail: { composer: form, startOnly: true } })));
@@ -1021,7 +1036,7 @@ test('dictation works in a pending btw, like the main composer', async () => {
 test('two mobile Insert and send taps while audio stops send one transcript and let the composer collapse', async () => {
   const send = spyOn(opencodeClient, 'sendMessage').mockImplementation(sendResolvingSelection);
   try {
-    await withPhoneDictation(async ({ container }, finishAudioStop) => {
+    await withDictation(async ({ container }, finishAudioStop) => {
       const content = container.querySelector<HTMLElement>('.cm-content')!;
       const confirm = container.querySelector<HTMLButtonElement>('button[aria-label="Insert and send"]')!;
       await act(async () => {
@@ -1050,7 +1065,7 @@ test('two mobile Insert and send taps while audio stops send one transcript and 
 test('mobile dictation cleanup leaves an ordinary Send holding the editor until it reads the committed text', async () => {
   const send = spyOn(opencodeClient, 'sendMessage').mockImplementation(sendResolvingSelection);
   try {
-    await withPhoneDictation(async ({ container }) => {
+    await withDictation(async ({ container }) => {
       const discard = container.querySelector<HTMLButtonElement>('button[aria-label="Discard dictation"]')!;
       const commitInput = await composeOnPhone(container);
       await act(async () => {

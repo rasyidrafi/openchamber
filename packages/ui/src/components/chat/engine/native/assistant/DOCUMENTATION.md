@@ -52,6 +52,8 @@ send preview requests through the message's list overlay.
 - A cached assistant answer keeps the same action availability as a loaded
   assistant answer. The pending-steer and cached history action restrictions
   belong to prompt rows.
+- Voice answers can be copied or used to start a new session from their text.
+  They have no OpenCode message ID for links, context pinning or forking in place.
 - Error disclosures use row-local state, as in the React message. Long text
   expands for the exact error string. Response details stay open when their
   body changes and reset when the response disappears.

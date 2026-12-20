@@ -13,6 +13,7 @@ export const HOST_ONLY_ROUTES = Object.freeze([
   '/api/guests',
   '/api/system',
   '/api/voice',
+  '/api/voice-call',
   '/api/tts',
   '/api/dictation',
   '/api/credential',

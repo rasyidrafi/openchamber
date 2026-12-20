@@ -24,6 +24,7 @@ import type { IslandHandle } from '../islandHub';
 import type { NativeContext, NativeView } from '../types';
 import { createMessagePopup } from '../messagePopup';
 import { createUserActions } from './userActions';
+import { isVoiceTranscriptMessage } from '@/lib/voice/callHistory';
 import { createUserMessageBody } from './userMessageBody';
 
 export type UserMessageInput = {
@@ -285,7 +286,7 @@ export function createNativeUserMessage(initial: UserMessageInput, initialContex
 
         actions ??= createUserActions(shell);
         actions.update({ message, text, createdAt: creation, pending, selectionKey: key,
-            historyLocked: input.historyActionsLocked ?? (pending || isCachedTranscriptRecord(message.info)) }, next);
+            historyLocked: isVoiceTranscriptMessage(message.info) || (input.historyActionsLocked ?? (pending || isCachedTranscriptRecord(message.info))) }, next);
     };
     update(initial, initialContext);
 
