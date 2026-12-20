@@ -63,8 +63,9 @@ export const DraggableSessionRow: React.FC<{
       ref={setNodeRef}
       {...attributes}
       {...listeners}
+      onTouchStartCapture={noComposerDrop ? undefined : (event) => listeners?.onTouchStart?.(event)}
       onPointerDown={handlePointerDown}
-      className={`touch-pan-y select-none${isDragging ? ' opacity-30' : ''}`}
+      className={`touch-pan-y select-none${isDragging && noComposerDrop ? ' opacity-30' : ''}`}
     >
       {children}
     </div>

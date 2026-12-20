@@ -10,6 +10,7 @@ import { useProjectsStore } from '@/stores/useProjectsStore';
 import { useSessionUIStore } from '@/sync/session-ui-store';
 import { SyncProvider } from '@/sync/sync-context';
 import { getSyncChildStores } from '@/sync/sync-refs';
+import { replaceGlobalSessionStatusById } from '@/sync/global-session-status';
 import { isSubagentsSurfaceShown, useSubagentsSurfaceShown } from './panel';
 
 const directory = '/subagents-rail-test';
@@ -128,6 +129,19 @@ describe('subagents rail visibility', () => {
     });
     expect(readShown()).toBe(false);
     expect(isSubagentsSurfaceShown(childStores)).toBe(false);
+
+    // An active agent must be reachable even when archived and listed in a workflow.
+    await act(async () => {
+      useGlobalSessionsStore.getState().applySnapshot([parent], [{ ...workflowChild, time: { ...workflowChild.time, archived: 2 } }]);
+      replaceGlobalSessionStatusById(new Map([[workflowChild.id, { directory, status: { type: 'busy' } }]]));
+    });
+    try {
+      expect(readShown()).toBe(true);
+      expect(isSubagentsSurfaceShown(childStores)).toBe(true);
+    } finally {
+      await act(async () => replaceGlobalSessionStatusById(new Map()));
+    }
+    expect(readShown()).toBe(false);
 
     // A child from another worktree indexed in the global sessions store still shows the surface.
     await act(async () => {

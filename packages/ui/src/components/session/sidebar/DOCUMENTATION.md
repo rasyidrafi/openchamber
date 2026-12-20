@@ -2123,21 +2123,17 @@ on screen as the list folds, and where it was let go as the list opens
 fold, Projects keeps its caption even with nothing above it, so a section can
 be dropped above it. A project in a group of projects sorts the group's own
 order, kept in the section, whatever the projects' sort; Projects sorts by
-hand only when sorted manually. Session rows drop into folders: their copy
-follows the pointer, and nothing makes room. A session row dragged right out
-of the list leaves it for the composer instead: `keepRowInList` lifts the
-clamp, and the release delivers the session to the composer under the pointer
+hand only when sorted manually. On desktop, a session's title follows the
+pointer and the row stays in place. Leaving the sidebar stops its auto-scroll.
+Releasing delivers the session to the composer under the pointer
 (`lib/sessionDrop.ts`), which inserts its link at the caret like a paste.
 Archived rows never drag, and the phone and VS Code keep rows clamped, since
 neither shows a desktop composer beside the drawer. A row with no folder to
 drop into stays draggable for the composer alone; the folder drop still
-checks complete folder authority on release. The In work copy of a row is
-pinned to its place while it is dragged (`dragPinnedToPlace` on the sidebar
-row and the drag payload): In work has no manual order to change, so the copy
-stays where it was picked up until the pointer leaves the list for the
-composer, and a drop on a folder files nothing, since the row's own list holds
-the order. The same session keeps its free drag, folder drop and composer drop
-wherever else it is listed.
+checks complete folder authority on release. Worktree headers and In work rows
+drag only to the composer (`dragPinnedToPlace`). Only the session title follows
+the pointer. The sidebar stays still, even at the scroll edges, because these
+rows have no folder or reorder target. A header uses the session a click opens.
 
 ### Why the list keeps the row the user sees and not the scroll position
 

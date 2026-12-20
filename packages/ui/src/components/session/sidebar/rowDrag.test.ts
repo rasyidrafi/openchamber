@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { Active, ClientRect } from '@dnd-kit/core';
-import { deliverDraggedSessionDrop, keepRowInList } from './rowDrag';
+import { deliverDraggedSessionDrop, keepRowInList, ROW_DRAG_AUTO_SCROLL } from './rowDrag';
 import { takeSessionDragPoint, type SessionDragData } from '@/lib/sessionDrop';
 
 const rect = (top: number, height = 28): ClientRect => ({ top, bottom: top + height, left: 0, right: 240, width: 240, height });
@@ -52,14 +52,14 @@ const sessionMove = (data: SessionDragData, clientX: number, clientY = 300, tran
 const sessionData: SessionDragData = { type: 'session', sessionId: 'ses_a' };
 
 describe('keepRowInList session drop', () => {
-  test('inside the list the row still clamps as before', () => {
-    expect(sessionMove(sessionData, 120, 300, 40)).toMatchObject({ x: 0, y: 40 });
+  test('inside the list the title tracks the pointer', () => {
+    expect(sessionMove(sessionData, 120, 300, 40)).toMatchObject({ x: 120, y: 40 });
     expect(takeSessionDragPoint()).toBeNull();
   });
 
-  test('outside the list the row leaves and its point is recorded for the release', () => {
+  test('outside the list the title follows the pointer and records the release point', () => {
     const result = sessionMove(sessionData, 300, 300, 40);
-    expect(result.y).toBe(-28);
+    expect(result).toMatchObject({ x: 300, y: 40 });
     expect(takeSessionDragPoint()).toEqual({ x: 300, y: 340 });
   });
 
@@ -75,16 +75,13 @@ describe('keepRowInList session drop', () => {
     expect(takeSessionDragPoint()).toBeNull();
   });
 
-  test('a pinned row stays in place inside the list, so there is no reorder to fake', () => {
-    const result = sessionMove({ ...sessionData, dragPinnedToPlace: true }, 120, 300, 40);
-    expect(result.y).toBe(0);
+  test('dragging to the composer stops edge scrolling and returning cancels the drop', () => {
+    const data = { ...sessionData, dragPinnedToPlace: true };
+    expect(sessionMove(data, 300, 300, 395)).toMatchObject({ x: 300, y: 395 });
+    expect(ROW_DRAG_AUTO_SCROLL.canScroll()).toBe(false);
+    sessionMove(data, 120);
+    expect(ROW_DRAG_AUTO_SCROLL.canScroll()).toBe(true);
     expect(takeSessionDragPoint()).toBeNull();
-  });
-
-  test('a pinned row leaves the list for the composer like any other', () => {
-    const result = sessionMove({ ...sessionData, dragPinnedToPlace: true }, 300, 300, 40);
-    expect(result.y).toBe(-28);
-    expect(takeSessionDragPoint()).toEqual({ x: 300, y: 340 });
   });
 
   test('delivering with no recorded outside point does nothing', () => {

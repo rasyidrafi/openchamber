@@ -167,7 +167,7 @@ function Probe({ text, sessionPhase, queuedMessages = [] }: ProbeProps) {
         sessionLifecycle: { sessionPhase, autoReviewRunning: false },
         queueState: {
             messageQueueTarget: target,
-            takeForSend: async () => queuedMessages,
+            takeForSend: async () => queuedMessages.splice(0),
         },
         selection: {
             effectiveBtwSelection: { model: null, agent: undefined, variant: undefined },
@@ -255,6 +255,22 @@ afterEach(() => {
     act(() => { root.unmount(); });
     replySpy.mockRestore();
     dom.restore();
+});
+
+test('a new steer leaves queued messages for the next empty composer send', async () => {
+    const queuedMessages: QueuedMessage[] = [{
+        id: 'q_1', content: 'later', text: 'later', createdAt: 1,
+        sendConfig: { providerID: 'prov', modelID: 'mod', agent: 'build' },
+    }];
+    renderProbe({ text: 'now', sessionPhase: 'busy', queuedMessages });
+    await act(async () => { await submission.handleSubmit({ delivery: 'steer' }); });
+    expect(sentCalls).toEqual([{ content: 'now', delivery: 'steer', sessionId: PARENT_ID }]);
+    expect(queuedMessages).toHaveLength(1);
+
+    renderProbe({ text: '', sessionPhase: 'idle', queuedMessages });
+    await act(async () => { await submission.handleSubmit(); });
+    expect(sentCalls[1]?.content).toBe('later');
+    expect(queuedMessages).toHaveLength(0);
 });
 
 describe('useComposerSubmission with waiting ownWork worker (#8474)', () => {

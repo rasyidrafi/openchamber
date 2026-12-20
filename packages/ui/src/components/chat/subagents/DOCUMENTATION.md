@@ -8,7 +8,8 @@ section's own (`SubagentStatusRow`): one component, the same data from
 `useSubagentRows`, so the panel and the section never disagree; a press on a
 row opens that child's session, the same as the section, and the row shows
 the current tool call, which the section leaves out.
-Workflow agents stay in the Workflows panel.
+Every active descendant that lights the sidebar robot appears here, including
+archived reviewers, workflow agents and agents working for another agent.
 
 The children come from the live directory stores plus the global session
 list. A session an agent started with `ownWork` often lives in another folder
@@ -30,12 +31,10 @@ tab the child's own folder.
   current session is a lead, has non-workflow subagents or a Subagents tab is already open,
   unless the user hid it in Rail panels, and never on VS Code. Both the rail and
   the digit shortcuts read the same presence check from the global child index
-  and live directory stores. Membership is the one `isSubagentPanelMember`
-  predicate (`sessionWorkflowMetadata.ts`) the rail and the work-status rows
-  share: a child counts when its projected `parentID` is the session on
-  screen and it is not a workflow run agent, with one exception. A workflow
-  agent with a `poolId` counts as a subagent of its parent session; every
-  other workflow agent stays in the Workflows panel.
+  and live directory stores. `useActiveSubagents` follows the same live status
+  and parent links as the robot. Until a record loads, the row shows its ID.
+  When activity stops, `isSubagentPanelMember` keeps ordinary direct children
+  and pool workers in the list. Other workflow agents stay in Workflows.
 - A press on a row opens the child's session (`useOpenChildSession`): a chat
   tab beside the current one on web and desktop, the child's own chat on
   mobile and VS Code. The row carries no expand state of its own.

@@ -32,7 +32,7 @@ const SubagentIdentity: React.FC<{ row: SubagentRow }> = ({ row }) => (
 
 const RowDetail: React.FC<{ row: SubagentRow; directory: string | null; showActivity: boolean }> = ({ row, directory, showActivity }) => {
   const { t } = useI18n();
-  if (row.busy && !row.waitingOnBackground && !row.blocked && !row.asked) {
+  if (row.child.time && row.busy && !row.waitingOnBackground && !row.blocked && !row.asked) {
     return (
       <span dir="auto" className="oc-ui-start-align block truncate">
         <SubagentActivityText childId={row.child.id} directory={sessionReadDirectory(row.child.id, row.child.directory) || directory} identity={row.identity} quiet={<SubagentIdentity row={row} />} alertsOnly={!showActivity} />
@@ -42,7 +42,7 @@ const RowDetail: React.FC<{ row: SubagentRow; directory: string | null; showActi
   return (
     <span className="flex min-w-0 items-baseline gap-2">
       <SubagentIdentity row={row} />
-      {row.finished ? (
+      {row.finished && row.child.time ? (
         <span dir="auto" className="shrink-0 tabular-nums">{formatSessionActivityDuration(subagentElapsedMs(row.child), t)}</span>
       ) : null}
     </span>
@@ -87,7 +87,7 @@ export const SubagentStatusRow: React.FC<{
           ) : asked ? (
             <WorkStatusValue tone="warning">{t('chat.workStatus.subagent.askedQuestion')}</WorkStatusValue>
           ) : busy ? <RunningDuration sessionId={child.id} /> : null}
-          {busy || blocked || asked ? <SubagentContextValue child={child} directory={directory} /> : null}
+          {child.time && (busy || blocked || asked) ? <SubagentContextValue child={child} directory={directory} /> : null}
           {row.tokens > 0 ? <span dir="ltr" className="text-[0.6875rem] leading-4 text-muted-foreground">{formatTelemetryTokens(row.tokens)}</span> : null}
           {row.cost > 0 ? <span dir="ltr" className="text-[0.6875rem] leading-4 text-muted-foreground">{formatCost(row.cost)}</span> : null}
         </>

@@ -14,6 +14,7 @@ import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import {
   clearSessionDropMark,
   dropSessionAtPoint,
+  isSessionDragInList,
   markSessionDropTarget,
   pointFromActivatorEvent,
   recordSessionDragPoint,
@@ -63,7 +64,7 @@ export const useRowDragSensors = ({ keyboard = false }: { keyboard?: boolean } =
   return useSensors(mouse, touch, keyboard ? keys : null);
 };
 
-export const keepRowInList: Modifier = ({ transform, active, activatorEvent, scrollableAncestorRects }) => {
+export const keepRowInList: Modifier = ({ transform, active, activeNodeRect, overlayNodeRect, activatorEvent, scrollableAncestorRects }) => {
   const list = scrollableAncestorRects[0];
   const picked = active?.rect.current.initial;
   if (!picked || !list) return { ...transform, x: 0 };
@@ -80,7 +81,11 @@ export const keepRowInList: Modifier = ({ transform, active, activatorEvent, scr
     recordSessionDragPoint(null);
     clearSessionDropMark();
   }
-  if (outside) return { ...transform, x: 0, y: -picked.height };
+  if (point) {
+    const row = activeNodeRect ?? picked;
+    const previewBottom = Math.max(point.y, (overlayNodeRect?.height ?? 0) + 8);
+    return { ...transform, x: point.x - row.left, y: previewBottom - row.top };
+  }
   if (data?.dragPinnedToPlace && ref) return { ...transform, x: 0, y: 0 };
   const y = Math.min(Math.max(transform.y, list.top - picked.top), list.bottom - picked.bottom);
   return { ...transform, x: 0, y };
@@ -101,7 +106,7 @@ export const deliverDraggedSessionDrop = (active: { data: { current?: object } }
   return dropSessionAtPoint(point, ref);
 };
 
-export const ROW_DRAG_AUTO_SCROLL: AutoScrollOptions = { threshold: { x: 0, y: 0.08 }, acceleration: 8 };
+export const ROW_DRAG_AUTO_SCROLL = { threshold: { x: 0, y: 0.08 }, acceleration: 8, canScroll: isSessionDragInList } satisfies AutoScrollOptions;
 
 export const ROW_SORT_TRANSITION = { duration: 160, easing: 'cubic-bezier(0.25, 1, 0.5, 1)' };
 

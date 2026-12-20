@@ -70,6 +70,8 @@ export const dropSessionAtPoint = (point: SessionDropPoint, ref: SessionDropRef)
 
 let lastOutsidePoint: SessionDropPoint | null = null;
 
+export const isSessionDragInList = (): boolean => lastOutsidePoint === null;
+
 export const recordSessionDragPoint = (point: SessionDropPoint | null): void => {
     lastOutsidePoint = point;
 };
