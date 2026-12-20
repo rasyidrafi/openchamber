@@ -9,6 +9,7 @@ import {
   ViewPlugin,
   WidgetType,
   keymap,
+  lineNumbers,
   type DecorationSet,
   type ViewUpdate,
 } from '@codemirror/view';
@@ -227,7 +228,9 @@ const noteTheme = EditorView.theme({
   '&.cm-focused': { outline: 'none' },
   '.cm-scroller': { fontFamily: 'inherit', lineHeight: '1.6', overflow: 'auto' },
   '.cm-content': { padding: '0 0 2rem', caretColor: 'var(--foreground)' },
-  '.cm-line': { padding: '0' },
+  '.cm-gutters': { backgroundColor: 'transparent', color: 'var(--muted-foreground)', border: 'none', borderInlineEnd: '1px solid var(--oc-edge-muted)' },
+  '.cm-lineNumbers .cm-gutterElement': { paddingInline: '0 0.75rem', fontVariantNumeric: 'tabular-nums' },
+  '.cm-line': { paddingInline: '0.75rem 0' },
   '.cm-cursor': { borderLeftColor: 'var(--foreground)' },
   '.cm-note-h1': { fontSize: '1.5em', fontWeight: '600', paddingTop: '0.4em' },
   '.cm-note-h2': { fontSize: '1.3em', fontWeight: '600', paddingTop: '0.3em' },
@@ -288,6 +291,7 @@ export const NoteEditor: React.FC<{
         doc: value,
         extensions: [
           history(),
+          lineNumbers(),
           keymap.of([...defaultKeymap, ...historyKeymap]),
           markdown({ base: markdownLanguage }),
           syntaxHighlighting(noteHighlight),

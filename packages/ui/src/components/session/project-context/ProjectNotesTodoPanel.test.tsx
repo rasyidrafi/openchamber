@@ -255,6 +255,21 @@ afterAll(async () => {
   }
 });
 
+test('empty sections keep their composer and show the matching hint', async () => {
+  await mount();
+  for (const [tab, hint] of [['notes', 'No notes yet'], ['todos', 'No todos yet'], ['plans', 'No saved plans yet']] as const) {
+    await act(async () => { useUIStore.setState({ projectContextTab: tab }); });
+    expect(host.querySelector('textarea')).not.toBeNull();
+    expect(host.textContent).toContain(hint);
+  }
+});
+
+test('a failed initial read does not claim the project is empty', async () => {
+  readFailed = true;
+  await mount();
+  expect(host.textContent).not.toContain('No notes yet');
+});
+
 test('adopts peer note creation, edits, and todo completion without remounting', async () => {
   await mount();
   expect(host.querySelectorAll('li')).toHaveLength(0);
@@ -318,6 +333,7 @@ test('refreshing an edited note preserves its unsaved draft and ignores another 
   await mount();
   const editor = await openNoteEditor();
   await editor.type('Unsaved local draft');
+  expect(host.querySelector('button[aria-label="Back to notes"]')?.parentElement?.textContent).toContain('Unsaved local draft');
 
   const initialReads = reads;
   serverContext = { ...serverContext, notes: [{ ...peerNote, body: 'Peer replacement', updatedAt: 2 }] };
@@ -519,6 +535,13 @@ test('search opens from its button, filters the list, and closing it clears the 
     input.dispatchEvent(new browser.Event('input', { bubbles: true }));
   });
   expect(host.querySelectorAll('li')).toHaveLength(1);
+
+  await act(async () => {
+    setter.call(input, 'MissingNote');
+    input.dispatchEvent(new browser.Event('input', { bubbles: true }));
+  });
+  expect(host.textContent).toContain('Nothing matches "MissingNote"');
+  expect(host.textContent).not.toContain('No notes yet');
 
   const close = host.querySelector<HTMLButtonElement>('button[aria-label="Close search"]');
   if (!close) throw new Error('Close control missing');

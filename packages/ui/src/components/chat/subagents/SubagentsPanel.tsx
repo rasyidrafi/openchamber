@@ -6,6 +6,7 @@ import { SubagentStatusRow } from '@/components/chat/work-status/SubagentStatusR
 import { useOpenChildSession } from '@/components/chat/work-status/useOpenChildSession';
 import { useSubagentRows, type SubagentRow } from '@/components/chat/work-status/useSubagentRows';
 import { ScrollableOverlay } from '@/components/ui/ScrollableOverlay';
+import { PanelEmptyState } from '@/components/ui/PanelEmptyState';
 import { useI18n } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { useSessionUIStore } from '@/sync/session-ui-store';
@@ -52,7 +53,13 @@ export const SubagentsPanel: React.FC<{ directory: string | null }> = ({ directo
   });
 
   if (!sessionId || rows.length === 0) {
-    return <p className="px-4 py-6 typography-meta text-muted-foreground">{t('subagents.panel.empty')}</p>;
+    return (
+      <PanelEmptyState
+        icon="ai-agent"
+        title={t('subagents.panel.empty')}
+        description={t('subagents.panel.emptyDescription')}
+      />
+    );
   }
 
   const finished = rows.filter((row) => row.finished).length;

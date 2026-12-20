@@ -52,13 +52,14 @@ export const PlansSection: React.FC<{
   projectRef: ProjectRef;
   plans: ProjectPlanLink[];
   query: string;
+  emptyState: React.ReactNode;
   onOpenPlan: (plan: { id: string; title: string; projectRef: ProjectRef }) => void;
   onEditPlan?: (id: string) => void;
   pinnedPlanIds: ReadonlySet<string>;
   onTogglePinned: (planId: string, pinned: boolean) => Promise<boolean>;
   selectedPlanId: string | null;
   onPlanMoved: (projectId: string, previousId: string, movedId: string) => void;
-}> = ({ projectRef, plans, query, onOpenPlan, onEditPlan, pinnedPlanIds, onTogglePinned, selectedPlanId, onPlanMoved }) => {
+}> = ({ projectRef, plans, query, emptyState, onOpenPlan, onEditPlan, pinnedPlanIds, onTogglePinned, selectedPlanId, onPlanMoved }) => {
   const { t } = useI18n();
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
   const [isImporting, setIsImporting] = React.useState(false);
@@ -197,7 +198,7 @@ export const PlansSection: React.FC<{
   }, [createPlan, handleOpenPlan, projectRef, t]);
 
   return (
-    <div className="space-y-2">
+    <div className="flex min-h-full flex-col gap-2">
       <input
         ref={fileInputRef}
         type="file"
@@ -232,11 +233,7 @@ export const PlansSection: React.FC<{
       />
 
       {visiblePlans.length === 0 ? (
-        <p className="px-1 typography-meta text-muted-foreground">
-          {query.trim()
-            ? t('rightSidebar.contextNotesTodo.search.noResults', { query: query.trim() })
-            : t('rightSidebar.contextNotesTodo.plans.empty')}
-        </p>
+        emptyState
       ) : (
         <ul className="flex flex-col">
           {visiblePlans.map((plan) => {

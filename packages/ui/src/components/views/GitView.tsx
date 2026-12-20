@@ -104,6 +104,7 @@ import { findWorktreeHoldingDirectory } from '@/lib/worktrees/worktreePaths';
 import { cn } from '@/lib/utils';
 import { generateCommitMessage as generateSessionCommitMessage, getGitWorktreeBootstrapStatus } from '@/lib/gitApi';
 import { useI18n } from '@/lib/i18n';
+import { PanelEmptyState } from '@/components/ui/PanelEmptyState';
 import { useCommitCelebration } from './git/useCommitCelebration';
 import { BoundGitNetworkOperationError, GitOperationResultError, runBoundGitNetworkOperation, runContributorAwarePush, describeGitSyncOutcome, type GitSyncOutcome } from '@/lib/boundGitNetworkOperation';
 import { useGitOperationRecovery } from './git/useGitOperationRecovery';
@@ -1728,11 +1729,7 @@ const GitViewBody: React.FC<GitViewProps> = ({
 
   if (!currentDirectory) {
     return (
-      <div className="flex h-full items-center justify-center px-4 text-center">
-        <p className="typography-ui-label text-muted-foreground">
-          {t('gitView.empty.selectSessionOrDirectory')}
-        </p>
-      </div>
+      <PanelEmptyState icon="git-branch" title={t('layout.rightSidebar.git')} description={t('gitView.empty.selectSessionOrDirectory')} />
     );
   }
 
@@ -1926,10 +1923,10 @@ const GitViewBody: React.FC<GitViewProps> = ({
               openingEditor={openingEditor ? { repository: openingEditor.directory, path: openingEditor.path } : null}
               onOpenInEditor={handleOpenWorkingFileInEditor}
               commitSlot={commitSlot}
-              emptySlot={<GitEmptyState key={opening.count} onOpenStashes={openStashes} />}
+              emptySlot={<GitEmptyState inline key={opening.count} onOpenStashes={openStashes} />}
             />
           ) : (
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-4 pb-4">
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
               <GitEmptyState key={opening.count} onOpenStashes={() => setIsStashesDialogOpen(true)} />
             </div>
           )}

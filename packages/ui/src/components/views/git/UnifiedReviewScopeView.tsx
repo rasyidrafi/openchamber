@@ -4,6 +4,7 @@ import { ChangeRequestReviewContext } from '@/components/review/useChangeRequest
 import { ReviewSubmitButton } from '@/components/review/ReviewSubmitButton';
 import { ScrollableOverlay } from '@/components/ui/ScrollableOverlay';
 import { Button } from '@/components/ui/button';
+import { PanelEmptyState } from '@/components/ui/PanelEmptyState';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { Icon } from '@/components/icon/Icon';
 import { BranchComparisonSelector } from './BranchComparisonSelector';
@@ -511,9 +512,7 @@ export const UnifiedReviewScopeView: React.FC<UnifiedReviewScopeViewProps> = ({
               ? t('diffView.branch.empty', { base: branchRefLabel(qualifiedBranchBase) })
               : t('diffView.state.cleanWorkingTree');
       return (
-        <div className="flex h-full items-center justify-center px-6 text-center typography-ui-label text-muted-foreground">
-          {emptyMessage}
-        </div>
+        <PanelEmptyState icon="git-branch" title={t('contextPanel.mode.diff')} description={emptyMessage} />
       );
     }
     return null;

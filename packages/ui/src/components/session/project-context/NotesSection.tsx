@@ -266,7 +266,14 @@ const NoteView: React.FC<{
       showBack={showBack}
       backLabel={t('rightSidebar.contextNotesTodo.notes.actions.back')}
       onClose={onClose}
-      meta={<NoteMeta note={note} pinned={pinned} />}
+      meta={(
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="min-w-0 flex-1 truncate typography-ui-label font-medium" dir="auto">
+            {noteCardContent(draft.trimStart().split('\n', 1)[0]).title || t('rightSidebar.contextNotesTodo.tabs.notes')}
+          </span>
+          <NoteMeta note={note} pinned={pinned} />
+        </div>
+      )}
       actions={(
         <>
           <button
@@ -328,12 +335,13 @@ export const NotesSection: React.FC<{
   notes: ProjectNote[];
   disabled: boolean;
   query: string;
+  emptyState: React.ReactNode;
   pinnedNoteIds: ReadonlySet<string>;
   onTogglePinned: (noteId: string, pinned: boolean) => Promise<boolean>;
   openNoteId: string | null;
   onOpenNote: (noteId: string | null) => void;
   split: boolean;
-}> = ({ projectRef, notes, disabled, query, pinnedNoteIds, onTogglePinned, openNoteId, onOpenNote, split }) => {
+}> = ({ projectRef, notes, disabled, query, emptyState, pinnedNoteIds, onTogglePinned, openNoteId, onOpenNote, split }) => {
   const { t } = useI18n();
   const createNote = useProjectContextStore((state) => state.createNote);
   const saveNoteBody = useProjectContextStore((state) => state.saveNoteBody);
@@ -417,7 +425,7 @@ export const NotesSection: React.FC<{
   ) : null;
 
   const list = (
-    <div className="space-y-2">
+    <div className="flex min-h-full flex-col gap-2">
       <KnowledgeComposer
         multiline
         placeholder={t('rightSidebar.contextNotesTodo.notes.placeholder')}
@@ -430,11 +438,7 @@ export const NotesSection: React.FC<{
       />
 
       {visibleNotes.length === 0 ? (
-        query.trim() ? (
-          <p className="px-1 typography-meta text-muted-foreground">
-            {t('rightSidebar.contextNotesTodo.search.noResults', { query: query.trim() })}
-          </p>
-        ) : null
+        emptyState
       ) : (
         <ul className="flex flex-col gap-1.5">
           {visibleNotes.map((note) => (

@@ -31,6 +31,7 @@ import { memoryDeleteKey, noteDeleteKey, planDeleteKey, usePendingKnowledgeDelet
 import { matchesRankQuery } from '@/lib/search/fuzzySearch';
 import { useSessionKnowledgePins } from './useSessionKnowledgePins';
 import { ScrollableOverlay } from '@/components/ui/ScrollableOverlay';
+import { PanelEmptyContent, PanelEmptyState } from '@/components/ui/PanelEmptyState';
 import { lazyWithChunkRecovery } from '@/lib/chunkLoadRecovery';
 
 const ROW_TOOLTIP_CLASS = 'transition-none data-[starting-style]:opacity-100 data-[starting-style]:scale-100 data-[ending-style]:opacity-100 data-[ending-style]:scale-100';
@@ -132,7 +133,9 @@ export const ProjectNotesTodoPanel: React.FC<ProjectNotesTodoPanelProps> = ({
   const activeTab: ProjectContextTab = requestedTab === 'memory' && !memoryVisible
     ? 'notes'
     : requestedTab;
-  const split = wide && activeTab !== 'todos';
+  const split = wide && (activeTab === 'memory'
+    || (activeTab === 'notes' && contextEntry.notes.length > 0)
+    || (activeTab === 'plans' && contextEntry.plans.length > 0));
 
   const [query, setQuery] = React.useState('');
   const [searchOpen, setSearchOpen] = React.useState(false);
@@ -326,10 +329,8 @@ export const ProjectNotesTodoPanel: React.FC<ProjectNotesTodoPanelProps> = ({
 
   if (!projectRef) {
     return (
-      <div className={cn('w-full min-w-0 p-3', className)}>
-        <p className="typography-meta text-muted-foreground">
-          {t('rightSidebar.contextNotesTodo.empty.selectProject')}
-        </p>
+      <div className={cn('h-full w-full min-w-0', className)}>
+        <PanelEmptyState icon="book-marked" title={t('contextRail.surface.notes')} description={t('rightSidebar.contextNotesTodo.empty.selectProject')} />
       </div>
     );
   }
@@ -428,8 +429,22 @@ export const ProjectNotesTodoPanel: React.FC<ProjectNotesTodoPanelProps> = ({
     </div>
   );
 
+  const section = sections.find((item) => item.id === activeTab);
+  const ready = activeTab === 'plans' ? contextEntry.plansLoaded && !contextEntry.sharedPlansError : contextEntry.loaded;
+  const emptyState = ready && section && !section.count ? (
+    <PanelEmptyContent
+      icon={trimmedQuery ? 'search' : section.icon}
+      title={section.label}
+      description={trimmedQuery ? t('rightSidebar.contextNotesTodo.search.noResults', { query: query.trim() })
+        : activeTab === 'plans' ? t('rightSidebar.contextNotesTodo.plans.empty')
+        : activeTab === 'todos' ? t('rightSidebar.contextNotesTodo.todo.empty')
+        : t('rightSidebar.contextNotesTodo.notes.empty')}
+    />
+  ) : null;
+
   const plansList = (
     <PlansSection
+      emptyState={emptyState}
       projectRef={projectRef}
       plans={contextEntry.plans}
       query={query}
@@ -487,11 +502,12 @@ export const ProjectNotesTodoPanel: React.FC<ProjectNotesTodoPanelProps> = ({
       <ScrollableOverlay
         ref={listScrollerRef}
         outerClassName="h-full min-w-0"
-        className={cn(split ? 'overflow-hidden' : cn('p-3', entryOpen && 'overflow-hidden'))}
+        className={split || entryOpen ? 'overflow-hidden' : 'p-3'}
         disableHorizontal
       >
         {activeTab === 'notes' ? (
           <NotesSection
+            emptyState={emptyState}
             projectRef={projectRef}
             notes={contextEntry.notes}
             disabled={isLoading}
@@ -505,8 +521,9 @@ export const ProjectNotesTodoPanel: React.FC<ProjectNotesTodoPanelProps> = ({
         ) : null}
 
         {activeTab === 'todos' ? (
-          <div className={cn(wide && 'mx-auto max-w-3xl')}>
+          <div className={cn('h-full', wide && 'mx-auto max-w-3xl')}>
             <TodosSection
+              emptyState={emptyState}
               projectPath={projectRef.path}
               todos={todos}
               plans={contextEntry.plans}

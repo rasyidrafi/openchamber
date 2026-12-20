@@ -13,6 +13,7 @@ import { useRuntimeAPIs } from '@/hooks/useRuntimeAPIs';
 import { useDeviceInfo } from '@/lib/device';
 import { findDiffScrollAnchor, type DiffScrollAnchor } from './diffScrollAnchor';
 import { useI18n } from '@/lib/i18n';
+import { PanelEmptyState } from '@/components/ui/PanelEmptyState';
 import { isVSCodeRuntime } from '@/lib/desktop';
 import { useWalkthroughStore } from '@/stores/useWalkthroughStore';
 import { useSessionUIStore } from '@/sync/session-ui-store';
@@ -566,13 +567,15 @@ export const DiffView: React.FC<DiffViewProps> = ({
             </div>;
         }
         if (changedFiles.length === 0) {
-            return <div className="flex flex-1 items-center justify-center text-sm text-muted-foreground">
-                {activeDiffScope === 'turn' ? t('diffView.state.noLastTurnChanges')
+            return <PanelEmptyState
+                icon="git-branch"
+                title={t('contextPanel.mode.diff')}
+                description={activeDiffScope === 'turn' ? t('diffView.state.noLastTurnChanges')
                     : activeDiffScope === 'pr' ? t('walkthrough.blocked.emptyDiff.description')
                     : activeDiffScope === 'commit' ? t('commitComparison.emptyDiff')
                     : activeDiffScope === 'branch' && qualifiedBranchBase ? t('diffView.branch.empty', { base: branchRefLabel(qualifiedBranchBase) })
                     : t('diffView.state.cleanWorkingTree')}
-            </div>;
+            />;
         }
         return visibleFiles.length > 0 ? renderStackedDiffView() : (
             <div className="flex flex-1 items-center justify-center px-6 text-center typography-meta text-muted-foreground">

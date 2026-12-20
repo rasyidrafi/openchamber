@@ -131,6 +131,7 @@ export const TodosSection: React.FC<{
   plans: ProjectPlanLink[];
   onOpenPlan: (planId: string) => void;
   query: string;
+  emptyState: React.ReactNode;
   disabled: boolean;
   canCreateWorktree: boolean;
   sendingTodoId: string | null;
@@ -144,6 +145,7 @@ export const TodosSection: React.FC<{
   plans,
   onOpenPlan,
   query,
+  emptyState,
   disabled,
   canCreateWorktree,
   sendingTodoId,
@@ -225,7 +227,7 @@ export const TodosSection: React.FC<{
   );
 
   return (
-    <div className="space-y-2">
+    <div className="flex min-h-full flex-col gap-2">
       <KnowledgeComposer
         placeholder={t('rightSidebar.contextNotesTodo.todo.inputPlaceholder')}
         addLabel={t('rightSidebar.contextNotesTodo.todo.addAria')}
@@ -237,11 +239,7 @@ export const TodosSection: React.FC<{
       />
 
       {visibleTodos.length === 0 ? (
-        <p className="px-1 typography-meta text-muted-foreground">
-          {query.trim()
-            ? t('rightSidebar.contextNotesTodo.search.noResults', { query: query.trim() })
-            : t('rightSidebar.contextNotesTodo.todo.empty')}
-        </p>
+        emptyState
       ) : (
         <DndContext
           sensors={todoSensors}

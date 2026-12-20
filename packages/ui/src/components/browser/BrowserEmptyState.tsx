@@ -4,7 +4,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Icon } from '@/components/icon/Icon';
-import { OpenChamberLogo } from '@/components/ui/OpenChamberLogo';
+import { PanelEmptyState } from '@/components/ui/PanelEmptyState';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useI18n } from '@/lib/i18n';
 import {
@@ -26,7 +26,6 @@ import { isMobileSurfaceRuntime } from '@/lib/runtimeSurface';
 import { useSpaceMarkLabel } from '@/lib/spaces/space-mark';
 import { useSpaceDirectoryStopped } from '@/lib/spaces/spaces-store';
 import { hideDevServerPort, showHiddenDevServerPorts, useHiddenDevServerPorts } from '@/lib/browser/hiddenDevServers';
-import { ScrollableOverlay } from '@/components/ui/ScrollableOverlay';
 
 
 const pathLabel = (url: string): string => {
@@ -115,12 +114,7 @@ export const BrowserEmptyState: React.FC<{
   const unreachableHere = (url: string): boolean => remoteOnly && isLoopbackUrl(url);
 
   return (
-    <div className="absolute inset-0 flex flex-col items-center justify-center gap-5 overflow-hidden bg-background p-6 text-center">
-      <OpenChamberLogo width={110} height={110} className="shrink-0 opacity-20" />
-      <div className="flex shrink-0 flex-col gap-1">
-        <span className="typography-ui-header text-foreground">{t('contextPanel.browser.empty')}</span>
-        <span className="typography-micro text-muted-foreground">{t('contextPanel.browser.emptyHint')}</span>
-      </div>
+    <PanelEmptyState icon="global" title={t('contextPanel.browser.empty')} description={t('contextPanel.browser.emptyHint')}>
 
       {candidates.length > 0 ? (
         <div className="flex min-h-0 w-full max-w-lg flex-col gap-1 text-start">
@@ -134,7 +128,7 @@ export const BrowserEmptyState: React.FC<{
               {t('contextPanel.browser.devServers.remoteOnly')}
             </span>
           ) : null}
-          <ScrollableOverlay outerClassName="min-h-0" className="flex flex-col gap-3 pe-0.5" disableHorizontal>
+          <div className="flex flex-col gap-3 pe-0.5">
             {groups.map((group) => {
               const caption = group.folderName ?? (groups.length > 1 ? t('contextPanel.browser.devServers.otherFolders') : null);
               return (
@@ -230,7 +224,7 @@ export const BrowserEmptyState: React.FC<{
                 </div>
               );
             })}
-          </ScrollableOverlay>
+          </div>
           {hiddenCount > 0 ? (
             <Button
               type="button"
@@ -255,6 +249,6 @@ export const BrowserEmptyState: React.FC<{
           {t('contextPanel.browser.devServers.unavailable')}
         </span>
       ) : null}
-    </div>
+    </PanelEmptyState>
   );
 };

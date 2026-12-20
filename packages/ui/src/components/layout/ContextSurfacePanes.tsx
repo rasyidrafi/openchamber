@@ -6,7 +6,7 @@ import { lazyWithChunkRecovery } from '@/lib/chunkLoadRecovery';
 import { BrowserPane } from '@/components/browser/BrowserPane';
 import { ChatView } from '@/components/views/ChatView';
 import { SideChatSessionLine } from './SideChatSessionLine';
-import { Icon } from '@/components/icon/Icon';
+import { PanelEmptyState } from '@/components/ui/PanelEmptyState';
 import { useEffectiveDirectory } from '@/hooks/useEffectiveDirectory';
 import { useGuestTabsInScope } from '@/hooks/useGuestSurfaces';
 import { isSameUpstream } from '@/lib/locations/location';
@@ -439,11 +439,7 @@ export const ContextSurfacePanes: React.FC = () => {
               {hasOpenEditorFile ? (
                 paneReady('file') ? <React.Suspense fallback={null}><FilesView visible={!contentHidden(fileZone.zone) && isFileTabActive && showsEditor} onCloseFile={handleCloseEditorFile} /></React.Suspense> : null
               ) : (
-                <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
-                  <Icon name="file-code" className="h-12 w-12 text-muted-foreground/50" />
-                  <div className="typography-ui-header text-foreground">{t('contextPanel.editorEmpty.title')}</div>
-                  <div className="max-w-sm typography-micro text-muted-foreground">{t('contextPanel.editorEmpty.description')}</div>
-                </div>
+                <PanelEmptyState icon="file-edit" title={t('contextPanel.editorEmpty.title')} description={t('contextPanel.editorEmpty.description')} />
               )}
             </div>
           ) : null}
