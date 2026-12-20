@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Icon } from '@/components/icon/Icon';
+import { PanelEmptyState } from '@/components/ui/PanelEmptyState';
 import { ModelSelector } from '@/components/sections/agents/ModelSelector';
 import { toast } from '@/components/ui';
 import { Button } from '@/components/ui/button';
@@ -72,14 +72,11 @@ export const WalkthroughBlocker = ({
   const text = useWalkthroughBlockedText({ reason, model, directory, requiredChars, availableChars });
 
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
-      <Icon
-        name={reason === 'empty-diff' || reason === 'only-generated' ? 'information' : 'error-warning'}
-        className="size-6 text-muted-foreground"
-      />
-      <h3 className="typography-ui-label font-semibold text-foreground">{text.title}</h3>
-      <p className="typography-meta max-w-md text-muted-foreground">{text.description}</p>
-
+    <PanelEmptyState
+      icon={reason === 'empty-diff' || reason === 'only-generated' ? 'information' : 'error-warning'}
+      title={text.title}
+      description={text.description}
+    >
       {reason === 'trust-required' && directory && (
         <Button type="button" variant="outline" size="sm" onClick={() => void handleTrustReview()}>
           {t('chat.trustPaused.action')}
@@ -107,13 +104,13 @@ export const WalkthroughBlocker = ({
       {(reason === 'empty-diff' || reason === 'only-generated' || reason === 'server-unsupported') && (
         <Tooltip>
           <TooltipTrigger asChild>
-            <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+            <Button type="button" onClick={onRetry}>
               {t('walkthrough.action.refresh')}
             </Button>
           </TooltipTrigger>
           <TooltipContent side="bottom" sideOffset={6}>{t('contextTooltips.walkthrough.checkAgain')}</TooltipContent>
         </Tooltip>
       )}
-    </div>
+    </PanelEmptyState>
   );
 };

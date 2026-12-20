@@ -881,7 +881,7 @@ export const ContextPanel: React.FC<{ zone?: ContextZone; variant?: 'center' | '
         <div ref={registerHeaderSlot} className="flex min-w-0 flex-1 items-stretch ps-1.5 empty:hidden" />
         </>
       )}
-      <div className="flex h-10 shrink-0 items-center gap-1 self-start px-1.5">
+      <div className="flex h-10 shrink-0 items-center gap-1 self-start px-1.5 group-has-[[data-context-panel-toolbar]]/panel-header:ps-0 group-has-[[data-context-panel-toolbar]]/panel-header:self-center">
         {activeTab?.mode === 'browser' ? (
           <Tooltip>
           <TooltipTrigger asChild>

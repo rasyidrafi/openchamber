@@ -4,10 +4,9 @@ import { useInContextPanelHeader } from '@/components/layout/contextPanelHeaderS
 import { DIFF_TOOLBAR_MENU_STEPS, useDiffToolbarFit } from '../useDiffToolbarFit';
 import { cn } from '@/lib/utils';
 import { useI18n } from '@/lib/i18n';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { Icon } from '@/components/icon/Icon';
-import { ToolbarButton } from '@/components/ui/action-toolbar';
+import { DiffViewOptionsTrigger } from './DiffViewOptionsTrigger';
 import type { DiffViewMode } from '@/components/chat/message/types';
 
 const DIFF_TOOLBAR_VIEW_OPTIONS = ['wrap', 'whitespace', 'layout'] as const;
@@ -73,20 +72,11 @@ export function DiffViewToolbar({
     };
     return (
         <ContextPanelHeaderToolbar>
-            <div ref={toolbarRef} className={cn('flex min-w-0 items-center gap-2', inPanelHeader ? 'flex-1 py-1 pe-1' : 'px-3 py-2 bg-background')}>
+            <div ref={toolbarRef} className={cn('flex min-w-0 items-center', inPanelHeader ? 'me-1 flex-1 gap-1 py-1' : 'gap-2 px-3 py-2 bg-background')}>
                 {children}
                 {hasFiles && (
                     <DropdownMenu onOpenChange={handleToolbarMenuOpenChange}>
-                        <Tooltip>
-                            <TooltipTrigger asChild>
-                                <span className="diff-toolbar__more flex-shrink-0">
-                                    <DropdownMenuTrigger asChild>
-                                        <ToolbarButton label={t('diffView.actions.viewOptions')} icon="equalizer-2" />
-                                    </DropdownMenuTrigger>
-                                </span>
-                            </TooltipTrigger>
-                            <TooltipContent side="bottom" sideOffset={6}>{t('diffView.actions.viewOptions')}</TooltipContent>
-                        </Tooltip>
+                        <DiffViewOptionsTrigger />
                         <DropdownMenuContent align="end" className="min-w-56">
                             {toolbarMenuOptions.map((option) => {
                                 const item = toolbarMenuItem(option);

@@ -36,7 +36,7 @@ import { unreachableTitleKey, useMachineNameOf } from './previewPlaceHints';
 import { BrowserTunnelFailed } from './BrowserTunnelFailed';
 import { isPreviewFrameGuard, pushPreviewFrameGuard } from '@/lib/router/backGuard';
 import { useSpaceMarkLabel } from '@/lib/spaces/space-mark';
-import { Icon } from '@/components/icon/Icon';
+import { PanelEmptyState } from '@/components/ui/PanelEmptyState';
 import { Spinner } from '@/components/ui/spinner';
 import { useDevServerWait } from '@/hooks/useDevServerWait';
 import { buildQuietScript } from '@/lib/browser/pageActions';
@@ -939,7 +939,9 @@ const WebviewBrowser: React.FC<BrowserPaneProps> = ({ initialUrl, directory: tab
           </div>
         ) : null}
         {initialSrc !== null && !startUrl && !navigation.url && !isLoading ? (
-          <BrowserEmptyState onOpen={loadUrlFromUser} directory={directory} visible={visible} />
+          <div className="absolute inset-0 bg-background">
+            <BrowserEmptyState onOpen={loadUrlFromUser} directory={directory} visible={visible} />
+          </div>
         ) : null}
         {isWaitingForServer ? (
           <div role="status" className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-background p-6 text-center">
@@ -948,7 +950,11 @@ const WebviewBrowser: React.FC<BrowserPaneProps> = ({ initialUrl, directory: tab
             <span className="typography-micro text-muted-foreground">{t('contextPanel.browser.waitingForServerHint')}</span>
           </div>
         ) : null}
-        {tunnelFailedUrl ? <BrowserTunnelFailed directory={directory} url={tunnelFailedUrl} /> : null}
+        {tunnelFailedUrl ? (
+          <div className="absolute inset-0 bg-background">
+            <BrowserTunnelFailed directory={directory} url={tunnelFailedUrl} />
+          </div>
+        ) : null}
         {failed && !tunnelFailedUrl ? (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-background p-6 text-center">
             <span className="typography-ui-header text-foreground">
@@ -1171,17 +1177,11 @@ const IframeBrowser: React.FC<BrowserPaneProps> = ({ initialUrl, directory: tabs
         ) : unreachableUrl && refusingHub ? (
           <BrowserTunnelFailed directory={directory} url={unreachableUrl} onlyOnHub={refusingHub} />
         ) : unreachableUrl ? (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-background p-6 text-center">
-            {insideSpace ? (
-              <Icon name="instance" className="size-8 text-muted-foreground opacity-70" aria-hidden="true" />
-            ) : null}
-            <span className="typography-ui-header text-foreground">
-              {t(unreachableTitleKey(directory), { url: browserUrlLabel(unreachableUrl), machine: machineName ?? '' })}
-            </span>
-            <span className="typography-micro text-muted-foreground">
-              {t('contextPanel.browser.remoteLoopback.hint')}
-            </span>
-          </div>
+          <PanelEmptyState
+            icon={insideSpace ? 'instance' : 'global'}
+            title={t(unreachableTitleKey(directory), { url: browserUrlLabel(unreachableUrl), machine: machineName ?? '' })}
+            description={t('contextPanel.browser.remoteLoopback.hint')}
+          />
         ) : loadedUrl ? (
           <BrowserFrame key={`${loadedUrl}|${reloadNonce}`} src={loadedUrl} title={t('contextPanel.browser.frameTitle')} />
         ) : (

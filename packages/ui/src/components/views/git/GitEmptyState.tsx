@@ -1,26 +1,21 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
+import { PanelEmptyContent, PanelEmptyState } from '@/components/ui/PanelEmptyState';
 import { Icon } from "@/components/icon/Icon";
 import { useI18n } from '@/lib/i18n';
 import { useGitCleanLine } from './useGitCleanLine';
 
 interface GitEmptyStateProps {
+  inline?: boolean;
   onOpenStashes?: () => void;
 }
 
-export const GitEmptyState: React.FC<GitEmptyStateProps> = ({ onOpenStashes }) => {
+export const GitEmptyState: React.FC<GitEmptyStateProps> = ({ inline, onOpenStashes }) => {
   const { t } = useI18n();
   const description = useGitCleanLine(t('gitView.empty.cleanDescription'));
+  const Empty = inline ? PanelEmptyContent : PanelEmptyState;
   return (
-    <div className="flex flex-col items-center justify-center py-10 px-4 text-center">
-      <Icon name="git-commit" className="size-10 text-muted-foreground/70 mb-4" />
-      <p className="typography-ui-label font-semibold text-foreground mb-1">
-        {t('gitView.empty.cleanTitle')}
-      </p>
-      <p className="typography-meta text-muted-foreground mb-4">
-        {description}
-      </p>
-
+    <Empty icon="git-commit" title={t('gitView.empty.cleanTitle')} description={description}>
       {onOpenStashes ? (
         <Button
           type="button"
@@ -33,6 +28,6 @@ export const GitEmptyState: React.FC<GitEmptyStateProps> = ({ onOpenStashes }) =
           {t('gitView.stashes.title')}
         </Button>
       ) : null}
-    </div>
+    </Empty>
   );
 };

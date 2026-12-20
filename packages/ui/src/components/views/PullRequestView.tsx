@@ -1,5 +1,5 @@
 import React from 'react';
-import { Icon } from '@/components/icon/Icon';
+import { PanelEmptyState } from '@/components/ui/PanelEmptyState';
 import { useRuntimeAPIs } from '@/hooks/useRuntimeAPIs';
 import { useEffectiveDirectory } from '@/hooks/useEffectiveDirectory';
 import { useNestedGitDirectory } from '@/hooks/useNestedGitDirectory';
@@ -155,11 +155,11 @@ export const PullRequestView: React.FC = () => {
 
   if (!currentDirectory) {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
-        <Icon name="git-pull-request" className="h-12 w-12 text-muted-foreground/50" />
-        <div className="typography-ui-header text-foreground">{t(changeRequestCopy('gitView.pullRequest.title', changeRequestTerm))}</div>
-        <div className="max-w-sm typography-micro text-muted-foreground">{t(changeRequestCopy('gitView.pullRequest.createHint', changeRequestTerm))}</div>
-      </div>
+      <PanelEmptyState
+        icon="git-pull-request"
+        title={t(changeRequestCopy('gitView.pullRequest.title', changeRequestTerm))}
+        description={t(changeRequestCopy('gitView.pullRequest.createHint', changeRequestTerm))}
+      />
     );
   }
 
@@ -183,11 +183,11 @@ export const PullRequestView: React.FC = () => {
 
   if (!currentBranch) {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
-        <Icon name="git-pull-request" className="h-12 w-12 text-muted-foreground/50" />
-        <div className="typography-ui-header text-foreground">{t(changeRequestCopy('gitView.pullRequest.title', changeRequestTerm))}</div>
-        <div className="max-w-sm typography-micro text-muted-foreground">{t(changeRequestCopy('gitView.pullRequest.createHint', changeRequestTerm))}</div>
-      </div>
+      <PanelEmptyState
+        icon="git-pull-request"
+        title={t(changeRequestCopy('gitView.pullRequest.title', changeRequestTerm))}
+        description={t(changeRequestCopy('gitView.pullRequest.createHint', changeRequestTerm))}
+      />
     );
   }
 

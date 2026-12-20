@@ -3,6 +3,7 @@ import { Icon } from '@/components/icon/Icon';
 import type { IconName } from '@/components/icon/icons';
 import { toast } from '@/components/ui';
 import { Button } from '@/components/ui/button';
+import { PanelEmptyState } from '@/components/ui/PanelEmptyState';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -110,6 +111,7 @@ export const WalkthroughModelPicker = ({ review, className }: { review: Walkthro
 export const WalkthroughGenerateButton = ({
   review,
   hasView,
+  variant = 'outline',
   size = 'sm',
   className,
   labelClassName,
@@ -117,6 +119,7 @@ export const WalkthroughGenerateButton = ({
 }: {
   review: WalkthroughReview;
   hasView: boolean;
+  variant?: 'default' | 'outline';
   size?: 'sm' | 'default' | 'lg';
   className?: string;
   labelClassName?: string;
@@ -153,7 +156,7 @@ export const WalkthroughGenerateButton = ({
         <span className={cn('inline-flex', className)}>
           <Button
             type="button"
-            variant="outline"
+            variant={variant}
             size={size}
             className={cn(review.generateDisabled && 'border-border text-muted-foreground', 'w-full')}
             disabled={review.generateDisabled}
@@ -349,22 +352,19 @@ export const WalkthroughEmptyState = ({ review, size = 'default' }: { review: Wa
     );
   }
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
-      <Icon name="route" className="size-6 text-muted-foreground" />
-      <h3 className="typography-ui-label font-semibold text-foreground">{t('walkthrough.empty.title')}</h3>
-      <p className="typography-meta max-w-md text-muted-foreground">{t('walkthrough.empty.description')}</p>
-      <div className={cn('flex max-w-full items-center gap-2 pt-1', size === 'mobile' ? 'w-full max-w-xs' : 'flex-wrap justify-center')}>
+    <PanelEmptyState icon="route" title={t('walkthrough.empty.title')} description={t('walkthrough.empty.description')}>
+      <div className={cn('flex max-w-full items-center gap-2', size === 'mobile' ? 'w-full max-w-xs' : 'flex-wrap justify-center')}>
         <WalkthroughModelPicker review={review} className={size === 'mobile' ? 'min-w-0 flex-1' : 'max-w-48'} />
         <WalkthroughLanguagePicker review={review} size={size} className={size === 'mobile' ? 'min-w-0 flex-1' : 'max-w-40'} />
       </div>
-      <WalkthroughGenerateButton review={review} hasView={false} size={size === 'mobile' ? 'default' : 'sm'} />
+      <WalkthroughGenerateButton review={review} hasView={false} size="default" variant="default" />
       {size === 'mobile' ? (
         <Button type="button" variant="ghost" size="sm" onClick={() => openWalkthroughGuide()}>
           <Icon name="question" className="size-4" />
           {t('walkthrough.help.guide')}
         </Button>
       ) : null}
-    </div>
+    </PanelEmptyState>
   );
 };
 
