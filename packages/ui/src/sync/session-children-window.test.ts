@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import type { Session } from '@/lib/opencode/model';
-import { opencodeClient } from '@/lib/opencode/client';
+import { OpencodeApiError, opencodeClient } from '@/lib/opencode/client';
 import { switchRuntimeEndpoint } from '@/lib/runtime-switch';
 import { learnChildSessionsWindow, useGlobalSessionsStore } from '@/stores/useGlobalSessionsStore';
 import { computeRollup } from '@/components/chat/work-status/useSubagentCostRollup';
@@ -315,5 +315,122 @@ describe('a collapsed parent in the sidebar', () => {
     await until(() => held(NEXT_CHILD_ID)?.time?.archived === undefined);
 
     expect(held(STALE_ID)?.title).toBe('renamed');
+  });
+});
+
+describe('partial child record reads', () => {
+  // A distinct parent keeps a tree a previous test left loading from joining this one.
+  const PARENT_ID = 'ses_partial_parent';
+  const GOOD_ID = 'ses_partial_good_child';
+  const BAD_ID = 'ses_partial_bad_child';
+  const GONE_ID = 'ses_partial_gone_child';
+  const held = (id: string) => useGlobalSessionsStore.getState().entityById.get(id);
+  let restores: Array<() => void>;
+  let initialGlobalState: ReturnType<typeof useGlobalSessionsStore.getState>;
+  let reads: Map<string, number>;
+  let gone: boolean;
+  let badFails: boolean;
+
+  beforeEach(async () => {
+    const previousStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: memoryStorage() });
+    initialGlobalState = useGlobalSessionsStore.getState();
+    switchRuntimeEndpoint({ apiBaseUrl: 'https://sync.test', runtimeKey: `partial-window-${Math.random()}` });
+    reads = new Map();
+    gone = false;
+    badFails = true;
+    const realFetch = globalThis.fetch.bind(globalThis);
+    const realSetTimeout = globalThis.setTimeout;
+    const child = (id: string) => session(id, 3, PARENT_ID);
+    const spies = [
+      spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+        if (!String(input instanceof Request ? input.url : input).includes('/session-index/children')) return realFetch(input, init);
+        const childEntry = { parentID: PARENT_ID, kind: 'operator-child', archived: false };
+        // The unreadable child comes first, so a probe meets its failure before any other candidate.
+        const children = gone
+          ? { [BAD_ID]: childEntry, [GOOD_ID]: childEntry, [GONE_ID]: childEntry }
+          : { [BAD_ID]: childEntry, [GOOD_ID]: childEntry };
+        return new Response(JSON.stringify({ children }), { headers: { 'content-type': 'application/json' } });
+      }),
+      spyOn(globalThis, 'setTimeout').mockImplementation(Object.assign((...parameters: Parameters<typeof setTimeout>) => {
+        const [run, ms, ...rest] = parameters;
+        return realSetTimeout(run, ms !== undefined && RETRY_DELAYS.has(ms) ? 0 : ms, ...rest);
+      }, realSetTimeout)),
+      spyOn(opencodeClient, 'supportsSessionWindow').mockResolvedValue(true),
+      spyOn(opencodeClient, 'listSessionsPage').mockImplementation(async () => {
+        // The direct subtree listing stays empty, so the record reads below are the only source.
+        return { sessions: [session(PARENT_ID, 2)], cursor: {} };
+      }),
+      spyOn(opencodeClient, 'getSessionUnscoped').mockImplementation(async (id) => {
+        reads.set(id, (reads.get(id) ?? 0) + 1);
+        noteChange();
+        if (id === BAD_ID) {
+          if (badFails) throw new Error('read failed (500)');
+          return child(id);
+        }
+        if (id === GOOD_ID) return child(id);
+        if (id === GONE_ID) throw new OpencodeApiError('session.get', 'Session not found', { status: 404 });
+        if (id === PARENT_ID) return session(id, 2);
+        throw new Error(`unexpected read of ${id}`);
+      }),
+    ];
+    restores = [
+      useGlobalSessionsStore.subscribe(noteChange),
+      subscribeChildLinks(noteChange),
+      ...spies.map((spy) => () => spy.mockRestore()),
+      () => {
+        if (previousStorage) Object.defineProperty(globalThis, 'localStorage', previousStorage);
+        else Reflect.deleteProperty(globalThis, 'localStorage');
+      },
+    ];
+    await learnChildSessionsWindow();
+  });
+
+  afterEach(() => {
+    watchers.clear();
+    useSessionUIStore.setState({ currentSessionId: null, currentSessionDirectory: null });
+    useGlobalSessionsStore.setState(initialGlobalState, true);
+    restores.forEach((restore) => restore());
+  });
+
+  const openParentHolding = async () => {
+    useGlobalSessionsStore.getState().applySnapshot([session(PARENT_ID, 2)], [], 'ready');
+    await until(() => getIndexedParentId(GOOD_ID) === PARENT_ID);
+    useSessionUIStore.setState({ currentSessionId: PARENT_ID, currentSessionDirectory: '/project' });
+  };
+
+  const holdParentIndexed = async () => {
+    useGlobalSessionsStore.getState().applySnapshot([session(PARENT_ID, 2)], [], 'ready');
+    await until(() => getIndexedParentId(GOOD_ID) === PARENT_ID);
+  };
+
+  test('one unreadable live child does not hold back the other live child', async () => {
+    await holdParentIndexed();
+    expect(held(GOOD_ID)).toBeUndefined();
+    expect(held(BAD_ID)).toBeUndefined();
+    expect(useSessionUIStore.getState().currentSessionId).toBeNull();
+
+    // Without an open parent, holdWithAncestors is the only publish path for these children.
+    const error = await readDirectoryWindowChildren('/project', [BAD_ID, GOOD_ID]).then(() => null, (cause: unknown) => cause);
+    expect(error).toBeInstanceOf(Error);
+    if (!(error instanceof Error)) throw error;
+    expect(error.message).toContain('503');
+    expect(held(GOOD_ID)?.cost).toBe(3);
+    expect(held(BAD_ID)).toBeUndefined();
+  });
+
+  test('a gone child loses its link while the readable child is still published', async () => {
+    gone = true;
+    badFails = false;
+    await openParentHolding();
+    await until(() => held(GOOD_ID)?.cost === 3);
+    expect(getIndexedParentId(GONE_ID)).toBeNull();
+  });
+
+  test('every child readable publishes all of them and waits for nothing', async () => {
+    badFails = false;
+    await openParentHolding();
+    await until(() => held(GOOD_ID)?.cost === 3);
+    expect(held(BAD_ID)?.cost).toBe(3);
   });
 });

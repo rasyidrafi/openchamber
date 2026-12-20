@@ -312,6 +312,35 @@ describe('subagent status rows', () => {
     expect(icon()).toBe('#oc-checkbox-circle');
   });
 
+  test('shows a local pool worker as a row and keeps other workflow agents out of the rows', async () => {
+    const poolWorker: Session = {
+      ...child,
+      id: 'pool-worker',
+      title: 'Pool worker',
+      metadata: { openchamber: { kind: 'workflow-agent', parentID: parent.id, poolId: 'pool_xxx' } },
+    };
+    const plainWorkflowAgent: Session = {
+      ...child,
+      id: 'plain-wf-agent',
+      title: 'Plain workflow agent',
+      metadata: { openchamber: { kind: 'workflow-agent', parentID: parent.id } },
+    };
+
+    // A local pool worker gets a row, like any other subagent of the session.
+    await publish({ session: [parent, poolWorker] });
+    expect(rowContent().textContent).toContain('Pool worker');
+
+    // A plain workflow agent stays in the Workflows panel, with no row here.
+    await publish({ session: [parent, plainWorkflowAgent] });
+    expect(rowButtons()).toEqual([]);
+
+    // Pool worker and plain workflow agent together: only the worker gets a row.
+    await publish({ session: [parent, poolWorker, plainWorkflowAgent] });
+    expect(rowButtons()).toHaveLength(1);
+    expect(rowContent().textContent).toContain('Pool worker');
+    expect(container.textContent).not.toContain('Plain workflow agent');
+  });
+
   test('opens the Subagents panel from its heading', async () => {
     const button = container.querySelector<HTMLButtonElement>('button[aria-label="Open in the Subagents panel"]');
     if (!button) throw new Error('Expected the panel button');

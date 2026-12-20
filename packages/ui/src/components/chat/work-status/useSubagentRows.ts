@@ -11,7 +11,7 @@ import type { SubagentRun } from '@/lib/opencode/subagent-run';
 import { useSubagentReports } from './useSubagentReports';
 import { upstreamKeyOf } from '@/lib/locations/location';
 import { normalizePath } from '@/lib/pathNormalization';
-import { isWorkflowAgentSession } from '@/lib/sessionWorkflowMetadata';
+import { isSubagentPanelMember } from '@/lib/sessionWorkflowMetadata';
 import { useSessionWorkflowRuns } from '@/lib/workflows/store';
 import { useConfigStore } from '@/stores/useConfigStore';
 import { resolveGlobalSessionDirectory } from '@/stores/useGlobalSessionsStore';
@@ -93,9 +93,7 @@ export const useSubagentRows = (sessionId: string | null, directory: string | nu
   );
   const sessions = useSessionsWithListedChildren(sessionId);
   const children = React.useMemo(
-    () => (sessionId ? sessions.filter((candidate) => (
-      candidate.parentID === sessionId && !workflowAgentIds.has(candidate.id) && !isWorkflowAgentSession(candidate)
-    )) : []),
+    () => (sessionId ? sessions.filter((candidate) => isSubagentPanelMember(candidate, sessionId, workflowAgentIds)) : []),
     [sessions, sessionId, workflowAgentIds],
   );
 

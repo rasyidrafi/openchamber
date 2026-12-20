@@ -442,9 +442,9 @@ const probeFirstChild = async (target: WindowState, parentId: string, archived: 
     for (const id of candidates) {
       if (heldSession(id) || target.probeRejected.has(id)) continue
       const reader = startReading(target, false)
-      const records = await readRecords(target, [id], reader.isCurrent, reader.startedAt)
-      if (!records || superseded()) return
-      const [record] = records
+      const read = await readRecords(target, [id], reader.isCurrent, reader.startedAt)
+      if (!read || superseded()) return
+      const [record] = read
       if (!record) continue
       if (!shown(record)) {
         target.probeRejected.add(id)
@@ -653,12 +653,15 @@ const holdWithAncestors = async (ids: Iterable<string>) => {
   if (wanted.size === 0) return true
   const reader = { ...startReading(target, false), refresh: true }
   const records: Session[] = []
+  let failed = false
   for (const id of wanted) {
     const record = await readWindowChildRecord(target, id, reader.isCurrent)
-    if (!reader.isCurrent() || !record) return false
-    records.push(record)
+    if (!reader.isCurrent()) return false
+    if (record) records.push(record)
+    else failed = true
   }
-  return publish(reader, records)
+  if (!(await publish(reader, records))) return false
+  return !failed && reader.isCurrent()
 }
 
 async function readDirectoryWindowChildren(

@@ -30,7 +30,12 @@ tab the child's own folder.
   current session is a lead, has non-workflow subagents or a Subagents tab is already open,
   unless the user hid it in Rail panels, and never on VS Code. Both the rail and
   the digit shortcuts read the same presence check from the global child index
-  and live directory stores.
+  and live directory stores. Membership is the one `isSubagentPanelMember`
+  predicate (`sessionWorkflowMetadata.ts`) the rail and the work-status rows
+  share: a child counts when its projected `parentID` is the session on
+  screen and it is not a workflow run agent, with one exception. A workflow
+  agent with a `poolId` counts as a subagent of its parent session; every
+  other workflow agent stays in the Workflows panel.
 - A press on a row opens the child's session (`useOpenChildSession`): a chat
   tab beside the current one on web and desktop, the child's own chat on
   mobile and VS Code. The row carries no expand state of its own.
