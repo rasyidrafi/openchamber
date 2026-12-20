@@ -23,7 +23,7 @@ import {
 } from '@/lib/sessionDrop';
 import { fillStuckZoneHeaders } from './projects/zoneHeaderHosts';
 
-const ROW_CONTROLS = 'button, a[href], input, textarea, select, [role="switch"], [role="checkbox"], [role="menuitem"], [contenteditable="true"], [contenteditable="plaintext-only"]';
+const ROW_CONTROLS = 'button, a[href], input, textarea, select, [role="switch"], [role="checkbox"], [role="menuitem"], [contenteditable="true"], [contenteditable="plaintext-only"], [data-row-no-drag]';
 
 const pressLiftsRow = (event: React.SyntheticEvent): boolean => {
   if (!(event.target instanceof Element)) return true;

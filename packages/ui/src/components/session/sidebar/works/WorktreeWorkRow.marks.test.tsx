@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, mock, test } from 'bun:test';
 import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
+import { DndContext } from '@dnd-kit/core';
 import { Window } from 'happy-dom';
 import { I18nProvider } from '@/lib/i18n';
 import { EMPTY_GUEST_MARK_INDEX, type GuestMarkEntry } from '@/lib/guests/marks';
@@ -64,6 +65,7 @@ const group = (sessions: SessionGroup['sessions'] = []): SessionGroup => ({
 const noop = () => undefined;
 const row = (detailed: boolean, sessions?: SessionGroup['sessions']) => (
   <I18nProvider>
+    <DndContext>
     <WorktreeWorkRow
       group={group(sessions)}
       groupKey="project-a:worktree:feature-login"
@@ -76,9 +78,11 @@ const row = (detailed: boolean, sessions?: SessionGroup['sessions']) => (
       empty={!sessions?.length}
       alwaysShowActions={false}
       mobileVariant={false}
+      dragKey="work-header:project-a:worktree:feature-login"
       onToggle={noop}
       setSessionSwitcherOpen={noop}
     />
+    </DndContext>
   </I18nProvider>
 );
 
@@ -109,6 +113,9 @@ beforeEach(() => {
   for (const key of Object.keys(globals)) descriptors.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
   Object.assign(globalThis, globals);
   useProjectsStore.setState({ projects: [{ id: 'project-a', path: '/project-a' }], activeProjectId: 'project-a' });
+  useSessionUIStore.setState({
+    availableWorktreesByProject: new Map([['project-a', [{ path: WORKTREE, projectDirectory: '/project-a', branch: 'feature-login', label: 'feature-login' }]]]),
+  });
   useGuestMarksStore.setState({
     ...EMPTY_GUEST_MARK_INDEX,
     runtimeKey: 'server-a',
@@ -240,4 +247,95 @@ test('a machine worktree is named like a local one, with the machine only as a m
     useGitStore.setState(originalGit, true);
     useSessionDisplayStore.setState({ worktreeNameByBranch: originalNameByBranch });
   }
+});
+
+const sessionNode = (
+  id: string,
+  title: string,
+  extra: { parentID?: string; dir?: string; lead?: boolean; children?: SessionGroup['sessions'] } = {},
+): SessionGroup['sessions'][number] => {
+  // SAFETY: the row reads only ids, directories, times and the fields the fixtures set.
+  const session = {
+    id,
+    title,
+    directory: extra.dir ?? WORKTREE,
+    parentID: extra.parentID,
+    // SAFETY: the lead schema reads this one key.
+    metadata: extra.lead ? { openchamber: { lead: { at: 1730000000000 } } } : undefined,
+    time: { created: 1, updated: 1, idle: 1 },
+  } as SessionGroup['sessions'][number]['session'];
+  return { session, children: extra.children ?? [], worktree: null };
+};
+
+const leadNode = (id: string, title: string, children: SessionGroup['sessions'] = []): SessionGroup['sessions'][number] => sessionNode(id, title, {
+  children,
+  lead: true,
+});
+
+const openTitle = (): HTMLElement | undefined => Array.from(host.querySelectorAll<HTMLElement>('[role="button"]'))
+  .find((node) => node.getAttribute('aria-label')?.startsWith('Open ') && node.getAttribute('aria-expanded') === null);
+
+const chevron = (): HTMLElement | undefined => Array.from(host.querySelectorAll<HTMLElement>('[role="button"]'))
+  .find((node) => node.getAttribute('aria-expanded') !== null);
+
+// SAFETY: happy-dom's MouseEvent is the event the handlers read; dispatchEvent accepts it at runtime.
+const dragWrapper = (): HTMLElement | undefined => host.querySelector('[aria-roledescription="draggable"]') ?? undefined;
+const dragDisabled = (): boolean => dragWrapper()?.getAttribute('aria-disabled') === 'true';
+
+test('the header drags the session its click opens, without a folder owner', async () => {
+  await act(async () => root.render(row(false, [sessionNode('ses_a', 'Fix login form')])));
+  const wrapper = dragWrapper();
+  expect(wrapper).toBeDefined();
+  expect(wrapper!.getAttribute('aria-roledescription')).toBe('draggable');
+  expect(dragDisabled()).toBe(false);
+  await act(async () => openTitle()?.click());
+  expect(useSessionUIStore.getState().currentSessionId).toBe('ses_a');
+});
+
+test('an empty worktree header renders no draggable row', async () => {
+  await act(async () => root.render(row(false, [])));
+  expect(dragWrapper()).toBeUndefined();
+  expect(host.textContent).toContain('feature-login');
+});
+
+test('a lead nested in the worktree is the drag and click target over the newest root', async () => {
+  const lead = leadNode('ses_lead', 'Steer the launch', [sessionNode('ses_child', 'Worker chat', { parentID: 'ses_lead' })]);
+  await act(async () => root.render(row(false, [sessionNode('ses_newest', 'Newest root'), lead])));
+  expect(dragWrapper()).toBeDefined();
+
+  await act(async () => openTitle()?.click());
+  expect(useSessionUIStore.getState().currentSessionId).toBe('ses_lead');
+});
+
+test('a chevron press toggles instead of lifting the header drag', async () => {
+  const toggled: string[] = [];
+  await act(async () => root.render(
+    <I18nProvider>
+      <DndContext>
+      <WorktreeWorkRow
+        group={group([sessionNode('ses_a', 'Fix login form')])}
+        groupKey="project-a:worktree:feature-login"
+        projectId="project-a"
+        depth={0}
+        detailed={false}
+        mixed={false}
+        inPinnedZone={false}
+        collapsed
+        empty={false}
+        alwaysShowActions={false}
+        mobileVariant={false}
+        dragKey="work-header:project-a:worktree:feature-login"
+        onToggle={(key) => toggled.push(key)}
+        setSessionSwitcherOpen={noop}
+      />
+      </DndContext>
+    </I18nProvider>,
+  ));
+  const toggle = chevron();
+  expect(toggle).toBeDefined();
+  expect(toggle!.hasAttribute('data-row-no-drag')).toBe(true);
+  expect(toggle!.getAttribute('data-row-no-drag')).toBe('true');
+  expect(openTitle()!.hasAttribute('data-row-no-drag')).toBe(false);
+  await act(async () => toggle!.click());
+  expect(toggled).toEqual(['project-a:worktree:feature-login']);
 });
