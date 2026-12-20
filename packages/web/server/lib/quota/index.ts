@@ -22,5 +22,6 @@ export {
   fetchOllamaCloudQuota,
   fetchZhipuaiQuota,
   fetchWaferQuota,
-  fetchOpenCodeQuota
+  fetchOpenCodeQuota,
+  fetchOpenDesignQuota
 } from './providers/index.js';

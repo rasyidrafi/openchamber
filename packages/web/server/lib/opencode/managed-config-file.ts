@@ -4,6 +4,7 @@ import { managedPermissionRules } from '../agent-tool/runtime.js';
 import { isLimitFailoverConfigured } from '../limit-failover/policy.js';
 import { isSharingAvailable } from '../share-pages/relay-client.js';
 import { materializeSessionTitlePlugin } from './session-title-plugin.js';
+import { materializeOpenDesignPlugin } from './opendesign-plugin.js';
 import { materializePermissionHookPlugin } from '../permission-auto-accept/hook.js';
 import { policyFilePaths } from '../enterprise-mode.js';
 import { materializeAgentShellPlugin } from '../environment/agent-shell.js';
@@ -171,6 +172,7 @@ export const createManagedConfigRuntime = ({
     directories.push(await materializeSessionTitlePlugin({ fsPromises, path, instanceDir: targetDir }));
     directories.push(await materializeAgentShellPlugin({ fsPromises, path, instanceDir: targetDir }));
     directories.push(await materializeShellDescriptionPlugin({ fsPromises, path, instanceDir: targetDir }));
+    directories.push(await materializeOpenDesignPlugin({ fsPromises, path, instanceDir: targetDir }));
     const disabled = [
       ...DISABLED_BUILTIN_PLUGINS,
       ...(includeImage ? [BUILTIN_IMAGE_PLUGIN] : []),

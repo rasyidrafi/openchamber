@@ -5,8 +5,8 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const CLAUDE_AGENT = { 'claude-agent': { type: 'oauth' } };
-const { readOpenCodeCredentials } = vi.hoisted(() => ({ readOpenCodeCredentials: vi.fn() }));
-vi.mock('../../opencode/auth.js', () => ({ readOpenCodeCredentials }));
+const { readOpenCodeCredentials, getStoredLogin } = vi.hoisted(() => ({ readOpenCodeCredentials: vi.fn(), getStoredLogin: vi.fn() }));
+vi.mock('../../opencode/auth.js', () => ({ readOpenCodeCredentials, getStoredLogin }));
 
 import { resetClaudeQuotaCache } from './claude/index.js';
 import { configureClaudeCredentialEnvironment } from './claude/auth.js';
