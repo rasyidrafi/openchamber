@@ -18,7 +18,8 @@ This module owns composer and plain-field dictation controls, composer overlay i
 - Only 1 composer per window owns microphone capture and its keyboard confirmation. Inline controls leave the global dictation shortcut to the composer, because another listener can start 2 recordings from 1 key press.
 - `onStart` runs once when dictation leaves idle, before the delayed transcript arrives, so the host associates it with the draft visible at recording start. `onSendStart` runs only after the recording engine accepts **Insert and send**, before audio stops. The host captures the confirmed target and can hold the mobile editor through submission. A second confirmation while audio stops leaves the accepted action and target intact.
 - Recording shows no live transcript because the server transcribes after recording stops. The overlay renders transcript text only for failed-dictation salvage.
-- The overlay preserves the composer's geometry. Its action row uses the mounted ancestor footer's measured height, which includes controls taller than the dictation buttons. Text padding includes the textarea padding and the attachment row's 4px top padding; control spacing matches the composer.
+- Desktop dictation replaces the footer during recording and transcription. The editor stays mounted and keeps the draft visible. Only an empty prompt collapses. The footer controls still reserve their normal height, so the recording row fits without measuring the editor.
+- Mobile, conversation controls and recovery use the full overlay. Its action row uses the mounted ancestor footer's measured height, which includes controls taller than the dictation buttons.
 - Salvage height belongs to the instance that reports it. Only that instance clears the report, because an idle mobile sibling can mount beside a failed dictation.
 - All transcript, placeholder, and error content stays inside the measured content block. The host applies editor line and viewport caps before the salvage area scrolls.
 - Rewraps preserve the reader's scroll position unless the reader follows the end. Initial end-following runs after the host's second layout commit applies its height cap, before paint, because the initial unbounded area has no overflow yet.
@@ -53,7 +54,7 @@ The absolutely positioned overlay cannot grow the host itself. Reporting content
 
 ### Why keep a single overlay background and delay mobile content
 
-Desktop keeps the overlay transparent inside the composer box while hiding the box's other contents; mobile hides the pill or box and puts the background on an inner overlay layer. The mobile background appears immediately during the morph, but content fades in after expansion so controls do not paint clipped inside the small pill.
+Desktop anchors the transparent overlay to the footer for dictation and to the whole composer when more space is needed, such as for a failed transcript. Mobile hides the pill or box and puts the background on an inner overlay layer. The mobile background appears immediately during the morph, but content fades in after expansion so controls do not paint clipped inside the small pill.
 
 ### Why allow the transcript area to shrink to zero
 

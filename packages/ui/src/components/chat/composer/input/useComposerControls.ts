@@ -92,7 +92,10 @@ export function useComposerControls({
 
     const goalArmed = useSessionGoalArmStore((state) => state.armed);
 
-    const [desktopDictating, setDesktopDictating] = React.useState(false);
+    const [desktopDictating, setDictationLayout] = React.useState<'footer' | 'overlay'>();
+    const setDesktopDictating = React.useCallback((active: boolean, footerOnly: boolean) => {
+        setDictationLayout(active ? (footerOnly ? 'footer' : 'overlay') : undefined);
+    }, []);
 
     const goalObjectiveLength = useComposerTextValue(composerText, (text) => (goalArmed ? text.length : 0));
 

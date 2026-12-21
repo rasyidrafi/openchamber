@@ -35,7 +35,7 @@ interface ComposerDictationProps {
     onInsertAndSend: (text: string, modifierHeld?: boolean) => void;
     onStart?: () => void;
     onSendStart?: () => void;
-    onActiveChange?: (active: boolean) => void;
+    onActiveChange?: (active: boolean, footerOnly: boolean) => void;
     onContentHeightChange?: (height: number | null) => void;
     renderTrigger?: boolean;
     topAccessory?: React.ReactNode;
@@ -215,9 +215,11 @@ export const ComposerDictation: React.FC<ComposerDictationProps> = ({
         wasIdleRef.current = idle;
     }, [status]);
 
+    const footerOnly = !isMobile && !voice.phase && !conversation && (status === 'uploading'
+        || (status === 'recording' && (!voice.allowed || inBtwForm()) && (!error || isModelDownloading)));
     React.useLayoutEffect(() => {
-        onActiveChange?.(status !== 'idle');
-    }, [status, onActiveChange]);
+        onActiveChange?.(status !== 'idle', footerOnly);
+    }, [status, footerOnly, onActiveChange]);
 
     React.useEffect(() => {
         if (!shown) return;
@@ -430,7 +432,7 @@ export const ComposerDictation: React.FC<ComposerDictationProps> = ({
                         <div aria-hidden="true" data-dictation-glass="true" className="oc-surface-floating pointer-events-none absolute inset-0 -z-10" />
                     ) : null}
                     {topAccessory}
-                    <ScrollableOverlay
+                    {!footerOnly && <ScrollableOverlay
                         ref={transcriptAreaRef}
                         outerClassName="flex-1 min-h-0"
                         className={cn(
@@ -491,10 +493,10 @@ export const ComposerDictation: React.FC<ComposerDictationProps> = ({
                                 </p>
                             ) : null}
                         </div>
-                    </ScrollableOverlay>
+                    </ScrollableOverlay>}
                     <div
-                        className={cn('flex flex-shrink-0 items-center gap-x-3', footerPaddingClass)}
-                        style={footerHeight ? { height: footerHeight } : undefined}
+                        className={cn('flex flex-shrink-0 items-center', footerPaddingClass, footerOnly ? 'h-full gap-x-2' : 'gap-x-3')}
+                        style={!footerOnly && footerHeight ? { height: footerHeight } : undefined}
                     >
                         {status === 'recording' ? (
                             <>
@@ -504,15 +506,21 @@ export const ComposerDictation: React.FC<ComposerDictationProps> = ({
                                         style={{ backgroundColor: voice.phase && !voice.running ? 'transparent' : currentTheme.colors.status.error }}
                                     />
                                 </span>
-                                <DictationWaveform subscribeLevel={subscribeLevel} className="block h-4 min-w-0 flex-1" />
+                                {footerOnly ? (
+                                    <span role="status" className="min-w-0 truncate typography-ui-label" title={placeholderText}>{placeholderText}</span>
+                                ) : <DictationWaveform subscribeLevel={subscribeLevel} className="block h-4 min-w-0 flex-1" />}
                                 <span className="typography-meta flex-shrink-0 tabular-nums" style={{ color: currentTheme.colors.surface.mutedForeground }}>
                                     {formatDuration(duration)}
                                 </span>
+                                {footerOnly && <DictationWaveform subscribeLevel={subscribeLevel} className="block h-6 min-w-10 flex-1" />}
                             </>
                         ) : status === 'uploading' ? (
-                            <Icon name="loader-4" className="ms-1 h-4 w-4 animate-spin" style={{ color: currentTheme.colors.surface.mutedForeground }} />
+                            <>
+                                <Icon name="loader-4" className="ms-1 h-4 w-4 animate-spin" style={{ color: currentTheme.colors.surface.mutedForeground }} />
+                                {footerOnly && <span role="status" className="truncate typography-ui-label text-muted-foreground">{placeholderText}</span>}
+                            </>
                         ) : null}
-                        <div className={cn('ms-auto flex flex-shrink-0 items-center', isMobile ? 'gap-x-1' : 'gap-x-1.5 md:gap-x-3')}>
+                        <div className={cn('ms-auto flex flex-shrink-0 items-center', isMobile ? 'gap-x-1' : 'gap-x-1.5', !isMobile && !footerOnly && 'md:gap-x-3')}>
                             {conversation && status === 'recording' ? (
                                 <>
                                     <button type="button" {...keepKeyboardFocusProps} disabled={!voice.running && (voice.detached ? !conversation.canResume() : !voice.allowed)}

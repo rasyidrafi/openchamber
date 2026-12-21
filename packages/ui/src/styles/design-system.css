@@ -982,9 +982,8 @@ button:enabled:hover > .oc-action-disc:not([data-idle]) {
   }
 }
 
-/* Voice overlay. While it is up, the composer's own contents (placeholder,
-   footer icons) go transparent so they never read through the overlay, and
-   exactly one surface remains. Desktop: the overlay is mounted inside the
+/* Desktop dictation replaces just the footer. For full overlays the
+   composer's own contents go transparent. Desktop mounts these inside the
    box, so every box child off the overlay's ancestor chain hides and the box
    stays the surface. The chain is marked with [data-dictation-chain] and the
    box with [data-dictating] while the overlay is up: a `:has()` over the box
@@ -992,8 +991,17 @@ button:enabled:hover > .oc-action-disc:not([data-idle]) {
    Mobile: the overlay is mounted beside the pill/box in [data-dictation-host],
    so those siblings hide and the overlay's inner [data-dictation-glass]
    layer is the surface. */
-.oc-surface-floating[data-dictating] > :not([data-dictation-chain]),
-.oc-surface-floating[data-dictating] [data-dictation-chain] > :not([data-dictation-chain], .oc-dictation-overlay),
+.oc-surface-floating[data-dictating="footer"] [data-chat-input-footer] {
+  position: relative;
+  visibility: hidden;
+}
+
+.oc-surface-floating[data-dictating="footer"] .oc-dictation-overlay {
+  visibility: visible;
+}
+
+.oc-surface-floating[data-dictating="overlay"] > :not([data-dictation-chain]),
+.oc-surface-floating[data-dictating="overlay"] [data-dictation-chain] > :not([data-dictation-chain], .oc-dictation-overlay),
 [data-dictation-host]:has(> .oc-dictation-overlay) > :not(.oc-dictation-overlay) {
   opacity: 0;
 }

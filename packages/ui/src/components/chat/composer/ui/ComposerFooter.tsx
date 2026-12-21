@@ -69,7 +69,7 @@ interface ComposerFooterProps {
     onDictationSendStart: () => void;
     onDictationStart: () => void;
     onDictationContentHeightChange: (height: number | null) => void;
-    onDictationActiveChange?: (active: boolean) => void;
+    onDictationActiveChange?: (active: boolean, footerOnly: boolean) => void;
     isBtw?: boolean;
     escapeStops?: boolean;
     modelSessionId?: string | null;

@@ -797,11 +797,23 @@ test('chat opens dictation even with a saved conversation preference', async () 
   const preferred = prefersConversation();
   rememberConversation(true);
   try {
-    await withDictation(async ({ container }) => {
+    await withDictation(async ({ container, view }, finishAudioStop) => {
       const overlay = container.querySelector('.oc-dictation-overlay');
-      expect(overlay?.querySelector('[aria-label="Insert transcript"]')).toBeTruthy();
+      const insert = overlay?.querySelector<HTMLButtonElement>('[aria-label="Insert transcript"]');
+      expect(insert).toBeTruthy();
       expect(overlay?.textContent).not.toContain('Conversation');
-    }, run => withComposer(run, { fullChat: true, startDirectory: null }));
+      const composer = overlay?.closest('[data-theme-part="composer"]');
+      expect(composer?.getAttribute('data-dictating')).toBe('footer');
+      expect(overlay?.querySelector('[role="status"]')?.textContent).toContain('Listening');
+      await act(async () => insert?.click());
+      await act(async () => finishAudioStop());
+      await settle();
+      expect(view.state.doc.toString()).toBe('Review this dictated ');
+      expect(composer?.hasAttribute('data-dictating')).toBe(false);
+    }, run => withComposer(async composer => {
+      await composer.type('Review this');
+      await run(composer);
+    }, { fullChat: true, startDirectory: null }));
   } finally {
     rememberConversation(preferred);
   }

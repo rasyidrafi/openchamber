@@ -678,12 +678,11 @@ and the scroll hook's pinned-end observer keeps a reader on the end. The
 mobile keyboard choreography is unchanged: the form inside the slot is still
 the keyboard mover and the column shrinks around it at settle.
 
-The box clips its contents, so popups anchor to the wrapper outside it. The
-dictation overlay (`.oc-dictation-overlay`) never shows the composer's own
-contents through it: a CSS rule in `design-system.css` hides them while it is
-up, leaving the box as the single surface on desktop and the overlay itself on
-mobile. On desktop the footer's
-dictation reports its state and the box carries `data-dictating`; the
+The box clips its contents, so popups anchor to the wrapper outside it.
+Desktop dictation uses `data-dictating="footer"` to replace just the footer
+while listening or transcribing. An empty editor collapses without unmounting,
+so recording never covers a draft or changes the saved expansion preference.
+For full overlays (`data-dictating="overlay"`), the
 elements between the box and the overlay carry `data-dictation-chain`, so the
 rule only targets their other children. A `:has()` over the box was
 re-evaluated for every descendant on each editor mutation.
