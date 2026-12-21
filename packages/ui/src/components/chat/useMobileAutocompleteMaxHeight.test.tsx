@@ -7,7 +7,7 @@ const DOM_GLOBAL_NAMES = ['window', 'document', 'navigator', 'Node', 'Element', 
 const SCREEN = { width: 412, height: 915 };
 const HEADER_BOTTOM = 56;
 const TITLE_ROW_BOTTOM = 114;
-const DIGEST_BOTTOM = 142;
+const PINNED_BOTTOM = 142;
 const BODY_BOTTOM = 678;
 
 class ResizeObserverStub {
@@ -76,7 +76,7 @@ describe('useMobileAutocompleteMaxHeight', () => {
         void happyWindow.happyDOM.close();
     });
 
-    const mountPanel = async ({ chatViewportVisible = true, digestVisible = true, pinnedVisible = false, bodyBottom = BODY_BOTTOM, belowLeadDigest = true }: { chatViewportVisible?: boolean; digestVisible?: boolean; pinnedVisible?: boolean; bodyBottom?: number; belowLeadDigest?: boolean } = {}) => {
+    const mountPanel = async ({ chatViewportVisible = true, pinnedVisible = true, bodyBottom = BODY_BOTTOM, btw = true }: { chatViewportVisible?: boolean; pinnedVisible?: boolean; bodyBottom?: number; btw?: boolean } = {}) => {
         const { createRoot } = await import('react-dom/client');
         const { useMobileAutocompleteMaxHeight } = await import('./useMobileAutocompleteMaxHeight');
 
@@ -94,7 +94,8 @@ describe('useMobileAutocompleteMaxHeight', () => {
         composer.setAttribute('data-composer-slot', 'floating');
         const pinnedRow = document.createElement('div');
         pinnedRow.setAttribute('data-pinned-row', '');
-        column.append(titleRow, leadDigest, pinnedRow, hiddenViewport, chatViewport, composer);
+        column.append(titleRow, pinnedRow, hiddenViewport, chatViewport, composer);
+        composer.append(leadDigest);
         main.append(column);
         document.body.append(main);
 
@@ -105,7 +106,7 @@ describe('useMobileAutocompleteMaxHeight', () => {
 
         const bodyRef = React.createRef<HTMLDivElement>();
         const Panel = () => {
-            const available = useMobileAutocompleteMaxHeight(bodyRef, true, 568, 0, belowLeadDigest ? 'btw' : 'default');
+            const available = useMobileAutocompleteMaxHeight(bodyRef, true, 568, 0, btw ? 'btw' : 'default');
             return <div ref={bodyRef}>{available ?? 'none'}</div>;
         };
         await act(async () => rootApi.render(<Panel />));
@@ -115,59 +116,43 @@ describe('useMobileAutocompleteMaxHeight', () => {
 
         // happy-dom has no layout. Report the column rows above the composer as
         // the phone renders them: a 56px app header, a 58px title row, a 28px
-        // lead digest row, and a panel body ending just above the composer.
+        // pinned row, and a panel body ending just above the composer.
         main.getBoundingClientRect = () => new happyWindow.DOMRect(0, HEADER_BOTTOM, SCREEN.width, SCREEN.height - HEADER_BOTTOM);
         titleRow.getBoundingClientRect = () => new happyWindow.DOMRect(0, HEADER_BOTTOM, SCREEN.width, TITLE_ROW_BOTTOM - HEADER_BOTTOM);
-        // The digest is a row in the column's flex flow, so showing it takes
-        // its height from the transcript below it.
-        // The pinned row sits under the digest in the same flow, with the digest's height.
-        const strips = { digest: digestVisible, pinned: pinnedVisible };
-        const layOutStrips = () => {
-            const stripHeight = DIGEST_BOTTOM - TITLE_ROW_BOTTOM;
-            const digestHeight = strips.digest ? stripHeight : 0;
-            const pinnedHeight = strips.pinned ? stripHeight : 0;
-            leadDigest.getBoundingClientRect = () => new happyWindow.DOMRect(0, TITLE_ROW_BOTTOM, SCREEN.width, digestHeight);
-            pinnedRow.getBoundingClientRect = () => new happyWindow.DOMRect(0, TITLE_ROW_BOTTOM + digestHeight, SCREEN.width, pinnedHeight);
+        leadDigest.getBoundingClientRect = () => new happyWindow.DOMRect(250, bodyBottom - 36, 140, 28);
+        const setPinnedVisible = (visible: boolean) => {
+            const pinnedHeight = visible ? PINNED_BOTTOM - TITLE_ROW_BOTTOM : 0;
+            pinnedRow.getBoundingClientRect = () => new happyWindow.DOMRect(0, TITLE_ROW_BOTTOM, SCREEN.width, pinnedHeight);
             chatViewport.getBoundingClientRect = () => new happyWindow.DOMRect(
                 0,
-                TITLE_ROW_BOTTOM + digestHeight + pinnedHeight,
+                TITLE_ROW_BOTTOM + pinnedHeight,
                 SCREEN.width,
-                chatViewportVisible ? SCREEN.height - TITLE_ROW_BOTTOM - digestHeight - pinnedHeight : 0,
+                chatViewportVisible ? SCREEN.height - TITLE_ROW_BOTTOM - pinnedHeight : 0,
             );
         };
-        const setDigestVisible = (visible: boolean) => {
-            strips.digest = visible;
-            layOutStrips();
-        };
-        const setPinnedVisible = (visible: boolean) => {
-            strips.pinned = visible;
-            layOutStrips();
-        };
-        layOutStrips();
+        setPinnedVisible(pinnedVisible);
         hiddenViewport.getBoundingClientRect = () => new happyWindow.DOMRect(0, 0, 0, 0);
         const setBodyBottom = (bottom: number) => {
             body.getBoundingClientRect = () => new happyWindow.DOMRect(0, bottom - 46, SCREEN.width, 46);
         };
         setBodyBottom(bodyBottom);
 
-        return { main, chatViewport, hiddenViewport, composer, body, setBodyBottom, showDigest: () => setDigestVisible(true), setPinnedVisible };
+        return { main, chatViewport, hiddenViewport, composer, body, setBodyBottom, setPinnedVisible };
     };
 
-    test('keeps the panel below the lead digest row', async () => {
+    test('keeps the panel below the pinned row and ignores the floating lead controls', async () => {
         const { body } = await mountPanel();
 
         await act(async () => {
             window.dispatchEvent(new Event('resize'));
         });
 
-        // Body bottom 678 - digest bottom 142 - 8px gap = 528. The old bound
-        // from the app header measured 614, above the normal 568 cap, and left
-        // the 55vh panel frame reaching into the digest row.
+        // Body bottom 678 - pinned bottom 142 - 8px gap = 528.
         expect(body.textContent).toBe('528');
     });
 
-    test('falls back to the app header when no digest is on screen', async () => {
-        const { body } = await mountPanel({ chatViewportVisible: false, digestVisible: false, bodyBottom: 500 });
+    test('falls back to the app header when only the floating controls are on screen', async () => {
+        const { body } = await mountPanel({ chatViewportVisible: false, pinnedVisible: false, bodyBottom: 500 });
 
         await act(async () => {
             window.dispatchEvent(new Event('resize'));
@@ -177,8 +162,8 @@ describe('useMobileAutocompleteMaxHeight', () => {
         expect(body.textContent).toBe('436');
     });
 
-    test('re-measures when the lead digest row appears', async () => {
-        const { body, chatViewport, showDigest } = await mountPanel({ digestVisible: false });
+    test('re-measures when the pinned row appears and when it leaves while the panel is open', async () => {
+        const { body, chatViewport, setPinnedVisible } = await mountPanel({ pinnedVisible: false });
 
         await act(async () => {
             window.dispatchEvent(new Event('resize'));
@@ -188,53 +173,17 @@ describe('useMobileAutocompleteMaxHeight', () => {
         expect(observed).toContain(chatViewport);
 
         await act(async () => {
-            showDigest();
-            ResizeObserverStub.resize(chatViewport);
-        });
-
-        expect(body.textContent).toBe('528');
-    });
-
-    test('keeps the panel below the pinned row, with the lead digest above it and without', async () => {
-        const stripHeight = DIGEST_BOTTOM - TITLE_ROW_BOTTOM;
-        const alone = await mountPanel({ digestVisible: false, pinnedVisible: true });
-        await act(async () => {
-            window.dispatchEvent(new Event('resize'));
-        });
-        // The pinned row alone ends where the digest would: 678 - 142 - 8 = 528.
-        expect(alone.body.textContent).toBe('528');
-        await act(async () => root?.unmount());
-        root = undefined;
-        document.body.innerHTML = '';
-
-        const both = await mountPanel({ digestVisible: true, pinnedVisible: true });
-        await act(async () => {
-            window.dispatchEvent(new Event('resize'));
-        });
-        // Two strips: the bound is the pinned row's bottom, one strip lower.
-        expect(both.body.textContent).toBe(String(528 - stripHeight));
-    });
-
-    test('re-measures when the pinned row appears and when it leaves while the panel is open', async () => {
-        const stripHeight = DIGEST_BOTTOM - TITLE_ROW_BOTTOM;
-        const { body, chatViewport, setPinnedVisible } = await mountPanel();
-        await act(async () => {
-            window.dispatchEvent(new Event('resize'));
-        });
-        expect(body.textContent).toBe('528');
-
-        // The row takes its height from the transcript, which is what the panel observes.
-        await act(async () => {
             setPinnedVisible(true);
             ResizeObserverStub.resize(chatViewport);
         });
-        expect(body.textContent).toBe(String(528 - stripHeight));
+
+        expect(body.textContent).toBe('528');
 
         await act(async () => {
             setPinnedVisible(false);
             ResizeObserverStub.resize(chatViewport);
         });
-        expect(body.textContent).toBe('528');
+        expect(body.textContent).toBe('none');
     });
 
     test('re-measures when a growing draft lifts the floating composer', async () => {
@@ -257,23 +206,23 @@ describe('useMobileAutocompleteMaxHeight', () => {
             ResizeObserverStub.resize(composer);
         });
 
-        // Body bottom 478 - digest bottom 142 - 8 = 328.
+        // Body bottom 478 - pinned bottom 142 - 8 = 328.
         expect(body.textContent).toBe('328');
     });
 
-    test('keeps the digest bound when the panel has no room left', async () => {
-        const { body } = await mountPanel({ bodyBottom: DIGEST_BOTTOM - 2 });
+    test('keeps the pinned row bound when the panel has no room left', async () => {
+        const { body } = await mountPanel({ bodyBottom: PINNED_BOTTOM - 2 });
 
         await act(async () => {
             window.dispatchEvent(new Event('resize'));
         });
         // Falling back to the app header here would hand back 76px above the
-        // digest bottom and let the frame slide under the row.
+        // pinned bottom and let the frame slide under the row.
         expect(body.textContent).toBe('0');
     });
 
-    test('leaves callers without the digest bound at the app header', async () => {
-        const { body } = await mountPanel({ belowLeadDigest: false });
+    test('leaves callers without the pinned row bound at the app header', async () => {
+        const { body } = await mountPanel({ btw: false });
 
         await act(async () => {
             window.dispatchEvent(new Event('resize'));

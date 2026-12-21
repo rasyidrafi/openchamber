@@ -78,6 +78,8 @@ const withLead = async (extra: React.ReactNode, run: (lead: Lead) => Promise<voi
         await settle();
 
         const pressed = (name: string) => host.querySelector(`[data-lead-${name}]`)?.getAttribute('aria-pressed');
+        expect(host.querySelector('[data-composer-riders] [data-lead-chat]')).not.toBeNull();
+        expect(host.querySelector('[data-chat-strip] [data-lead-activity]')).toBeNull();
         expect([pressed('chat'), pressed('activity')]).toEqual(['true', 'false']);
 
         await run({ host, settle, pressed });

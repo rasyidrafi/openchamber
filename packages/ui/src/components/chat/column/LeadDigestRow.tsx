@@ -36,7 +36,8 @@ import { AnsweredQuestionCard, LeadQuestionCard } from './LeadQuestionCard';
 import { useLeadReplies } from './leadReplies';
 import { LeadTrackRow } from './LeadTrackRow';
 import { useLeadChildren, type LeadChild } from './leadTracks';
-import { chatStripClass } from './chatStrip';
+import { composerPillClass } from '../components/composerPill';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
 type Translate = ReturnType<typeof useI18n>['t'];
 
@@ -173,8 +174,7 @@ export function LeadDigestRow({ sessionId, directory, compact, visible = true }:
     : null;
 }
 
-const stripButton = 'flex min-w-0 cursor-pointer items-center gap-1.5 rounded-md px-1.5 @min-[21rem]:px-2.5 text-muted-foreground hover:text-foreground focus-visible:bg-interactive-hover aria-pressed:text-foreground';
-const selectedView = 'oc-raised bg-[var(--surface-background)] dark:bg-surface-elevated';
+const viewButton = 'inline-flex min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-full px-2 text-muted-foreground hover:text-foreground focus-visible:bg-interactive-hover aria-pressed:bg-interactive-selection aria-pressed:text-interactive-selection-foreground';
 
 function LeadEntry({ compact, activity, toggle, visible, ...props }: LeadProps & { compact?: boolean; visible: boolean; activity: boolean; toggle: () => void }) {
   const { t } = useI18n();
@@ -200,27 +200,28 @@ function LeadEntry({ compact, activity, toggle, visible, ...props }: LeadProps &
   const needsYou = waiting === 1 ? t('chat.leadDigest.needsYouOne') : t('chat.leadDigest.needsYouMany', { count: waiting });
   return (
     <>
-      <div data-chat-strip="" className={cn(chatStripClass(mobile), '@container h-auto gap-2 px-4 py-2')}>
-        <div className={cn('oc-recessed flex min-w-0 gap-0.5 rounded-lg bg-[color-mix(in_srgb,var(--foreground)_4%,transparent)] p-0.5', mobile ? 'min-h-10' : 'min-h-7')}>
-          <button type="button" data-lead-chat="" className={cn(stripButton, !activity && selectedView)} aria-pressed={!activity} onClick={activity ? toggle : undefined}>
-            <Icon name="chat-3" className="hidden size-3.5 shrink-0 @min-[21rem]:block" />
-            <span className="truncate">{t('layout.mainTab.chat')}</span>
-          </button>
-          <button type="button" data-lead-activity="" className={cn(stripButton, activity && selectedView)} aria-pressed={activity} onClick={!activity ? toggle : undefined}>
-            <Icon name="pulse" className="hidden size-3.5 shrink-0 @min-[21rem]:block" />
-            <span className="truncate">{t('references.picker.preview.activity')}</span>
-          </button>
-        </div>
-        <Button variant="ghost" size={mobile ? 'lg' : 'sm'} data-lead-digest="" aria-expanded={open} onClick={openOverview}
-          className="min-w-0 shrink gap-2 typography-meta font-normal text-muted-foreground aria-expanded:text-foreground has-[>svg]:px-1">
-          {waiting > 0 ? <span className="flex min-w-0 items-center gap-1.5 text-status-warning" title={needsYou}>
-            <span className="size-1.5 shrink-0 rounded-full bg-current" />
-            <span aria-hidden="true" className="@min-[32rem]:hidden">{waiting}</span>
-            <span className="sr-only @min-[32rem]:not-sr-only @min-[32rem]:truncate">{needsYou}</span>
-          </span> : null}
-          <span className="truncate">{t('overview.title')}</span>
-          <Icon name="layout-right" className="size-3.5" />
-        </Button>
+      <div className={cn(composerPillClass, 'pointer-events-auto max-w-[65%] gap-0.5 p-px typography-meta', mobile ? '[&>button]:min-h-9 [&>button]:min-w-9' : '[&>button]:min-h-6')}>
+        <button type="button" data-lead-chat="" className={viewButton} aria-pressed={!activity} onClick={activity ? toggle : undefined}>
+          <Icon name="chat-3" className="size-3.5 shrink-0" />
+          <span className="sr-only @min-[20rem]:not-sr-only @min-[20rem]:truncate">{t('layout.mainTab.chat')}</span>
+        </button>
+        <button type="button" data-lead-activity="" className={viewButton} aria-pressed={activity} onClick={!activity ? toggle : undefined}>
+          <Icon name="pulse" className="size-3.5 shrink-0" />
+          <span className="sr-only @min-[20rem]:not-sr-only @min-[20rem]:truncate">{t('references.picker.preview.activity')}</span>
+        </button>
+        <span className="h-3.5 w-px shrink-0 bg-edge" />
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button type="button" data-lead-digest="" aria-expanded={open} onClick={openOverview}
+              className={cn(viewButton, 'shrink-0 aria-expanded:text-foreground')}>
+              {waiting > 0 && <span aria-hidden="true" className="text-status-warning">{waiting}</span>}
+              <span className="sr-only">{t('sessions.sidebar.run.menu.openOverview')}</span>
+              {waiting > 0 && <span className="sr-only">{needsYou}</span>}
+              <Icon name="layout-right" className="size-3.5" />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent side="top" sideOffset={6}>{t('overview.title')}{waiting > 0 && ` · ${needsYou}`}</TooltipContent>
+        </Tooltip>
       </div>
       {standalone ? <Dialog open={dialog} onOpenChange={setDialog}>
         <DialogContent className="h-[85dvh] gap-0 overflow-hidden p-0" initialFocus={false}>

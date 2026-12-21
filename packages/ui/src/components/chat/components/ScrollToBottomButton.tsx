@@ -11,7 +11,7 @@ import { useBackgroundSessionWork } from '@/hooks/useBackgroundSessionWork';
 import { useConfigStore } from '@/stores/useConfigStore';
 import { getProviderModelDisplayName } from '@/lib/modelDisplay';
 import { BackgroundWorkButton } from './BackgroundWorkButton';
-import { registerFloatingPanelClearanceReader } from '@/components/chat/composer/state/composerInsetReaders';
+import { composerPillClass } from './composerPill';
 
 const ScrollAction: React.FC<{ onClick: () => void; children?: React.ReactNode }> = ({ onClick, children }) => {
     const { t } = useI18n();
@@ -72,25 +72,13 @@ interface ScrollToBottomButtonProps {
 const ScrollToBottomButton: React.FC<ScrollToBottomButtonProps> = ({ visible, working = false, onClick }) => {
     return (
         <div
-            ref={registerFloatingPanelClearanceReader}
             className={cn(
-                'pointer-events-none absolute bottom-full inset-x-0 mb-2 transition-opacity duration-100',
+                'pointer-events-none absolute bottom-0 inset-x-0 flex transition-opacity duration-100',
                 visible ? 'opacity-100' : 'opacity-0',
             )}
-            style={{ transform: 'translateY(calc(-1 * var(--chat-floating-panel-clearance, 0px)))' }}
         >
-            <div className="chat-input-column">
-                <div className="inline-flex max-w-full rounded-full shadow-[0_2px_6px_-2px_rgb(0_0_0_/_0.10)] dark:shadow-[0_2px_6px_-2px_rgb(0_0_0_/_0.35)]">
-                <div
-                    className={cn(
-                        'oc-surface-floating inline-flex min-h-7 max-w-full items-center rounded-full [corner-shape:round]',
-                        'border border-black/[0.06] dark:border-white/[0.08]',
-                        visible ? 'pointer-events-auto' : 'pointer-events-none',
-                    )}
-                >
-                    {working && visible ? <WorkingPillBody onClick={onClick} /> : <ScrollAction onClick={onClick} />}
-                </div>
-                </div>
+            <div className={cn(composerPillClass, visible && 'pointer-events-auto')}>
+                {working && visible ? <WorkingPillBody onClick={onClick} /> : <ScrollAction onClick={onClick} />}
             </div>
         </div>
     );

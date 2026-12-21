@@ -1,16 +1,5 @@
 import React from 'react';
 
-const STRIPS_ABOVE_TRANSCRIPT = '[data-lead-digest], [data-pinned-row]';
-
-const lowestStripBottom = (el: HTMLElement, mainTop: number): number | undefined => {
-    let lowest: number | undefined;
-    for (const strip of el.closest('[data-composer-bound]')?.querySelectorAll<HTMLElement>(STRIPS_ABOVE_TRANSCRIPT) ?? []) {
-        const rect = strip.getBoundingClientRect();
-        if (rect.height > 0 && rect.bottom >= mainTop && (lowest === undefined || rect.bottom > lowest)) lowest = rect.bottom;
-    }
-    return lowest;
-};
-
 export const useMobileAutocompleteMaxHeight = (
     containerRef: React.RefObject<HTMLElement | null>,
     enabled: boolean,
@@ -37,8 +26,8 @@ export const useMobileAutocompleteMaxHeight = (
             if (!main) return;
             const visualTop = window.visualViewport?.offsetTop ?? 0;
             const mainTop = main.getBoundingClientRect().top;
-            const stripBottom = isBtw ? lowestStripBottom(el, mainTop) : undefined;
-            const boundaryTop = Math.max(mainTop, visualTop, stripBottom ?? mainTop);
+            const pinned = isBtw ? el.closest('[data-composer-bound]')?.querySelector('[data-pinned-row]')?.getBoundingClientRect() : null;
+            const boundaryTop = Math.max(mainTop, visualTop, pinned?.height ? pinned.bottom : mainTop);
             const rect = el.getBoundingClientRect();
             const panelRoot = isBtw ? el.closest('[data-floating-panel-root]') : null;
             let measuredBottom = rect.bottom;

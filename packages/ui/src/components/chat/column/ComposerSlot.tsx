@@ -33,38 +33,35 @@ import { PauseClock } from '@/components/ui/pause-clock';
 import { ComposerPromptReadOnlyContext, ComposerRecordingSlotContext, useSlotComposerRecording, useSlotHasComposerRecording } from '@/lib/dictation/composerRecording';
 
 const ComposerRiders: React.FC<{
+    leadControls: React.ReactNode;
+    showRiders: boolean;
     showScrollToBottom: boolean;
     sessionIsWorking: boolean;
     onResumeToLatest: () => void;
     userOwnsScroll: boolean;
     onStatusOverlayNode: (node: HTMLDivElement | null) => void;
-}> = ({ showScrollToBottom, sessionIsWorking, onResumeToLatest, userOwnsScroll, onStatusOverlayNode }) => (
+}> = ({ leadControls, showRiders, showScrollToBottom, sessionIsWorking, onResumeToLatest, userOwnsScroll, onStatusOverlayNode }) => (
     <div className="oc-composer-riders absolute bottom-full inset-x-0" data-composer-riders="true">
-        <ScrollToBottomButton
-            visible={showScrollToBottom}
-            working={sessionIsWorking}
-            onClick={onResumeToLatest}
-        />
         <div
             ref={registerFloatingPanelClearanceReader}
-            className={cn(
-                'pointer-events-none absolute bottom-full inset-x-0 mb-2 transition-opacity duration-100',
-                userOwnsScroll && 'opacity-0',
-            )}
+            className="pointer-events-none absolute bottom-full inset-x-0 mb-2"
             style={{ transform: 'translateY(calc(-1 * var(--chat-floating-panel-clearance, 0px)))' }}
         >
-            <div className="chat-input-column">
-                <div
-                    ref={onStatusOverlayNode}
-                    className={cn(
-                        '[&:not(:has(*))]:hidden',
-                        userOwnsScroll ? 'pointer-events-none' : 'pointer-events-auto',
-                    )}
-                >
-                    <PauseClock paused={userOwnsScroll}>
-                        <StatusRowContainer />
-                    </PauseClock>
+            <div className="chat-input-column @container flex items-end gap-2">
+                <div className="relative min-w-0 flex-1">
+                    {showRiders && <>
+                        <ScrollToBottomButton visible={showScrollToBottom} working={sessionIsWorking} onClick={onResumeToLatest} />
+                        <div ref={onStatusOverlayNode} className={cn(
+                            'flex transition-opacity duration-100 [&:not(:has(*))]:hidden [&>*]:w-full',
+                            userOwnsScroll ? 'pointer-events-none opacity-0' : 'pointer-events-auto',
+                        )}>
+                            <PauseClock paused={userOwnsScroll}>
+                                <StatusRowContainer />
+                            </PauseClock>
+                        </div>
+                    </>}
                 </div>
+                {leadControls}
             </div>
         </div>
     </div>
@@ -133,6 +130,7 @@ const ReadOnlyComposer: React.FC<{
 };
 
 export const ComposerSlot: React.FC<{
+    leadControls?: React.ReactNode;
     attachComposerSlot: (node: HTMLDivElement | null) => void;
     floatingComposer: boolean;
     isDesktopExpandedInput: boolean;
@@ -157,6 +155,7 @@ export const ComposerSlot: React.FC<{
     onScreen: boolean;
     scrollToBottomOnSend: () => void;
 }> = ({
+    leadControls,
     attachComposerSlot,
     floatingComposer,
     isDesktopExpandedInput,
@@ -204,9 +203,11 @@ export const ComposerSlot: React.FC<{
                     : draftLayoutVisible && !useCompactDraftLayout && 'flex-1 items-center justify-center pb-[6vh]'
             )}
         >
-            {showRiders && (
+            {floatingComposer && (
                 <PauseClock paused={!onScreen}>
                     <ComposerRiders
+                        showRiders={showRiders}
+                        leadControls={leadControls}
                         showScrollToBottom={showScrollToBottom}
                         sessionIsWorking={sessionIsWorking}
                         onResumeToLatest={onResumeToLatest}

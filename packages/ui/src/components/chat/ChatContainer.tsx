@@ -480,7 +480,6 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
                         openSession={columnActions.openSession}
                         registerParentSessionBack={registerParentSessionBack}
                     />
-                    {!pinned && !draftOpen ? <LeadDigestRow key={currentSessionId ?? ''} visible={visible} sessionId={currentSessionId} directory={effectiveSessionDirectory} compact={useCompactDraftLayout} /> : null}
                     {!pinned && workspace !== undefined ? (
                         <PinnedRow
                             draftOpen={draftOpen}
@@ -510,6 +509,7 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
                     <FormDockModeContext.Provider value={resolveFormDockMode(formsInChat, showScrollButton)}>
                     <ConversationProvider allowed={voiceConversation && !pinned && !messageSelectionActive && !blocked}>
                     <ComposerSlot
+                        leadControls={!pinned && !draftOpen ? <LeadDigestRow key={currentSessionId ?? ''} visible={visible} sessionId={currentSessionId} directory={effectiveSessionDirectory} compact={useCompactDraftLayout} /> : null}
                         attachComposerSlot={attachComposerSlot}
                         floatingComposer={floatingComposer}
                         isDesktopExpandedInput={isDesktopExpandedInput}
