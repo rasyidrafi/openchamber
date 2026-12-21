@@ -2,6 +2,7 @@ import React from 'react';
 import { create } from 'zustand';
 
 import { SimpleMarkdownRenderer } from '@/components/chat/MarkdownRenderer';
+import { Icon } from '@/components/icon/Icon';
 import { toast } from '@/components/ui';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
@@ -35,7 +36,7 @@ import { AnsweredQuestionCard, LeadQuestionCard } from './LeadQuestionCard';
 import { useLeadReplies } from './leadReplies';
 import { LeadTrackRow } from './LeadTrackRow';
 import { useLeadChildren, type LeadChild } from './leadTracks';
-import { CHAT_STRIP_BUTTON_CLASS, chatStripClass } from './chatStrip';
+import { chatStripClass } from './chatStrip';
 
 type Translate = ReturnType<typeof useI18n>['t'];
 
@@ -172,7 +173,8 @@ export function LeadDigestRow({ sessionId, directory, compact, visible = true }:
     : null;
 }
 
-const stripButton = CHAT_STRIP_BUTTON_CLASS;
+const stripButton = 'flex min-w-0 cursor-pointer items-center gap-1.5 rounded-md px-1.5 @min-[21rem]:px-2.5 text-muted-foreground hover:text-foreground focus-visible:bg-interactive-hover aria-pressed:text-foreground';
+const selectedView = 'oc-raised bg-[var(--surface-background)] dark:bg-surface-elevated';
 
 function LeadEntry({ compact, activity, toggle, visible, ...props }: LeadProps & { compact?: boolean; visible: boolean; activity: boolean; toggle: () => void }) {
   const { t } = useI18n();
@@ -198,23 +200,27 @@ function LeadEntry({ compact, activity, toggle, visible, ...props }: LeadProps &
   const needsYou = waiting === 1 ? t('chat.leadDigest.needsYouOne') : t('chat.leadDigest.needsYouMany', { count: waiting });
   return (
     <>
-      <div data-chat-strip="" className={chatStripClass(mobile)}>
-        <button type="button" data-lead-digest="" aria-expanded={open} onClick={openOverview}
-          className={cn(stripButton, 'flex items-center gap-1.5')}>
-          <span className="truncate">{t('sessions.sidebar.run.menu.openOverview')}</span>
-          {waiting > 0 ? <span className="shrink-0 typography-micro text-status-warning" title={needsYou}>
-            <span aria-hidden="true">{waiting}</span><span className="sr-only">{needsYou}</span>
-          </span> : null}
-        </button>
-        <div className="flex h-full shrink-0 items-center whitespace-nowrap">
-          <button type="button" data-lead-chat="" className={stripButton} aria-pressed={!activity} onClick={activity ? toggle : undefined}>
-            {t('layout.mainTab.chat')}
+      <div data-chat-strip="" className={cn(chatStripClass(mobile), '@container h-auto gap-2 px-4 py-2')}>
+        <div className={cn('oc-recessed flex min-w-0 gap-0.5 rounded-lg bg-[color-mix(in_srgb,var(--foreground)_4%,transparent)] p-0.5', mobile ? 'min-h-10' : 'min-h-7')}>
+          <button type="button" data-lead-chat="" className={cn(stripButton, !activity && selectedView)} aria-pressed={!activity} onClick={activity ? toggle : undefined}>
+            <Icon name="chat-3" className="hidden size-3.5 shrink-0 @min-[21rem]:block" />
+            <span className="truncate">{t('layout.mainTab.chat')}</span>
           </button>
-          <span aria-hidden="true" className="text-muted-foreground">/</span>
-          <button type="button" data-lead-activity="" className={stripButton} aria-pressed={activity} onClick={!activity ? toggle : undefined}>
-            {t('references.picker.preview.activity')}
+          <button type="button" data-lead-activity="" className={cn(stripButton, activity && selectedView)} aria-pressed={activity} onClick={!activity ? toggle : undefined}>
+            <Icon name="pulse" className="hidden size-3.5 shrink-0 @min-[21rem]:block" />
+            <span className="truncate">{t('references.picker.preview.activity')}</span>
           </button>
         </div>
+        <Button variant="ghost" size={mobile ? 'lg' : 'sm'} data-lead-digest="" aria-expanded={open} onClick={openOverview}
+          className="min-w-0 shrink gap-2 typography-meta font-normal text-muted-foreground aria-expanded:text-foreground has-[>svg]:px-1">
+          {waiting > 0 ? <span className="flex min-w-0 items-center gap-1.5 text-status-warning" title={needsYou}>
+            <span className="size-1.5 shrink-0 rounded-full bg-current" />
+            <span aria-hidden="true" className="@min-[32rem]:hidden">{waiting}</span>
+            <span className="sr-only @min-[32rem]:not-sr-only @min-[32rem]:truncate">{needsYou}</span>
+          </span> : null}
+          <span className="truncate">{t('overview.title')}</span>
+          <Icon name="layout-right" className="size-3.5" />
+        </Button>
       </div>
       {standalone ? <Dialog open={dialog} onOpenChange={setDialog}>
         <DialogContent className="h-[85dvh] gap-0 overflow-hidden p-0" initialFocus={false}>
