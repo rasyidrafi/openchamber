@@ -33,22 +33,21 @@ import { PauseClock } from '@/components/ui/pause-clock';
 import { ComposerPromptReadOnlyContext, ComposerRecordingSlotContext, useSlotComposerRecording, useSlotHasComposerRecording } from '@/lib/dictation/composerRecording';
 
 const ComposerRiders: React.FC<{
-    leadControls: React.ReactNode;
     showRiders: boolean;
     showScrollToBottom: boolean;
     sessionIsWorking: boolean;
     onResumeToLatest: () => void;
     userOwnsScroll: boolean;
     onStatusOverlayNode: (node: HTMLDivElement | null) => void;
-}> = ({ leadControls, showRiders, showScrollToBottom, sessionIsWorking, onResumeToLatest, userOwnsScroll, onStatusOverlayNode }) => (
+}> = ({ showRiders, showScrollToBottom, sessionIsWorking, onResumeToLatest, userOwnsScroll, onStatusOverlayNode }) => (
     <div className="oc-composer-riders absolute bottom-full inset-x-0" data-composer-riders="true">
         <div
             ref={registerFloatingPanelClearanceReader}
             className="pointer-events-none absolute bottom-full inset-x-0 mb-2"
             style={{ transform: 'translateY(calc(-1 * var(--chat-floating-panel-clearance, 0px)))' }}
         >
-            <div className="chat-input-column @container flex items-end gap-2">
-                <div className="relative min-w-0 flex-1">
+            <div className="chat-input-column @container">
+                <div className="relative">
                     {showRiders && <>
                         <ScrollToBottomButton visible={showScrollToBottom} working={sessionIsWorking} onClick={onResumeToLatest} />
                         <div ref={onStatusOverlayNode} className={cn(
@@ -61,7 +60,6 @@ const ComposerRiders: React.FC<{
                         </div>
                     </>}
                 </div>
-                {leadControls}
             </div>
         </div>
     </div>
@@ -130,7 +128,6 @@ const ReadOnlyComposer: React.FC<{
 };
 
 export const ComposerSlot: React.FC<{
-    leadControls?: React.ReactNode;
     attachComposerSlot: (node: HTMLDivElement | null) => void;
     floatingComposer: boolean;
     isDesktopExpandedInput: boolean;
@@ -155,7 +152,6 @@ export const ComposerSlot: React.FC<{
     onScreen: boolean;
     scrollToBottomOnSend: () => void;
 }> = ({
-    leadControls,
     attachComposerSlot,
     floatingComposer,
     isDesktopExpandedInput,
@@ -207,7 +203,6 @@ export const ComposerSlot: React.FC<{
                 <PauseClock paused={!onScreen}>
                     <ComposerRiders
                         showRiders={showRiders}
-                        leadControls={leadControls}
                         showScrollToBottom={showScrollToBottom}
                         sessionIsWorking={sessionIsWorking}
                         onResumeToLatest={onResumeToLatest}

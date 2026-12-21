@@ -1,6 +1,6 @@
 # Chat column
 
-The Lead pill and panel share the digest by metadata identity and the reply history
+The lead panel reads the digest by metadata identity and the reply history
 by immutable message array. Only confirmed tail inserts and changes to unrelated
 roles carry that history forward. A replacement, prepend or rewind rebuilds it.
 Overview combines live signals in one read window. Brief listens to its own write
@@ -38,17 +38,17 @@ The column binds one shown session to its transcript, composer, navigation, load
 - Once the directory status snapshot arrives, an absent session status means idle because stopping OpenCode can leave an incomplete persisted turn. Before authoritative status arrives, the incomplete-turn fallback uses the last conversation message because synthetic, skill, shell, and switch records can follow it.
 - Part-update suspension applies only to the streaming message while no page waits for the user. Only the live tail overlays suspended parts, so waiting pages and opened Activity rows need current record parts.
 - A failed initial history load shows its error and retry even if live notices already arrived. Partial records cannot hide an unresolved transcript's load failure.
-- The column resolves subagent reports from all loaded records, even in a lead's Chat view. That view hides background reports and calls, so resolving from visible rows would lose the launch result and let its Stop act on later work. Each retained transcript carries its own launch reports into its tool rows. In Activity a report after an answer opens a turn. During work a report finishes the launch row or, after child reuse, appears as a session report inside the step. Commands launched from reply code blocks stay in those blocks.
+- The column resolves subagent reports from all loaded records, even in a lead's Chat view. That view hides background reports and calls, so resolving from visible rows would lose the launch result and let its Stop act on later work. Each retained transcript carries its own launch reports into its tool rows. In ordinary sessions a report after an answer opens a turn. During work a report finishes the launch row or, after child reuse, appears as a session report inside the step. Commands launched from reply code blocks stay in those blocks.
 - History trimming reacts to both turn starts and ends because queued prompts and agent loops can immediately start another turn. Its delay exceeds the send and turn-end glide windows; prepending history does not rearm it, and a reader away from the end retains history across columns.
 - Loading older history releases live follow before prepending so content growth cannot pull the reader back to the end. Short, non-scrollable histories remain manually pageable, and hash navigation releases follow while its handler owns positioning.
 - Linked-message probing precedes history traversal to avoid paging through a session for a nonexistent target. Only a 404 establishes absence; other failures leave existence unknown.
 - Work-status readouts follow a draft's pending worktree or directory override so they describe where the draft runs. Pinned columns leave app-wide work-status flags to the main chat, which clears them on unmount so the header can restore its own readouts.
-- Lead controls float above the composer at the inline end, even without children or a digest. They share the scroll and status pills' anchor and leave the transcript height unchanged. Chat and Activity select the transcript view. Overview opens the context panel on web and desktop, or the Overview tab in the mobile workspace drawer. Mini Chat, VS Code and the main window with a detached panel use a dialog. Only open questions in the lead's own digest count toward its badge. A click on a row in the Subagents tab opens that session.
+- Leads always show Chat. The composer has no lead controls. Overview lives in the context panel on web and desktop and the workspace drawer on mobile. A click on a row in the Subagents tab opens that session.
 - The phone and tablet app shows a pinned row under the header (`PinnedRow`). It mounts only in the main column inside the mobile app (`MobileWorkspaceContext` is defined), for a session or an open draft: a narrow desktop window, VS Code, Mini Chat and a secondary column have none. It holds the session's pinned messages and the notes and plans pinned to it by id (`pinnedRowItems.ts`): messages in transcript order, then notes, then plans. A message leaves once the server said it is gone (its single-message read answered not found) or a staged revert cut it off; a read that failed or is still running keeps it. A note shows when it was written by hand or taken from this chat. A note taken from another chat, a note whose origin the server did not report, and the text copies of a session on another machine stay in Work status; on a draft every note taken from a chat does.
 - The row asks the server only for what the chat has. Pinned message ids and knowledge pins come from the session record, through selectors that keep only those values. The pinned notes and plans are read only when the record holds some pinned by id, and a record not known yet counts as unknown, never as nothing pinned. One message is read for the closed line and the rest when the sheet opens. A label still being read draws a placeholder; the neutral "Pinned message" name is for a read that settled without text.
 - One row instance belongs to one chat on one host, so a switch closes the sheet and shows nothing of the previous chat. A draft and the session its first message creates share an instance, and the draft's items stay until the created session's own pins are known. The sheet's list mounts only while open, so each opening starts with nothing pending.
 - Chat search covers the end of the pinned row until it closes.
-- A tap on a pinned message asks for the ordinary link focus. In a lead's Chat view that focus can find the message loaded and not drawn; the column then switches to Activity and asks again. Only a request that carries `showHidden` does this: the row's and the one "From chat" on a note makes. Any other message link reports the message as not found.
+- Pins and notes use ordinary message links. A link to a message Chat filters out reports it as not found and leaves the conversation in place.
 - The Lead Conversation projection keeps compaction records at their original positions with their lifecycle, summary, model attribution and failure fields intact. Compaction does not change whether subsequent assistant work belongs to the human or background run, and unpublished background replies remain filtered.
 - Overview starts with question cards, suggestions, tracks and news. The title opens the question's background and option effects. A pick and a note travel together, and a note alone is an answer. Decided cards fold with Change until sent. Drafts live outside the panel, keyed by runtime and session, so closing it or looking at an agent keeps the user's work.
 - `useOverview` reads `lead.overview` only while visible and sends the active UI
@@ -73,13 +73,9 @@ The column binds one shown session to its transcript, composer, navigation, load
 
 A note taken from another chat pinned here would read as part of this chat. The server reports each pinned note's origin, with an explicit none; an older server reports nothing, and the row cannot tell that note from one taken elsewhere. Showing it would put another chat's note in the row on every phone talking to an older server, so it stays in Work status, where every pin shows.
 
-### Why a reveal switches a lead to Activity after the miss and not before
-
-Whether the Chat view draws a message is known only for loaded history: the projection decides it from the inputs around the message. A pinned message is often older than what is loaded. The link focus already loads history up to its target, so the column waits for it to report the message loaded and not drawn, then shows Activity and asks again. Switching first would need the same history walk twice.
-
 ### Why a lead filters inputs before turn projection
 
-The history and streaming projections attach reports to steps and fold earlier answers. A report during the user's turn must not hide that answer, and a later autonomous answer must not replace it. `leadConversation` reads ordered input metadata before either pass. The transcript store, request state and session status keep the full history. Activity shows that history in the same viewport. Neither view fetches or displays a separate Watch report list above the transcript. Conversation history keeps paging until it reaches a human exchange or the end, even when the latest pages only contain prompts from other sessions.
+The history and streaming projections attach reports to steps and fold earlier answers. A report during the user's turn must not hide that answer, and a later autonomous answer must not replace it. `leadConversation` reads ordered input metadata before either pass. The transcript store, request state and session status keep the full history. Conversation history keeps paging until it reaches a human exchange or the end, even when the latest pages only contain prompts from other sessions.
 
 ### Why the digest sends one reply and not one message per click
 
@@ -145,7 +141,7 @@ Voice Call history loads in the owning chat column before the transcript mounts.
 
 The primary column keeps the voice session live while the user looks at files, diffs or another chat. A background conversation retains its own history, activity, permissions, forms and reply stream. Only the explicit transfer action changes the recipient, between turns. A new chat adopts the session ID minted for its first voice turn. Leaving an unsubmitted draft or switching runtimes ends capture. Permissions and forms in the voice session pause capture. Only Stop agent aborts work.
 
-Voice turns send plain prompts with a per-turn synthetic style instruction and use steering during work. They bypass draft submission, including its attachments and goal. Both foreground and background columns feed the voice session the same transcript as the selected view. Lead Chat exposes direct replies and published results, while Activity includes background steps. Switching to Chat drops hidden speech by matching the actual text parts, since a visible card can share a message ID with hidden text. Local synthesis can prepare the first sentence during streaming.
+Voice turns send plain prompts with a per-turn synthetic style instruction and use steering during work. They bypass draft submission, including its attachments and goal. Both foreground and background columns feed the voice session the Chat transcript. Lead Chat exposes direct replies and published results. Voice matches the actual text parts because a visible card can share a message ID with hidden text. Local synthesis can prepare the first sentence during streaming.
 
 ### Why retain timelines by session ID and not the full session key
 
@@ -205,7 +201,7 @@ Virtualized row remounts can cancel a long smooth scroll before its target. Prom
 
 ### Why a published lead reply opens a separate exchange
 
-Chat reads `metadata.openchamber.leadPublished` by assistant ID on both live updates and history loads. Only a successful, finished background answer contributes its text at its original position. A display-only boundary keeps it from replacing the previous direct reply or sharing its copy action. Activity still reads the original transcript once.
+Chat reads `metadata.openchamber.leadPublished` by assistant ID on both live updates and history loads. Only a successful, finished background answer contributes its text at its original position. A display-only boundary keeps it from replacing the previous direct reply or sharing its copy action.
 
 Rendered pages and complete UI blocks are addressed to the reader even when the lead stops before publishing text. Project those parts in place under their original message and call IDs so form state survives a view switch. A later publication replaces that projection, and the live tail must never substitute unfiltered parts for it. In lead Chat a settled form stays visible even on a direct turn. A reply block's recorded answer opens a human exchange without a second prompt bubble.
 

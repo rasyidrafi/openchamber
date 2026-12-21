@@ -54,9 +54,8 @@ export const SubagentStatusRow: React.FC<{
   directory: string | null;
   onClick?: () => void;
   ariaLabel: string;
-  expanded?: boolean;
   showActivity?: boolean;
-}> = React.memo(({ row, directory, onClick, ariaLabel, expanded, showActivity = false }) => {
+}> = React.memo(({ row, directory, onClick, ariaLabel, showActivity = false }) => {
   const { t } = useI18n();
   const { child, blocked, asked, busy } = row;
   const label = child.title?.trim() || t('chat.workStatus.subagent.untitled');
@@ -66,7 +65,6 @@ export const SubagentStatusRow: React.FC<{
     <WorkStatusRow
       onClick={onClick}
       ariaLabel={[ariaLabel, look.labelKey ? t(look.labelKey) : ''].filter(Boolean).join('. ')}
-      expanded={expanded}
       className={row.detached ? 'opacity-50' : undefined}
       leading={(
         <span className="flex size-[0.8125rem] shrink-0 items-center justify-center">
@@ -92,9 +90,6 @@ export const SubagentStatusRow: React.FC<{
           {child.time && (busy || blocked || asked) ? <SubagentContextValue child={child} directory={directory} /> : null}
           {row.tokens > 0 ? <span dir="ltr" className="text-[0.6875rem] leading-4 text-muted-foreground">{formatTelemetryTokens(row.tokens)}</span> : null}
           {row.cost > 0 ? <span dir="ltr" className="text-[0.6875rem] leading-4 text-muted-foreground">{formatCost(row.cost)}</span> : null}
-          {expanded !== undefined ? (
-            <Icon name={expanded ? 'arrow-down-s' : 'arrow-right-s'} className="size-3.5 text-muted-foreground" />
-          ) : null}
         </>
       )}
     />

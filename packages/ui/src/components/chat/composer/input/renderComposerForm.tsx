@@ -160,9 +160,8 @@ export function renderComposerForm({
     const { mobileComposerExpanded, mobileShell } = mobile;
     const { languageContext } = language;
     const { hasContent, pendingFirstSend, canAbort, canSend, isPageWaiting } = sendAvailability;
-    const compactRecording = !isMobile && desktopDictating === 'footer' && !draftText.hasText;
-    const isDesktopExpanded = expansion.isDesktopExpanded && !compactRecording;
-    const isComposerExpanded = expansion.isComposerExpanded && !compactRecording;
+    const emptyDictation = !isMobile && desktopDictating === 'footer' && !draftText.hasText;
+    const { isDesktopExpanded, isComposerExpanded } = expansion;
     const canQueueFollowUp = !pendingFirstSend && hasContent && Boolean(currentSessionId)
         && !isBtwActive && !isPageWaiting && inputMode === 'normal'
         && (currentSessionPhase !== 'idle' || autoReviewRunning) && (!localCommand || queueableLocalCommand);
@@ -395,6 +394,7 @@ export function renderComposerForm({
                     data-theme-part="composer"
                     data-composer-box={isMobile ? 'true' : undefined}
                     data-dictating={isMobile ? undefined : desktopDictating}
+                    data-empty-dictation={emptyDictation || undefined}
                     onDropCapture={handleDropCapture}
                     onDragEnter={handleDragEnter}
                     onDragOver={handleDragOver}
@@ -443,7 +443,7 @@ export function renderComposerForm({
                         {contextRows ? <div className="relative z-10 px-1.5">{contextRows}</div> : null}
                         <div
                             ref={dictationHeightHostRef}
-                            className={cn("relative overflow-hidden", isComposerExpanded && 'flex flex-1 min-h-0 flex-col', compactRecording && 'h-0')}
+                            className={cn("relative overflow-hidden", isComposerExpanded && 'flex flex-1 min-h-0 flex-col', emptyDictation && 'opacity-0')}
                             data-composer-morph-prompt={isMobile ? 'true' : undefined}
                             onDragEnter={handleDragEnter}
                             onDragOver={handleDragOver}

@@ -7,7 +7,6 @@ import { getProviderModelDisplayName } from '@/lib/modelDisplay';
 import { shownEffortLabel } from '@/components/chat/mobileControlsUtils';
 import { modelVariantNames } from '@/lib/modelVariants';
 import { findCatalogModel } from '@/lib/opencode/model';
-import type { SubagentRun } from '@/lib/opencode/subagent-run';
 import { useSubagentReports } from './useSubagentReports';
 import { upstreamKeyOf } from '@/lib/locations/location';
 import { normalizePath } from '@/lib/pathNormalization';
@@ -45,7 +44,6 @@ export type SubagentRow = {
   effort: string | null;
   cost: number;
   tokens: number;
-  run: SubagentRun | null;
   reportLine: string | null;
 };
 
@@ -221,7 +219,6 @@ export const useSubagentRows = (sessionId: string | null, directory: string | nu
         effort,
         cost: perChildCost.get(child.id) ?? 0,
         tokens: sessionTokenTotal(child),
-        run,
         reportLine: run ? reportFirstLine(run.output) : null,
       };
       return { row, rank };

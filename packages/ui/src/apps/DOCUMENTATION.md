@@ -40,7 +40,7 @@
 - Extension actions (`useGuestActions`) reach the phone's menus that have a desktop counterpart: the message sheet, the selection sheet, the session row's long-press menu, a long press on a Files row and the diff's line comment field. Every Files row has a long-press menu: Copy path, as the desktop row menu starts, then the extensions' file actions. An open-mode action is listed only for a guest that opted its panel in.
 - A tap on a sidebar row's extension mark (`MobileGuestMarks`) does what a desktop click does when the extension opted its panel into the phone: it opens the row, then the extension's workspace tab, with no item. Any other mark toasts its text and opens its link, when it has one.
 - The workspace drawer's tab strip scrolls the open tab clear of its edge fades whenever it changes, also when an action, `openSurface` or attach opened it while the drawer was closed (`SortableTabsStrip`, `layoutMode="scrollable"`).
-- A lead adds Overview after Workflows in the same strip. `MobileWorkspaceContext` distinguishes the shell's closed drawer from a compact chat outside the shell. Open overview selects the lead's Overview view through `openMobileWorkspace`. Workflows and Overview share `MobileWorkspacePanel` for header actions and leaving the drawer on session navigation. Switching to a non-lead removes the tab and restores the first visible tab.
+- A lead adds Overview after Workflows in the workspace drawer. Workflows and Overview share `MobileWorkspacePanel` for header actions and leaving the drawer on session navigation. Switching to a non-lead removes the tab and restores the first visible tab.
 - The workspace Browser tab (native app only, `packages/mobile/DOCUMENTATION.md`) is positioned and clipped below the tab strip; the iframe browser must not use its absolute root against the viewport. Home returns to the running dev servers. Back, the toolbar's and Android's, goes back inside the page first, then through the addresses opened, then to the server list; at the list Android Back closes the drawer.
 - Extension pages that opted into the phone open full screen from the sessions list's More menu (`useUIStore.openGuestPageId`); the back ladder closes one before the drawers. `GuestHosts` (attach dialogs full screen, hidden frames for slash commands and background actions) is mounted by the shell as by the desktop layout.
 - When an extension opens a session, the mobile shell uses its return-to-chat action to dismiss the layers that cover the selected transcript.
@@ -266,7 +266,7 @@ The selected directory's live record owns the chat header; a blank live title sh
 
 ### Why the mobile switcher shares the header layer
 
-The switcher wrapper sits beside the header and uses the header's stacking level. At the chat's level, the later collapsed lead digest can paint over the first session title and intercept its taps.
+The switcher wrapper sits beside the header and uses the header's stacking level so chat content cannot intercept taps on the first session title.
 
 ### Why mobile Changes navigation is owned by the project root and not the active repository
 

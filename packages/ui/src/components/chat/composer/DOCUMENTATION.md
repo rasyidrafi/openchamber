@@ -680,8 +680,9 @@ the keyboard mover and the column shrinks around it at settle.
 
 The box clips its contents, so popups anchor to the wrapper outside it.
 Desktop dictation uses `data-dictating="footer"` to replace just the footer
-while listening or transcribing. An empty editor collapses without unmounting,
-so recording never covers a draft or changes the saved expansion preference.
+while listening or transcribing. The empty editor keeps its height and gives
+the waveform its placeholder space. Typing moves the waveform into the footer
+so the draft stays visible. Expansion stays unchanged throughout.
 For full overlays (`data-dictating="overlay"`), the
 elements between the box and the overlay carry `data-dictation-chain`, so the
 rule only targets their other children. A `:has()` over the box was

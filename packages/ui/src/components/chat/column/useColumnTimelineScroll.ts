@@ -42,9 +42,7 @@ export const useColumnTimelineScroll = ({
         (messageId, options) => loadHistoryUntilMessageRef.current(messageId, options),
         [],
     );
-    const showUndrawnMessageRef = React.useRef<((messageId: string) => boolean) | null>(null);
-    const handleLinkedMessageMissing = React.useCallback((messageId?: string, showHidden?: boolean) => {
-        if (messageId && showHidden && showUndrawnMessageRef.current?.(messageId)) return;
+    const handleLinkedMessageMissing = React.useCallback(() => {
         toast.info(t('chat.messageLink.notFound'));
     }, [t]);
     const checkLinkedMessage = React.useCallback(async (messageId: string): Promise<LinkedMessageState> => {
@@ -96,6 +94,5 @@ export const useColumnTimelineScroll = ({
         currentSessionKeyRef,
         checkLinkedMessage,
         handleLinkedMessageMissing,
-        showUndrawnMessageRef,
     };
 };

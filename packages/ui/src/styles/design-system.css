@@ -1000,6 +1000,16 @@ button:enabled:hover > .oc-action-disc:not([data-idle]) {
   visibility: visible;
 }
 
+/* Keep the empty editor's footprint and draw the trace above the footer. */
+[data-empty-dictation] .oc-dictation-overlay canvas {
+  position: absolute;
+  inset-inline-start: 0.75rem;
+  bottom: calc(100% + 0.5rem);
+  width: calc(100% - 1.5rem);
+  height: 1.75rem;
+  pointer-events: none;
+}
+
 .oc-surface-floating[data-dictating="overlay"] > :not([data-dictation-chain]),
 .oc-surface-floating[data-dictating="overlay"] [data-dictation-chain] > :not([data-dictation-chain], .oc-dictation-overlay),
 [data-dictation-host]:has(> .oc-dictation-overlay) > :not(.oc-dictation-overlay) {

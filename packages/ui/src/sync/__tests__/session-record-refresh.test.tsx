@@ -15,8 +15,7 @@ import { flushPendingSessionWrites, forgetDirCache } from '../persist-cache';
 import { SyncRuntimeContext, type SyncRuntime } from '../sync-runtime-context';
 import { SessionMessageLoader } from '../session-message-loader';
 import { useGlobalSessionsStore } from '@/stores/useGlobalSessionsStore';
-import { LeadDigestRow } from '@/components/chat/column/LeadDigestRow';
-import { I18nProvider } from '@/lib/i18n';
+import { getLeadDigest } from '@/lib/sessionLead';
 import { refreshSessionRecord, useSessionRecordDemand, useSessionRecordRefresh } from '../use-sync';
 
 const DIRECTORY = '/repo';
@@ -542,11 +541,13 @@ describe('directory store metadata reconciliation and global fallback (#8558)', 
         );
         const Column = () => {
             useSessionRecordRefresh({ sessionID: 'ses_lead', directory: PROJECT_A, ownsRecordRefresh: true, hasRenderableSnapshot: true }, refresh);
-            return <LeadDigestRow sessionId="ses_lead" directory={PROJECT_A} />;
+            const session = useLeadSessionSelector('ses_lead', PROJECT_A, (record) => record);
+            useSessionRecordDemand('ses_lead', !!session);
+            return <output>{session && getLeadDigest(session)?.questions.length}</output>;
         };
         try {
-            await mount(<I18nProvider><Column /></I18nProvider>);
-            const waiting = () => document.querySelector('[data-lead-digest] [aria-hidden="true"]')?.textContent;
+            await mount(<Column />);
+            const waiting = () => document.querySelector('output')?.textContent;
             expect(waiting()).toBe('1');
             expect(getSession).toHaveBeenCalledTimes(1);
             await act(async () => answer(lead(2)));

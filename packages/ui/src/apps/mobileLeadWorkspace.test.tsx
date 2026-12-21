@@ -6,10 +6,9 @@ import { installDom } from '@/components/chat/engine/native/testing/dom';
 test('Open overview in compact mobile chat uses the same drawer as Workflows', async () => {
   const dom = installDom(async () => Response.json([]));
   const { ParityProviders } = await import('@/components/chat/engine/native/testing/ParityProviders');
-  const { LeadDigestRow } = await import('@/components/chat/column/LeadDigestRow');
   const { MobileWorkspaceDrawer } = await import('./MobileWorkspaceDrawer');
   const { useMobileWorkspaceTab } = await import('./useMobileWorkspaceTab');
-  const { connectMobileWorkspaceOpener, MobileWorkspaceContext } = await import('@/lib/mobileWorkspaceTabs');
+  const { connectMobileWorkspaceOpener, MobileWorkspaceContext, openMobileWorkspace } = await import('@/lib/mobileWorkspaceTabs');
   const { useUIStore } = await import('@/stores/useUIStore');
   const { useSessionUIStore } = await import('@/sync/session-ui-store');
   const { getSyncChildStores } = await import('@/sync/sync-refs');
@@ -30,7 +29,6 @@ test('Open overview in compact mobile chat uses the same drawer as Workflows', a
     }), [setTab]);
     return (
       <MobileWorkspaceContext.Provider value={open ? tab : null}>
-        <LeadDigestRow compact sessionId={sessionId} directory={directory} />
         {open ? <MobileWorkspaceDrawer open lead={lead} tab={tab} onTabChange={setTab} onClose={() => setOpen(false)}
           registerPreviewBackHandler={() => {}} pendingChangesDiff={null} pendingChangesCommit={null}
           onOpenPlan={() => {}} onOpenReceivedPage={() => {}} /> : null}
@@ -53,14 +51,13 @@ test('Open overview in compact mobile chat uses the same drawer as Workflows', a
       if (!button) throw new Error(`Missing ${selector}`);
       await act(async () => button.click());
     };
-    await click('[data-lead-digest]');
+    await act(async () => { openMobileWorkspace({ tab: 'lead' }); });
     expect(document.querySelector('[data-slot="dialog-content"]')).toBeNull();
     expect(document.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toContain('Overview');
     await click('[role="tab"][aria-label="Workflows"]');
     expect(document.querySelector('[data-workflows-panel]')).not.toBeNull();
     await click('[role="tab"][aria-label="Overview"]');
     expect(document.querySelector('[data-lead-settings]')).not.toBeNull();
-    expect(document.querySelector('[data-lead-digest]')?.getAttribute('aria-expanded')).toBe('true');
   } finally {
     await act(async () => root.unmount());
     useUIStore.setState(previousUi);

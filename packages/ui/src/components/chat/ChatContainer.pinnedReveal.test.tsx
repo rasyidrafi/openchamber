@@ -17,7 +17,7 @@ const answer = (input: Request | string | URL): Promise<Response> => {
     return new Promise<Response>(() => {});
 };
 
-type Lead = { host: HTMLElement; settle: () => Promise<void>; pressed: (name: string) => string | null | undefined };
+type Lead = { host: HTMLElement; settle: () => Promise<void> };
 
 const withLead = async (extra: React.ReactNode, run: (lead: Lead) => Promise<void>) => {
     const dom = installDom(answer);
@@ -53,7 +53,7 @@ const withLead = async (extra: React.ReactNode, run: (lead: Lead) => Promise<voi
         ));
         const messages: Message[] = [
             { id: 'msg_1', sessionID, role: 'user', time: { created: 1 } },
-            { id: 'msg_2', sessionID, role: 'assistant', agent: 'build', providerID: 'p', modelID: 'm', time: { created: 2, completed: 3 } },
+            { id: 'msg_2', sessionID, role: 'assistant', agent: 'build', providerID: 'p', modelID: 'm', finish: 'stop', time: { created: 2, completed: 3 } },
             { id: 'msg_3', sessionID, role: 'user', time: { created: 4 }, metadata: { schedule: { id: 'nightly' } } },
             { id: 'msg_4', sessionID, role: 'assistant', agent: 'build', providerID: 'p', modelID: 'm', time: { created: 5, completed: 6 } },
         ];
@@ -77,16 +77,12 @@ const withLead = async (extra: React.ReactNode, run: (lead: Lead) => Promise<voi
         }));
         await settle();
 
-        const pressed = (name: string) => host.querySelector(`[data-lead-${name}]`)?.getAttribute('aria-pressed');
-        expect(host.querySelector('[data-composer-riders] [data-lead-chat]')).not.toBeNull();
-        expect(host.querySelector('[data-chat-strip] [data-lead-activity]')).toBeNull();
-        expect([pressed('chat'), pressed('activity')]).toEqual(['true', 'false']);
-
-        await run({ host, settle, pressed });
+        expect(host.querySelector('[data-lead-chat], [data-lead-activity], [data-lead-digest]')).toBeNull();
+        expect(host.textContent).toContain('The release.');
+        expect(host.textContent).not.toContain('The build is green.');
+        await run({ host, settle });
     } finally {
-        // The chosen view and a focus still on its way outlive the column.
         releaseMessageFocusOutside(null);
-        await act(async () => host.querySelector<HTMLElement>('[data-lead-chat]')?.click());
         await act(async () => root.unmount());
         useUIStore.setState({ isMobile: mobileBefore });
         useSessionUIStore.setState(sessionBefore);
@@ -95,7 +91,7 @@ const withLead = async (extra: React.ReactNode, run: (lead: Lead) => Promise<voi
     }
 };
 
-test('in a lead, going to a pinned message the Chat view hides switches to Activity', () => withLead(null, async ({ host, settle, pressed }) => {
+test('in a lead, going to a pinned message the Chat view hides stays in Chat', () => withLead(null, async ({ host, settle }) => {
     const { readMessageFocusInFlight } = await import('@/lib/router/messageFocus');
     const row = host.querySelector<HTMLElement>('[data-pinned-row] button');
     if (!row) throw new Error('The pinned row is not on screen');
@@ -107,11 +103,11 @@ test('in a lead, going to a pinned message the Chat view hides switches to Activ
     await act(async () => item.click());
     await settle();
 
-    expect([pressed('chat'), pressed('activity')]).toEqual(['false', 'true']);
-    expect(readMessageFocusInFlight(sessionID)).toBe('msg_3');
+    expect(host.textContent).not.toContain('The build is green.');
+    expect(readMessageFocusInFlight(sessionID)).toBeNull();
 }));
 
-test('in a lead, "From chat" on a note taken from a message the Chat view hides lands on it in Activity', async () => {
+test('in a lead, "From chat" on a note taken from a message the Chat view hides stays in Chat', async () => {
     const { NotesSection } = await import('@/components/session/project-context/NotesSection');
     const { peekMessageFocus } = await import('@/lib/router/messageFocus');
     const note: ProjectNote = {
@@ -124,13 +120,13 @@ test('in a lead, "From chat" on a note taken from a message the Chat view hides 
                 onTogglePinned={async () => true} openNoteId={null} onOpenNote={() => {}} split={false} />
         </section>
     );
-    await withLead(notes, async ({ host, settle, pressed }) => {
+    await withLead(notes, async ({ host, settle }) => {
         const link = [...host.querySelectorAll<HTMLElement>('[data-notes] button')].find((button) => button.textContent?.trim() === 'From chat');
         if (!link) throw new Error('The note has no link to its chat');
         await act(async () => link.click());
         await settle();
 
-        expect([pressed('chat'), pressed('activity')]).toEqual(['false', 'true']);
-        expect(peekMessageFocus(sessionID)?.messageId).toBe('msg_3');
+        expect(host.textContent).not.toContain('The build is green.');
+        expect(peekMessageFocus(sessionID)).toBeNull();
     });
 });

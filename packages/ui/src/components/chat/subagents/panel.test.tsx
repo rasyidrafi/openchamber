@@ -8,6 +8,7 @@ import type { Session } from '@/lib/opencode/model';
 import { useWorkflowRunsStore } from '@/lib/workflows/store';
 import { useGlobalSessionsStore } from '@/stores/useGlobalSessionsStore';
 import { useProjectsStore } from '@/stores/useProjectsStore';
+import { useUIStore } from '@/stores/useUIStore';
 import { useSessionUIStore } from '@/sync/session-ui-store';
 import { SyncProvider } from '@/sync/sync-context';
 import { getSyncChildStores } from '@/sync/sync-refs';
@@ -90,7 +91,7 @@ describe('subagents rail visibility', () => {
 
   const readShown = () => container.querySelector('span')?.dataset.shown === 'true';
 
-  test('shows the first task until a report arrives, then keeps the task expandable', async () => {
+  test('a click opens the child chat beside its parent without expanding the row', async () => {
     useSessionUIStore.setState({ currentSessionId: parent.id, currentSessionDirectory: directory });
     await act(async () => root.render(
       <SyncProvider sdk={sdk} directory={directory}>
@@ -102,30 +103,19 @@ describe('subagents rail visibility', () => {
 
     const store = getSyncChildStores().getChild(directory);
     if (!store) throw new Error('Expected directory store');
-    await act(async () => store.setState({
-      session: [parent, child],
-      message: { child: [{ id: 'prompt', sessionID: child.id, role: 'user', time: { created: 1 } }] },
-      part: { prompt: [{ id: 'text', messageID: 'prompt', sessionID: child.id, type: 'text', text: 'Review staging logs' }] },
-    }));
-    await act(async () => container.querySelector<HTMLButtonElement>('button[aria-expanded="false"]')?.click());
-    expect(container.querySelector('h4')?.textContent).toBe('Task');
-    expect(container.textContent).toContain('Review staging logs');
-    expect(container.textContent).not.toContain('No report yet');
-
-    await act(async () => store.setState(({ message, part }) => ({
-      message: { ...message, parent: [{
-        id: 'answer', sessionID: parent.id, role: 'assistant', time: { created: 2 }, agent: 'build', providerID: 'p', modelID: 'm',
-      }] },
-      part: { ...part, answer: [{
-        id: 'result', sessionID: parent.id, messageID: 'answer', type: 'tool', tool: 'subagent', callID: 'call',
-        state: { status: 'completed', metadata: { sessionID: child.id }, input: {}, output: 'No errors found', time: { start: 2, end: 3 } },
-      }] },
-    })));
-    expect(container.querySelector('h4')?.textContent).toBe('Report');
-    expect(container.textContent).toContain('No errors found');
-    expect(container.textContent).not.toContain('Review staging logs');
-    await act(async () => container.querySelector<HTMLButtonElement>('button[aria-expanded="false"]')?.click());
-    expect(container.textContent).toContain('Review staging logs');
+    await act(async () => store.setState({ session: [parent, child] }));
+    const row = container.querySelector<HTMLButtonElement>('button[aria-label^="Open Subagent"]');
+    if (!row) throw new Error('Expected the child session button');
+    expect(row.hasAttribute('aria-expanded')).toBe(false);
+    const previous = useUIStore.getState();
+    try {
+      await act(async () => row.click());
+      const tabs = useUIStore.getState().contextPanelByDirectory[directory]?.tabs;
+      expect(tabs?.find((tab) => tab.mode === 'chat')).toMatchObject({ dedupeKey: `session:${child.id}`, readOnly: true });
+      expect(useSessionUIStore.getState().currentSessionId).toBe(parent.id);
+    } finally {
+      await act(async () => useUIStore.setState(previous));
+    }
   });
 
   test('tracks live and listed subagents while ignoring workflow agents', async () => {

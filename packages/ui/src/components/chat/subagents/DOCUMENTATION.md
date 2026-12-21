@@ -6,8 +6,7 @@ The context panel's Subagents surface: every subagent of the session on
 screen, with what it does now. Each subagent's row is the work-status
 section's own (`SubagentStatusRow`): one component, the same data from
 `useSubagentRows`, so the panel and the section never disagree. In the panel
-the row shows the current tool call and expands to show the latest report
-and task. In Work status it opens the child's session directly.
+the row shows the current tool call. Both surfaces open the child's session directly.
 Every active descendant that lights the sidebar robot appears here, including
 archived reviewers, workflow agents and agents working for another agent.
 
@@ -35,15 +34,8 @@ tab the child's own folder.
   and parent links as the robot. Until a record loads, the row shows its ID.
   When activity stops, `isSubagentPanelMember` keeps ordinary direct children
   and pool workers in the list. Other workflow agents stay in Workflows.
-- Rows with questions or permission requests start open. Each toggle flips
-  that default for one child. Expanded rows stay mounted while scrolling so
-  an answer in progress survives leaving the visible range.
-- The report comes from the latest result in the parent. When the row opens,
-  it reads the parent's first subagent prompt for this child, falling back to
-  the child's first user message. The full-width card shows the task until
-  a nonempty report arrives, then puts the task behind a disclosure below
-  the report. Task stays hidden if neither prompt is loaded.
-- Open session uses `useOpenChildSession`: a chat tab beside the current one
+- Rows show pending questions and permission requests without expanding.
+  Selecting a row uses `useOpenChildSession`: a chat tab beside the current one
   on web and desktop, the child's own chat on mobile and VS Code.
 - The panel's body is mounted only while its zone shows it: from the moment
   it opens until its closing animation ends (`useOpenUntilSettled` in
@@ -51,8 +43,8 @@ tab the child's own folder.
   which for this surface would keep every row's store selectors running for
   nothing on screen.
 - On web and desktop a lead shares this context surface between Overview and
-  Subagents. On mobile and VS Code the lead's Overview dialog hosts the same
-  two tabs. Ordinary sessions keep the work-status rows.
+  Subagents. On mobile the workspace drawer hosts the same two tabs.
+  Ordinary sessions keep the work-status rows.
 
 ## Decisions
 

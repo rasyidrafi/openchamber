@@ -84,8 +84,8 @@ describe('useMobileAutocompleteMaxHeight', () => {
         const column = document.createElement('div');
         column.setAttribute('data-composer-bound', '');
         const titleRow = document.createElement('div');
-        const leadDigest = document.createElement('div');
-        leadDigest.setAttribute('data-lead-digest', '');
+        const riders = document.createElement('div');
+        riders.setAttribute('data-composer-riders', 'true');
         const hiddenViewport = document.createElement('div');
         hiddenViewport.setAttribute('data-scrollbar', 'chat');
         const chatViewport = document.createElement('div');
@@ -95,7 +95,7 @@ describe('useMobileAutocompleteMaxHeight', () => {
         const pinnedRow = document.createElement('div');
         pinnedRow.setAttribute('data-pinned-row', '');
         column.append(titleRow, pinnedRow, hiddenViewport, chatViewport, composer);
-        composer.append(leadDigest);
+        composer.append(riders);
         main.append(column);
         document.body.append(main);
 
@@ -119,7 +119,7 @@ describe('useMobileAutocompleteMaxHeight', () => {
         // pinned row, and a panel body ending just above the composer.
         main.getBoundingClientRect = () => new happyWindow.DOMRect(0, HEADER_BOTTOM, SCREEN.width, SCREEN.height - HEADER_BOTTOM);
         titleRow.getBoundingClientRect = () => new happyWindow.DOMRect(0, HEADER_BOTTOM, SCREEN.width, TITLE_ROW_BOTTOM - HEADER_BOTTOM);
-        leadDigest.getBoundingClientRect = () => new happyWindow.DOMRect(250, bodyBottom - 36, 140, 28);
+        riders.getBoundingClientRect = () => new happyWindow.DOMRect(250, bodyBottom - 36, 140, 28);
         const setPinnedVisible = (visible: boolean) => {
             const pinnedHeight = visible ? PINNED_BOTTOM - TITLE_ROW_BOTTOM : 0;
             pinnedRow.getBoundingClientRect = () => new happyWindow.DOMRect(0, TITLE_ROW_BOTTOM, SCREEN.width, pinnedHeight);
@@ -140,7 +140,7 @@ describe('useMobileAutocompleteMaxHeight', () => {
         return { main, chatViewport, hiddenViewport, composer, body, setBodyBottom, setPinnedVisible };
     };
 
-    test('keeps the panel below the pinned row and ignores the floating lead controls', async () => {
+    test('keeps the panel below the pinned row and ignores floating composer controls', async () => {
         const { body } = await mountPanel();
 
         await act(async () => {

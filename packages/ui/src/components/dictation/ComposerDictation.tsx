@@ -420,7 +420,8 @@ export const ComposerDictation: React.FC<ComposerDictationProps> = ({
                 <div
                     ref={overlayRef}
                     className={cn(
-                        'oc-dictation-overlay absolute inset-0 z-50 flex flex-col overflow-x-hidden overflow-y-hidden',
+                        'oc-dictation-overlay absolute inset-0 z-50 flex flex-col',
+                        !footerOnly && 'overflow-x-hidden overflow-y-hidden',
                         isMobile && 'oc-surface-elevated border border-edge shadow-[0_4px_16px_-4px_rgb(0_0_0_/_0.12)]',
                         isMobile && 'oc-composer-morph-content-fade',
                     )}

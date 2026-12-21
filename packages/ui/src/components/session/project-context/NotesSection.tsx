@@ -48,7 +48,6 @@ const NoteMeta: React.FC<{ note: ProjectNote; pinned: boolean; onNavigatedToChat
             event.stopPropagation();
             void openSession(origin.sessionId, {
               messageId: origin.messageId,
-              showHiddenMessage: true,
               onArrive: onNavigatedToChat,
             });
           }}

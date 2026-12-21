@@ -5,7 +5,7 @@ import { useUIStore } from '@/stores/useUIStore';
 import { useSessionUIStore } from '@/sync/session-ui-store';
 import { useGlobalSyncStore } from '@/sync/global-sync-store';
 import { useSessionSelector } from '@/sync/sync-context';
-import { useSessionRecordRefresh } from '@/sync/use-sync';
+import { useSessionRecordDemand, useSessionRecordRefresh } from '@/sync/use-sync';
 import { isCachedTranscriptRecord } from '@/sync/transcript-cache';
 import ChatEmptyState from './ChatEmptyState';
 import { type MessageListHandle } from './MessageList';
@@ -26,7 +26,6 @@ import { ChatColumnProviders } from './column/ChatColumnProviders';
 import { ChatViewport } from './column/ChatViewport';
 import { ComposerSlot } from './column/ComposerSlot';
 import { ReturnToParentButton } from './column/ReturnToParentButton';
-import { LeadDigestRow } from './column/LeadDigestRow';
 import { PinnedRow } from './column/PinnedRow';
 import { resolveSessionPlaceholder } from './column/sessionPlaceholder';
 import { mergeVoiceMessages } from './timeline/mergeVoiceMessages';
@@ -40,7 +39,7 @@ import { useConversationOwner } from '@/lib/voice/conversation';
 import { useConversationSpeech, useConversationSession } from '@/hooks/useConversation';
 import { ConversationProvider } from '@/components/dictation/ConversationProvider';
 import { useColumnHistory } from './column/useColumnHistory';
-import { useLeadView, useSeekLeadConversation } from '@/hooks/useLeadView';
+import { useSeekLeadConversation } from '@/hooks/useLeadView';
 import { requestMessageFocus } from '@/lib/router/messageFocus';
 import { LivePartsVisible } from '@/sync/session-message-hooks';
 import { MobileWorkspaceContext } from '@/lib/mobileWorkspaceTabs';
@@ -204,6 +203,7 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
         columnRootRef,
     });
     const sessionBeingCreated = useSessionUIStore((s) => (currentSessionId ? s.pendingDraftSends.has(currentSessionId) : false));
+    useSessionRecordDemand(currentSessionId, visible && !pinned && !draftOpen && !!effectiveSessionDirectory && projection !== null);
     useSessionRecordRefresh({
         sessionID: currentSessionId ?? null,
         directory: effectiveSessionDirectory ?? null,
@@ -240,7 +240,6 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
         currentSessionKeyRef,
         checkLinkedMessage,
         handleLinkedMessageMissing,
-        showUndrawnMessageRef,
     } = useColumnTimelineScroll({
         pinned,
         currentSessionId,
@@ -252,23 +251,9 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
         revealGate,
     });
     const { chatRootRef, chatSearch, messageSearchEnabled, closeChatSearch } = useChatSearch({ active, currentSessionId });
-    const leadView = useLeadView(currentSessionId, effectiveSessionDirectory);
-    const revealPinnedRef = React.useRef<(messageId: string) => void>(() => {});
-    revealPinnedRef.current = (messageId) => {
-        if (!currentSessionId) return;
-        const hiddenByChatView = Boolean(projection)
-            && allMessages.some((record) => record.info.id === messageId)
-            && !projection?.messages.some((record) => record.info.id === messageId);
-        if (hiddenByChatView) leadView.toggle();
-        requestMessageFocus(currentSessionId, messageId, true);
-    };
-    const revealPinnedMessage = React.useCallback((messageId: string) => revealPinnedRef.current(messageId), []);
-    showUndrawnMessageRef.current = (messageId) => {
-        if (!currentSessionId || !leadView.conversation) return false;
-        leadView.toggle();
-        requestMessageFocus(currentSessionId, messageId);
-        return true;
-    };
+    const revealPinnedMessage = React.useCallback((messageId: string) => {
+        if (currentSessionId) requestMessageFocus(currentSessionId, messageId);
+    }, [currentSessionId]);
     const {
         subagentHistory,
         timelineController,
@@ -509,7 +494,6 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
                     <FormDockModeContext.Provider value={resolveFormDockMode(formsInChat, showScrollButton)}>
                     <ConversationProvider allowed={voiceConversation && !pinned && !messageSelectionActive && !blocked}>
                     <ComposerSlot
-                        leadControls={!pinned && !draftOpen ? <LeadDigestRow key={currentSessionId ?? ''} visible={visible} sessionId={currentSessionId} directory={effectiveSessionDirectory} compact={useCompactDraftLayout} /> : null}
                         attachComposerSlot={attachComposerSlot}
                         floatingComposer={floatingComposer}
                         isDesktopExpandedInput={isDesktopExpandedInput}

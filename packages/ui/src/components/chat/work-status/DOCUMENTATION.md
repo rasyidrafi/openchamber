@@ -433,7 +433,7 @@ Subagents panel shows it); a finished one's is how long it ran, then its agent a
 model; any other row shows the agent and model. The figure that changes
 leads in both, so long agent and model names truncate before it does. The report never takes that
 line: who ran the work is what the row is scanned for, and the report's
-first line sits in the tooltip, the whole report in the panel. The value column
+first line sits in the tooltip. Selecting the row opens the child's chat. The value column
 adds the context fill while the subagent works or waits on the user, muted
 until the header's warning band. The tooltip holds the agent, the model and
 the report line whole. Tokens in the value column are what the subagent spent on its own work:

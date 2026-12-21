@@ -21,7 +21,6 @@ let writes: number;
 let listOffsets: number[];
 let loads: number;
 let missing: number;
-let offeredHidden: boolean[];
 let sessionId: string;
 let checkLinkedMessage: (() => Promise<'exists' | 'missing'>) | undefined;
 let loadLinkedHistory: NonNullable<Parameters<typeof useChatTimelineScroll>[0]['loadHistoryUntilMessage']>;
@@ -47,9 +46,8 @@ function Harness() {
             loads += 1;
             return loadLinkedHistory(messageId, options);
         },
-        onLinkedMessageMissing: (_messageId, showHidden) => {
+        onLinkedMessageMissing: () => {
             missing += 1;
-            offeredHidden.push(showHidden);
         },
     });
     const { registerList } = scroll;
@@ -85,7 +83,7 @@ const frame = async () => {
 
 beforeEach(() => {
     dom = new Window({ url: 'https://app.test' });
-    frames = new Map(); subscribers = new Set(); writes = 0; listOffsets = []; loads = 0; missing = 0; offeredHidden = []; sessionId = 'session'; checkLinkedMessage = undefined; contentLength = 2000; lastRowBottom = null; working = true; alignAnchor = () => 'missing';
+    frames = new Map(); subscribers = new Set(); writes = 0; listOffsets = []; loads = 0; missing = 0; sessionId = 'session'; checkLinkedMessage = undefined; contentLength = 2000; lastRowBottom = null; working = true; alignAnchor = () => 'missing';
     loadLinkedHistory = async () => false;
     unreadEntry = false;
     revealGate = undefined;
@@ -374,19 +372,17 @@ test('does not start a history search from a linked-message check completed afte
     expect(missing).toBe(0);
 });
 
-test('a message the server has and the transcript never draws is offered to the hidden view only when the link asked for it', async () => {
+test('links to filtered and deleted messages each report one miss', async () => {
     checkLinkedMessage = async () => 'exists';
     loadLinkedHistory = async () => false;
     await render('visible'); await frame();
-    await act(async () => requestMessageFocus('session', 'hidden-by-the-view', true));
-    expect(offeredHidden).toEqual([true]);
     await act(async () => requestMessageFocus('session', 'hidden-by-the-view'));
-    expect(offeredHidden).toEqual([true, false]);
+    expect(missing).toBe(1);
 
     checkLinkedMessage = async () => 'missing';
     await render('visible'); await frame();
-    await act(async () => requestMessageFocus('session', 'gone', true));
-    expect(offeredHidden).toEqual([true, false, false]);
+    await act(async () => requestMessageFocus('session', 'gone'));
+    expect(missing).toBe(2);
 });
 
 test('a missing extension anchor opens the end while an ordinary message link reports the miss', async () => {

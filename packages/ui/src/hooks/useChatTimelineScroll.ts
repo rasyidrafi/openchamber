@@ -91,7 +91,7 @@ interface UseChatTimelineScrollOptions {
     messageListRef: React.RefObject<TimelineAnchorHandle | null>;
     loadHistoryUntilMessage?: UseChatTimelineControllerResult['loadHistoryUntilMessage'];
     checkLinkedMessage?: (messageId: string) => Promise<LinkedMessageState>;
-    onLinkedMessageMissing?: (messageId: string, showHidden: boolean) => void;
+    onLinkedMessageMissing?: () => void;
     sessionIsWorking: boolean;
     pinned?: boolean;
     revealGate?: TimelineRevealGate | null;
@@ -355,11 +355,11 @@ export const useChatTimelineScroll = ({
         linkServedRef.current = null;
     }, []);
 
-    const reportMissing = React.useCallback((target: PositionTarget, undrawn = false) => {
+    const reportMissing = React.useCallback((target: PositionTarget) => {
         if (target.kind !== 'link') return;
         settleLinkTarget(target);
         if (target.request.source === 'guest') goToBottom();
-        else onLinkedMessageMissingRef.current?.(target.anchor.messageId, undrawn && target.request.showHidden);
+        else onLinkedMessageMissingRef.current?.();
     }, [goToBottom, settleLinkTarget]);
 
     const startPositionRestore = React.useCallback((
@@ -418,11 +418,10 @@ export const useChatTimelineScroll = ({
         restoreRef.current?.cancel();
         restoreRef.current = search;
         const checkLinked = isLink || canRestoreDesktopScrollFromFullHistory() ? checkLinkedMessageRef.current : undefined;
-        let exists = false;
         const unknown = (): LinkedMessageState => 'unknown';
         void (checkLinked ? checkLinked(target.anchor.messageId).catch(unknown) : Promise.resolve(unknown()))
             .then((state) => {
-                exists = state === 'exists';
+                const exists = state === 'exists';
                 if (!isCurrent() || state === 'missing') return false;
                 const maxBatches = (isLink && !guestRequest) || exists ? Number.POSITIVE_INFINITY : REMEMBERED_POSITION_HISTORY_BATCHES;
                 return loadHistoryUntil(target.anchor.messageId, { maxBatches, shouldContinue: isCurrent });
@@ -439,7 +438,7 @@ export const useChatTimelineScroll = ({
                     return;
                 }
                 if (!found) {
-                    reportMissing(target, exists);
+                    reportMissing(target);
                     releaseReveal?.();
                     return;
                 }
@@ -449,7 +448,7 @@ export const useChatTimelineScroll = ({
                     return;
                 }
                 if (!node || !startPositionRestore(target, node, releaseReveal)) {
-                    reportMissing(target, true);
+                    reportMissing(target);
                     releaseReveal?.();
                 }
             });

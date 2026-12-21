@@ -2,18 +2,11 @@ import React from 'react';
 import { create } from 'zustand';
 
 import { SimpleMarkdownRenderer } from '@/components/chat/MarkdownRenderer';
-import { Icon } from '@/components/icon/Icon';
 import { toast } from '@/components/ui';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
-import { isVSCodeRuntime } from '@/lib/desktop';
-import { MobileWorkspaceContext, openMobileWorkspace } from '@/lib/mobileWorkspaceTabs';
 import { useLeaveWorkStatus } from '../work-status/leaveWorkStatus';
-import { useContextWindowStore } from '@/lib/contextWindow/store';
-import { shownContextModes } from '@/lib/workspace/zones';
 import { getRuntimeKey } from '@/lib/runtime-switch';
 import { useGlobalSessionsStore } from '@/stores/useGlobalSessionsStore';
-import { normalizeContextPanelDirectoryKey, useUIStore } from '@/stores/useUIStore';
 import { ContextPanelHeaderToolbar } from '@/components/layout/contextPanelHeaderSlot';
 import { PanelViewHeader } from '@/components/layout/PanelViewHeader';
 import { SubagentsPanel } from '../subagents/SubagentsPanel';
@@ -26,7 +19,6 @@ import { useI18n } from '@/lib/i18n';
 import { answeredQuestionKey, getLeadDigest, type LeadQuestion, type LeadReply } from '@/lib/sessionLead';
 import { cn } from '@/lib/utils';
 import { useLeadSessionSelector, useSessionSelector } from '@/sync/live-session-hooks';
-import { useSessionRecordDemand } from '@/sync/use-sync';
 import type { Session } from '@/lib/opencode/model';
 import { dismissLeadSuggestions, sendLeadReply } from '@/sync/session-lead';
 import { useSessionUIStore } from '@/sync/session-ui-store';
@@ -36,8 +28,6 @@ import { AnsweredQuestionCard, LeadQuestionCard } from './LeadQuestionCard';
 import { useLeadReplies } from './leadReplies';
 import { LeadTrackRow } from './LeadTrackRow';
 import { useLeadChildren, type LeadChild } from './leadTracks';
-import { composerPillClass } from '../components/composerPill';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
 type Translate = ReturnType<typeof useI18n>['t'];
 
@@ -110,7 +100,7 @@ function digestFor(metadata: Session['metadata']) {
   return digestByMetadata.get(metadata) ?? null;
 }
 
-function useDigest(sessionId: string, directory: string, owner: string, active = true) {
+function useDigest(sessionId: string, directory: string, owner: string, active: boolean) {
   const metadata = useLeadSessionSelector(active ? sessionId : null, directory, selectMetadata);
   const listed = useGlobalSessionsStore((state) => !active || metadata ? undefined : state.entityById.get(sessionId)?.metadata);
   const digest = active ? digestFor(metadata ?? listed) : null;
@@ -142,7 +132,7 @@ const DRAWER_TABS = [
 
 const selectTitle = (session: Session | undefined) => session?.title;
 
-function LeadPanel({ onNavigate, ...props }: LeadProps & { onNavigate?: () => void }) {
+function LeadPanel(props: LeadProps) {
   const { t } = useI18n();
   const leaveWorkspace = useLeaveWorkStatus();
   const title = useSessionSelector(props.sessionId, props.directory, selectTitle);
@@ -161,74 +151,8 @@ function LeadPanel({ onNavigate, ...props }: LeadProps & { onNavigate?: () => vo
   );
   return (
     <>
-      {onNavigate ? <div className="flex min-w-0 shrink-0 ps-2 pe-12 py-2">{tabs}</div> : <ContextPanelHeaderToolbar>{tabs}</ContextPanelHeaderToolbar>}
-      {agents ? <SubagentsPanel directory={props.directory} /> : <Overview {...props} summaryTab={!!leaveWorkspace} state={state} overview={overview} onNavigate={onNavigate ?? leaveWorkspace ?? undefined} />}
-    </>
-  );
-}
-
-export function LeadDigestRow({ sessionId, directory, compact, visible = true }: { sessionId: string | null; directory: string | undefined; compact?: boolean; visible?: boolean }) {
-  const { key, activity, toggle } = useLeadView(sessionId, directory);
-  return key && sessionId && directory
-    ? <LeadEntry key={key} owner={key} sessionId={sessionId} directory={directory} compact={compact} visible={visible} activity={activity} toggle={toggle} />
-    : null;
-}
-
-const viewButton = 'inline-flex min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-full px-2 text-muted-foreground hover:text-foreground focus-visible:bg-interactive-hover aria-pressed:bg-interactive-selection aria-pressed:text-interactive-selection-foreground';
-
-function LeadEntry({ compact, activity, toggle, visible, ...props }: LeadProps & { compact?: boolean; visible: boolean; activity: boolean; toggle: () => void }) {
-  const { t } = useI18n();
-  const { sessionId, directory, owner } = props;
-  useSessionRecordDemand(sessionId, visible);
-  const mobile = useUIStore((state) => state.isMobile);
-  const detached = useContextWindowStore((state) => state.detached);
-  const workspace = React.useContext(MobileWorkspaceContext);
-  const standalone = workspace === undefined && (compact || mobile || detached || isVSCodeRuntime());
-  const [dialog, setDialog] = React.useState(false);
-  const { openQuestions } = useDigest(sessionId, directory, owner, visible && !dialog);
-  const dir = normalizeContextPanelDirectoryKey(directory);
-  const panelOpen = useUIStore((state) => !standalone && shownContextModes(state.contextPanelByDirectory[dir], state.contextSurfaceZones).has('subagents'));
-  const agents = useAgentsKey((key) => key === owner);
-  const open = standalone ? dialog : (workspace === undefined ? panelOpen : workspace === 'lead') && !agents;
-  const openOverview = () => {
-    useAgentsKey.setState(null);
-    if (workspace !== undefined) openMobileWorkspace({ tab: 'lead' });
-    else if (standalone) setDialog(true);
-    else if (!panelOpen) useUIStore.getState().openContextSurface(dir, 'subagents');
-  };
-  const waiting = openQuestions.length;
-  const needsYou = waiting === 1 ? t('chat.leadDigest.needsYouOne') : t('chat.leadDigest.needsYouMany', { count: waiting });
-  return (
-    <>
-      <div className={cn(composerPillClass, 'pointer-events-auto max-w-[65%] gap-0.5 p-px typography-meta', mobile ? '[&>button]:min-h-9 [&>button]:min-w-9' : '[&>button]:min-h-6')}>
-        <button type="button" data-lead-chat="" className={viewButton} aria-pressed={!activity} onClick={activity ? toggle : undefined}>
-          <Icon name="chat-3" className="size-3.5 shrink-0" />
-          <span className="sr-only @min-[20rem]:not-sr-only @min-[20rem]:truncate">{t('layout.mainTab.chat')}</span>
-        </button>
-        <button type="button" data-lead-activity="" className={viewButton} aria-pressed={activity} onClick={!activity ? toggle : undefined}>
-          <Icon name="pulse" className="size-3.5 shrink-0" />
-          <span className="sr-only @min-[20rem]:not-sr-only @min-[20rem]:truncate">{t('references.picker.preview.activity')}</span>
-        </button>
-        <span className="h-3.5 w-px shrink-0 bg-edge" />
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <button type="button" data-lead-digest="" aria-expanded={open} onClick={openOverview}
-              className={cn(viewButton, 'shrink-0 aria-expanded:text-foreground')}>
-              {waiting > 0 && <span aria-hidden="true" className="text-status-warning">{waiting}</span>}
-              <span className="sr-only">{t('sessions.sidebar.run.menu.openOverview')}</span>
-              {waiting > 0 && <span className="sr-only">{needsYou}</span>}
-              <Icon name="layout-right" className="size-3.5" />
-            </button>
-          </TooltipTrigger>
-          <TooltipContent side="top" sideOffset={6}>{t('overview.title')}{waiting > 0 && ` · ${needsYou}`}</TooltipContent>
-        </Tooltip>
-      </div>
-      {standalone ? <Dialog open={dialog} onOpenChange={setDialog}>
-        <DialogContent className="h-[85dvh] gap-0 overflow-hidden p-0" initialFocus={false}>
-          <DialogTitle className="sr-only">{t('overview.title')}</DialogTitle>
-          {dialog ? <LeadPanel {...props} onNavigate={() => setDialog(false)} /> : null}
-        </DialogContent>
-      </Dialog> : null}
+      <ContextPanelHeaderToolbar>{tabs}</ContextPanelHeaderToolbar>
+      {agents ? <SubagentsPanel directory={props.directory} /> : <Overview {...props} summaryTab={!!leaveWorkspace} state={state} overview={overview} onNavigate={leaveWorkspace ?? undefined} />}
     </>
   );
 }

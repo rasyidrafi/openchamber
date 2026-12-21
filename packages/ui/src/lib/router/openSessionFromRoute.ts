@@ -22,7 +22,6 @@ export type SessionOpenOptions = {
   directory?: string | null;
   messageId?: string | null;
   requireKnownSession?: boolean;
-  showHiddenMessage?: boolean;
   onArrive?: () => void;
 };
 
@@ -91,7 +90,7 @@ async function followMachineMove(requestedId: string, moveLookup: number, messag
     toast.info(formatMessage(useI18nStore.getState().dictionary, 'machineWork.moved.text', { machine: destination.machine }));
     return;
   }
-  if (messageId) requestMessageFocus(destination.sessionId, messageId, options.showHiddenMessage);
+  if (messageId) requestMessageFocus(destination.sessionId, messageId);
   redirecting = true;
   try {
     await useSessionUIStore.getState().setCurrentSession(destination.sessionId, destination.key, { confirmedDirectory: true, onSelected: options.onArrive });
@@ -118,7 +117,7 @@ export async function openSession(sessionId: string, options: SessionOpenOptions
     if (!snapshot || ![...snapshot.activeSessions, ...snapshot.archivedSessions].some((session) => session.id === requestedId)) return;
   }
 
-  if (messageId) requestMessageFocus(requestedId, messageId, options.showHiddenMessage);
+  if (messageId) requestMessageFocus(requestedId, messageId);
 
   const initialStore = useGlobalSessionsStore.getState();
   const initialTarget = messageId
