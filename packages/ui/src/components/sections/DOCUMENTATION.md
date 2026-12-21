@@ -237,9 +237,12 @@ location, which nobody had read yet: it booted there and answered
 "Integration not found", so every first connect failed and the retry worked.
 `credential.*` routes are not location-bound and stay unscoped.
 
-On the Providers page that location is the project selected in Settings
-(`useSettingsDirectory`), the same one `PUT /api/provider` writes a custom
-provider's config for; elsewhere it is the chat's project. A provider kept in a
+The Providers grid starts with the selected machine's global catalog. Its
+scope controls scroll with the grid and stay off the connection and detail
+pages. View project configuration uses the Settings checkout for the catalog
+and integrations. Back to global keeps the machine and leaves the checkout
+available to other OpenCode pages. New custom providers still use the user
+config and edits follow the existing entry's source. A provider kept in a
 project's own config exists only in that project, so a key sent to the chat's
 project answered "Integration not found" on every retry, and a list read there
 showed the provider as not connected. The API key form, the OAuth and external

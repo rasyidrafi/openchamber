@@ -855,7 +855,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
 
   const scopeLayout = activePageMeta?.kind === 'split' && !(isMobile && mobileStage === 'page-content') ? 'split' : 'form';
   const withMachineTarget = (content: React.ReactNode) => runtimeCtx.isVSCode ? content :
-    <SettingsMachineTarget area={settingsSlug === 'usage' || settingsSlug === 'git' ? settingsSlug : area} scope={scope} layout={scopeLayout}>{content}</SettingsMachineTarget>;
+    <SettingsMachineTarget area={settingsSlug === 'usage' || settingsSlug === 'git' ? settingsSlug : area} scope={settingsSlug === 'providers' ? 'providers' : scope} layout={scopeLayout}>{content}</SettingsMachineTarget>;
 
   const renderTargetedContent = (content: React.ReactNode) => targeted && isLibraryPage(settingsSlug)
     ? <LibrarySettingsScope key={libraryRuntime} page={settingsSlug} layout={scopeLayout} bulk={libraryBulk} bulkProject={bulkProject} setBulkProject={setBulkProject} dirty={libraryDirty} setBulk={setLibraryBulk} setDirty={setLibraryDirty}>

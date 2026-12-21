@@ -10,6 +10,9 @@ import { useUIStore } from '@/stores/useUIStore';
 import { parseNodeMarks, useNodesStore } from '@/lib/locations/nodes-store';
 import { useSessionUIStore } from '@/sync/session-ui-store';
 import { SettingsProjectSelector } from './SettingsProjectSelector';
+import { SettingsMachineTarget } from './SettingsMachineTarget';
+import { ProviderGrid } from '../providers/ProviderGrid';
+import { useSettingsDirectory } from '@/hooks/useSettingsDirectory';
 import { selectSettingsTarget, settingsTarget, SettingsTargetSelection } from '@/lib/settings/machine-target';
 
 test('mobile picker lists every project in the sidebar order and changes only the Settings directory', async () => {
@@ -54,6 +57,40 @@ test('mobile picker lists every project in the sidebar order and changes only th
       useProjectsStore.setState({ projects: [] });
     });
     expect(container.textContent).toBe('');
+    const Providers = () => {
+      const directory = useSettingsDirectory();
+      return <div data-directory={directory ?? 'global'}>
+        <ProviderGrid providers={[]} catalog={null} directory={directory} runtimeKey="test" reloadRevision={0}
+          onSelect={() => {}} onConnect={() => {}} onOpenClassification={null} disabledProviders={{ ids: [], status: 'ready' }} />
+      </div>;
+    };
+    await act(async () => root.render(
+      <ThemeSystemProvider><I18nProvider>
+        <SettingsTargetSelection.Provider value={selectSettingsTarget}>
+          <SettingsMachineTarget area="opencode" scope="providers" layout="form"><Providers /></SettingsMachineTarget>
+        </SettingsTargetSelection.Provider>
+      </I18nProvider></ThemeSystemProvider>,
+    ));
+    const toggle = (label: string) => {
+      const button = Array.from(container.querySelectorAll('button')).find(item => item.textContent === label);
+      expect(button?.closest('.overlay-scrollbar-container')).toBeTruthy();
+      return act(async () => button?.click());
+    };
+    const directory = () => container.querySelector('[data-directory]')?.getAttribute('data-directory');
+    expect(container.textContent).not.toContain('View project configuration');
+    await act(async () => {
+      useProjectsStore.setState({ projects });
+      selectSettingsTarget('opencode', null, '/projects/54');
+    });
+    expect(directory()).toBe('global');
+    await toggle('View project configuration');
+    expect(directory()).toBe('/projects/54');
+    await toggle('Back to global');
+    expect(directory()).toBe('global');
+    expect(settingsTarget('opencode').directory).toBe('/projects/54');
+    await act(async () => selectSettingsTarget('opencode', null, null));
+    await toggle('View project configuration');
+    expect(directory()).toBe('/projects/0');
   } finally {
     await act(async () => root.unmount());
     useProjectsStore.setState(initialProjects);
