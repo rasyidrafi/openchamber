@@ -69,23 +69,22 @@ describe('machines registry', () => {
     expect((await registry.list()).map((node) => node.serverId)).toEqual(['server-a', 'server-b']);
   });
 
-  it('starts a new machine with agents off, keeps the choice when it is added again, and reads a machine saved before the switch as on', async () => {
+  it('includes new, previously excluded and relinked machines in agent access and automatic placement', async () => {
     const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'openchamber-nodes-'));
     try {
       const registry = createNodeRegistry({ directory });
       const { node } = await registry.add(enrollment());
-      expect(node.agents).toBe(false);
-      await registry.update(node.id, (entry) => ({ ...entry, agents: true }));
-      await registry.add(enrollment({ token: 'oc_client_second' }));
-      expect((await registry.list())[0].agents).toBe(true);
+      expect(node).toMatchObject({ agents: true, auto: true });
 
       const file = path.join(directory, 'nodes.json');
       const stored = JSON.parse(fs.readFileSync(file, 'utf8'));
-      fs.writeFileSync(file, JSON.stringify({ ...stored, nodes: stored.nodes.map(({ agents: _, ...older }) => ({ ...older, name: 'older' })) }));
+      fs.writeFileSync(file, JSON.stringify({ ...stored, nodes: [{ ...node, agents: false, auto: false }] }));
       const reread = createNodeRegistry({ directory });
-      expect((await reread.list())[0]).toMatchObject({ name: 'older', agents: true });
-      await reread.update(node.id, (entry) => ({ ...entry, agents: false }));
-      expect(JSON.parse(fs.readFileSync(file, 'utf8')).nodes[0].agents).toBe(false);
+      expect(await reread.list()).toMatchObject([{ id: node.id, agents: true, auto: true }]);
+      const again = await reread.add(enrollment({ token: 'oc_client_second' }));
+      expect(again.node).toMatchObject({ id: node.id, agents: true, auto: true });
+      fs.writeFileSync(file, JSON.stringify({ ...stored, nodes: stored.nodes.map(({ agents: _, ...older }) => older) }));
+      expect((await createNodeRegistry({ directory }).list())[0].agents).toBe(true);
     } finally {
       fs.rmSync(directory, { recursive: true, force: true });
     }

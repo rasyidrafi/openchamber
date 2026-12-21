@@ -1,6 +1,5 @@
 import React from 'react';
 import { flushSync } from 'react-dom';
-import { useScrollToMachineCheckout } from '@/hooks/useMachineCheckoutNavigation';
 import { defaultRangeExtractor, measureElement, useVirtualizer, type VirtualItem, type Virtualizer } from '@tanstack/react-virtual';
 import type { SessionSidebarRow, SessionSidebarRowModel } from './sessionSidebarRowModel';
 import { SessionTreeGuides } from './sessions/SessionTreeGuides';
@@ -138,7 +137,6 @@ export function SessionSidebarRows({
     if (scrollRequest && scrollElement) virtualizer.scrollToIndex(scrollRequest.index, { align: 'center' });
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [scrollRequest, scrollElement]);
-  useScrollToMachineCheckout(model, scrollElement, virtualizer);
 
   const containerRef = React.useRef<HTMLDivElement>(null);
   const lastLayoutRef = React.useRef<{

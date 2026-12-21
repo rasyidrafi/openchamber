@@ -258,7 +258,13 @@ export function createNodeRegistry({ directory, now = () => new Date().toISOStri
   const machines = async () => {
     const hidden = hiddenSources();
     const { nodes } = await snapshot();
-    return structuredClone(hidden.size === 0 ? nodes : nodes.filter((node) => !hidden.has(node.source)));
+    const visible = structuredClone(hidden.size === 0 ? nodes : nodes.filter((node) => !hidden.has(node.source)));
+    for (const node of visible) {
+      if (!isHubLinked(node) || node.removal === 'pending') continue;
+      node.auto = true;
+      node.agents = true;
+    }
+    return visible;
   };
 
   const list = async () => (await machines()).filter((node) => isHubLinked(node) && node.removal !== 'pending');
@@ -288,7 +294,9 @@ export function createNodeRegistry({ directory, now = () => new Date().toISOStri
         last: enrollment.last,
       };
       const record: NodeRecord = {
-        ...(existing ?? { id: newNodeId(new Set(state.nodes.map((node) => node.id))), name: enrollment.name.slice(0, 80) || 'Machine', auto: true, agents: false, satellite: [], addedAt: now() }),
+        ...(existing ?? { id: newNodeId(new Set(state.nodes.map((node) => node.id))), name: enrollment.name.slice(0, 80) || 'Machine', satellite: [], addedAt: now() }),
+        auto: true,
+        agents: true,
         ...hub,
         ...(fileKey && { fileKey }),
       };

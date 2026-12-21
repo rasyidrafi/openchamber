@@ -1397,8 +1397,7 @@ export const RemoteInstancesPage: React.FC = () => {
     return (
       <SettingsPageLayout title={t('settings.page.remoteInstances.title')} namedBySidebar>
         <MachinesSection key={`${runtimeKey}:${machinesRevision}`} windows={desktopWindows} onAdd={openAddMachine} canAdd={showInstanceManagement || remoteMachines}
-          onConnectPhone={deviceAuth ? () => void showPairingDialog(true) : undefined} webAdding={webAdding} onWebAddingDone={() => setWebAdding(false)} />
-        {directError && addMachine === null && !directEditingId ? <p role="alert" className="typography-meta text-[var(--status-error)]">{directError}</p> : null}
+          onConnectPhone={deviceAuth ? () => void showPairingDialog(true) : undefined} webAdding={webAdding} onWebAddingDone={() => setWebAdding(false)}>
         {deviceAuth ? (
           <SettingsSection
             title={<MachineAccessTitle />}
@@ -1418,7 +1417,8 @@ export const RemoteInstancesPage: React.FC = () => {
             {remoteClientError ? <p dir="auto" className="typography-meta text-[var(--status-error)]">{remoteClientError}</p> : null}
           </SettingsSection>
         ) : null}
-
+        </MachinesSection>
+        {directError && addMachine === null && !directEditingId ? <p role="alert" className="typography-meta text-[var(--status-error)]">{directError}</p> : null}
         {showInstanceManagement ? <DesktopMachineConnectionDialog method={addMachine} onClose={closeAddMachine}
           importing={directImporting} saving={directSaving}
           onSelect={(value) => { setDirectError(null); if (value === 'ssh') openSshAddDialog(); else setAddMachine(value); }}>

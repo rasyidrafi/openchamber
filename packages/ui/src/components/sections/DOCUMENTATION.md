@@ -52,21 +52,29 @@ form around (what a port or start command is, what installing does) sit behind
 info hints; the SSH start command is always visible and disabled while
 "Install OpenChamber there" is on.
 
-The concurrent session limit is separate from the opt-in for auto machine
-selection because workflows can send agents to a specific machine. A linked
-machine without live slot data shows the limit action as unavailable.
+The concurrent session limit applies to both automatic and explicit placement. If the
+preferences endpoint is unavailable, the limit uses live slot data when present.
 
 ### Why the Machines page is three sections by direction
 
 The server serving the web UI is the Hub. Its tile comes first, even with no
 paired machines. Rename changes its display name, not its hostname. `useHubName`
-adds the Hub suffix for display. The device access section names the same Hub.
-`MachineFields` edits the selected machine or all machines. A field's layers
+adds the Hub suffix for display. Device access follows the machine picker.
+All machines asks for one machine because device grants belong to one server.
+The local list owns pairing. A remote list shows the calling Hub as read-only
+and lets the owner revoke other devices or change other hubs' agent permissions.
+Changing the target unmounts the old list. A failed read offers retry, never
+the local list or an empty result.
+`MachineFields` edits the selected machine or all machines. Linking includes
+the machine in automatic placement and allows the Hub's agents to use it.
+The destination can still refuse agents. A field's layers
 menu compares raw values. Confirming Use Hub value copies that field once to
 differing remotes. Retry targets only failed writes. A failed read blocks a
 bulk edit until the selection is complete. Each remote tile shows its name and reach dot, how it
-is reached and its version, a busy-share meter with "N of M slots free",
-project chips. A machine outside the account shows that one fact and its
+is reached, its version and available slots. Hover or focus reveals rename
+and remove. Touch shows both directly. The Hub only offers rename. Projects
+belong in Projects. The readiness badge opens satellite details for recovery
+and removal. A machine outside the account shows that one fact and its
 Set up action at the tile's foot; a machine in the account keeps the account
 facts and Remove from your account in its menu, so a settled fact takes no
 space at rest. Connected devices are rows in one tile, set apart by space.

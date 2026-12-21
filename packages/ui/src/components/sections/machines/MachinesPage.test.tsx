@@ -27,9 +27,6 @@ test('shows machine status and enrollment errors, and only requests SSH installa
   let additions = 0;
   let canLoadMachines = true;
   let preferencesStatus = 404;
-  let autoIncludesLocal = false;
-  let markSettingSaved = () => {};
-  const settingSaved = { promise: new Promise<void>((resolve) => { markSettingSaved = resolve; }) };
   const sshRequests: unknown[] = [];
   const fetchSettings = async (input: string, init?: RequestInit) => {
     const path = new URL(input, browser.location.href).pathname;
@@ -39,13 +36,7 @@ test('shows machine status and enrollment errors, and only requests SSH installa
       return Response.json({ name: 'Studio', hostname: 'test-host', version: '2.11', busy: 0,
         nodeAgentSlots: 7, nodeProjectsRoot: '', machinePreviewDomain: '', autoIncludesLocal: true });
     }
-    if (path === '/api/config/settings') {
-      if (init?.method === 'PUT' && typeof init.body === 'string') {
-        autoIncludesLocal = JSON.parse(init.body).autoIncludesLocal ?? autoIncludesLocal;
-        markSettingSaved();
-      }
-      return Response.json({ autoIncludesLocal });
-    }
+    if (path === '/api/config/settings') return Response.json({});
     if (path === '/api/openchamber/node/status') return Response.json({ slots: { total: 4, busy: 1, free: 3 } });
     if (path === '/api/openchamber/nodes' && init?.method === 'POST') {
       if (additions >= 3 && typeof init.body === 'string') {
@@ -94,11 +85,11 @@ test('shows machine status and enrollment errors, and only requests SSH installa
   const { toast } = await import('@/components/ui');
   const { I18nProvider } = await import('@/lib/i18n');
   const React = await import('react');
-  const { MachinesSection } = await import('./MachinesSection');
+  const { MachinesSection, MachineAccessTitle } = await import('./MachinesSection');
   (await import('@/stores/useEnterprisePolicyStore')).useEnterprisePolicyStore.setState({ status: 'known', remoteMachines: true });
   const MachinesPage = () => {
     const [adding, setAdding] = React.useState(false);
-    return <MachinesSection onAdd={() => setAdding(true)} canAdd webAdding={adding} onWebAddingDone={() => setAdding(false)} />;
+    return <MachinesSection onAdd={() => setAdding(true)} canAdd webAdding={adding} onWebAddingDone={() => setAdding(false)}><MachineAccessTitle /></MachinesSection>;
   };
   const host = document.createElement('div');
   document.body.append(host);
@@ -114,19 +105,7 @@ test('shows machine status and enrollment errors, and only requests SSH installa
     await act(async () => root.render(<I18nProvider><MachinesPage /></I18nProvider>));
     expect(host.textContent).toContain('Hub');
     const localLimit = () => host.querySelector<HTMLInputElement>('input[aria-label="Agents at once"]');
-    const localOptIn = host.querySelector<HTMLElement>('[role="checkbox"][aria-label="Send work here when it has room"]');
-    if (!localOptIn) throw new Error('Missing auto machine selection checkbox');
-    // The opt-in shows checked and disabled until its settings read answers.
-    const deadline = performance.now() + 2_000;
-    while (localOptIn.hasAttribute('aria-disabled') && performance.now() < deadline) {
-      await act(async () => { await new Promise((resolve) => requestAnimationFrame(resolve)); });
-    }
-    expect(localOptIn.getAttribute('aria-checked')).toBe('false');
-    expect(localLimit()?.value).toBe('4');
-    await act(async () => {
-      localOptIn.click();
-      await settingSaved.promise;
-    });
+    expect(host.querySelector('[role="checkbox"]')).toBeNull();
     expect(localLimit()?.value).toBe('4');
 
     const { refreshHub } = await import('@/hooks/useHub');
@@ -136,6 +115,10 @@ test('shows machine status and enrollment errors, and only requests SSH installa
     preferencesStatus = 200;
     await click('Retry');
     expect(host.textContent).toContain('Studio (Hub)');
+    expect([...host.querySelectorAll('h2')].map(title => title.textContent)).toContain('Who can use Studio (Hub)');
+    const hubActions = host.querySelector('[role="group"][aria-label="Studio (Hub)"]');
+    expect(hubActions?.querySelectorAll('button')).toHaveLength(1);
+    expect(hubActions?.querySelector('button')?.getAttribute('aria-label')).toBe('Rename machine');
     expect(host.textContent).toContain('test-host · 2.11');
     expect(localLimit()?.value).toBe('7');
     const domain = host.querySelector<HTMLInputElement>('input[aria-label="Preview domain"]');
@@ -149,7 +132,6 @@ test('shows machine status and enrollment errors, and only requests SSH installa
     expect(failedField?.querySelector('[role="alert"]')?.textContent).toContain('Save failed: Studio (Hub)');
     expect(failedField?.textContent).toContain('Retry');
     expect(failedField?.textContent).toContain('Cancel');
-    expect(host.querySelector('[data-settings-item="machines.auto-local"] [role="alert"]')).toBeNull();
     await click('Cancel');
     expect(host.querySelector('[data-settings-item="machines.preview-domain"] [role="alert"]')).toBeNull();
     preferencesStatus = 404;
@@ -166,9 +148,10 @@ test('shows machine status and enrollment errors, and only requests SSH installa
     expect(dialogStatus()?.textContent).toBe('The server sent a new error');
     await click('Add');
     expect(host.textContent).toContain('Workshop');
+    expect(host.textContent).not.toContain('Tools');
     expect(host.textContent).toContain('On your network · 2.0.0');
     expect(host.textContent).toContain('Lab revoked this connection');
-    expect(host.querySelector('[title="example.com/team/tools"]')).not.toBeNull();
+    expect(host.querySelector('[title="example.com/team/tools"]')).toBeNull();
 
     await click('Add machine');
     const fields = () => [...(dialog()?.querySelectorAll<HTMLInputElement>('input[name], textarea[name]') ?? [])]
@@ -233,7 +216,7 @@ test('shows a saved window and its hub half as one row and removes both without 
   const browser = new Window({ url: 'http://localhost/' });
   const linked = {
     id: 'node-linked', linked: true, name: 'Workshop', serverId: 'server-a', source: 'desktop',
-    routes: [{ kind: 'direct', label: 'workshop.example', url: 'https://workshop.example' }], auto: true,
+    routes: [{ kind: 'direct', label: 'workshop.example', url: 'https://workshop.example' }], auto: true, agents: false,
     addedAt: '2026-01-01T00:00:00Z', lastSeenAt: null, last: null, reach: 'online', route: 'direct', error: null,
     slots: { total: 4, busy: 1, free: 3 }, projects: null, checkedAt: null,
   };
@@ -261,9 +244,9 @@ test('shows a saved window and its hub half as one row and removes both without 
         storedHosts = storedHosts.filter(({ nodeId }) => nodeId !== linked.id);
         return Response.json({ removed: true, revoked: true });
       }
-      if (pathname === '/api/openchamber/nodes/node-linked' && init?.method === 'PATCH') {
-        machines = machines.map((machine) => machine.id === linked.id ? { ...machine, auto: false } : machine);
-        return Response.json({ ok: true });
+      if (pathname.startsWith('/api/openchamber/nodes/preferences/')) {
+        return Response.json({ name: 'Studio', hostname: 'studio', version: '2.11', busy: 0,
+          nodeAgentSlots: 4, nodeProjectsRoot: '', machinePreviewDomain: '', autoIncludesLocal: false });
       }
       if (pathname === '/api/openchamber/enterprise-policy' && hubOff) return Response.json({ enterpriseMode: true, source: 'environment', organization: null, policyError: null, remoteMachines: false });
       if (pathname !== '/api/openchamber/nodes') return Response.json({}, { status: 404 });
@@ -281,6 +264,7 @@ test('shows a saved window and its hub half as one row and removes both without 
   const { desktopHostsGet } = await import('@/lib/desktopHosts');
   const React = await import('react');
   const switched: string[] = [];
+  await (await import('@/hooks/useHub')).refreshHub();
   const Settings = () => {
     const [hosts, setHosts] = React.useState<DesktopHost[]>([]);
     const refresh = React.useCallback(async () => setHosts((await desktopHostsGet()).hosts), []);
@@ -315,29 +299,29 @@ test('shows a saved window and its hub half as one row and removes both without 
     expect(host.textContent).toContain('Connect it over SSH to see its sessions here.');
     expect(host.textContent).not.toContain("Couldn't reach the machine");
     const items = await openActions('Workshop');
-    const inclusion = items.find((item) => item.textContent?.startsWith('Send work here when it has room'));
-    if (!inclusion) throw new Error('Missing auto machine selection control');
-    expect(items.some((item) => item.textContent === 'Agents at once…')).toBe(true);
-    await act(async () => inclusion.click());
-    const updatedItems = menuItems();
-    expect(updatedItems.find((item) => item.textContent?.startsWith('Send work here when it has room'))?.getAttribute('aria-checked')).toBe('false');
-    expect(updatedItems.some((item) => item.textContent === 'Agents at once…')).toBe(true);
-    const switchItem = updatedItems.find((item) => item.textContent === 'Switch this window to it');
+    expect(items.some(item => /^(Agents at once|Agents can use|Send work here|Open on Workshop)/.test(item.textContent ?? ''))).toBe(false);
+    const switchItem = items.find((item) => item.textContent === 'Switch this window to it');
     if (!switchItem) throw new Error('Missing switch action');
     await act(async () => switchItem.click());
     expect(switched).toEqual(['host-workshop']);
 
-    const slotsItem = (await openActions('Workshop')).find((item) => item.textContent === 'Agents at once…');
-    if (!slotsItem) throw new Error('Missing session limit action');
-    await act(async () => slotsItem.click());
-    const slotsDialog = document.querySelector('[role="dialog"]');
-    expect(slotsDialog?.textContent).toContain('How many sessions can work on Workshop at the same time');
-    expect(slotsDialog?.querySelector<HTMLInputElement>('input[aria-label="Agents at once"]')?.value).toBe('4');
-    const cancelSlots = [...(slotsDialog?.querySelectorAll('button') ?? [])].find((button) => button.textContent === 'Cancel');
-    if (!cancelSlots) throw new Error('Missing cancel action');
-    await act(async () => cancelSlots.click());
-
-    const removeItem = (await openActions('Workshop')).find((item) => item.textContent === 'Remove');
+    const picker = host.querySelector<HTMLElement>('[role="combobox"]');
+    if (!picker) throw new Error('Missing machine picker');
+    await act(async () => picker.click());
+    const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(item => item.textContent === 'Workshop');
+    if (!option) throw new Error('Missing Workshop option');
+    await act(async () => option.click());
+    expect(host.querySelectorAll('input[aria-label="Agents at once"]')).toHaveLength(1);
+    expect(host.querySelector('[role="checkbox"]')).toBeNull();
+    const actions = host.querySelector('[role="group"][aria-label="Workshop"]');
+    const rename = actions?.querySelector<HTMLButtonElement>('button[aria-label="Rename machine"]');
+    if (!rename) throw new Error('Missing rename action');
+    await act(async () => rename.click());
+    expect(document.querySelector<HTMLInputElement>('[role="dialog"] input')?.value).toBe('Workshop');
+    const cancel = [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find(button => button.textContent === 'Cancel');
+    if (!cancel) throw new Error('Missing cancel action');
+    await act(async () => cancel.click());
+    const removeItem = actions?.querySelector<HTMLButtonElement>('button[aria-label="Remove Workshop?"]');
     if (!removeItem) throw new Error('Missing remove action');
     await act(async () => removeItem.click());
     const confirm = document.querySelector<HTMLButtonElement>('[role="dialog"] button[type="submit"]');

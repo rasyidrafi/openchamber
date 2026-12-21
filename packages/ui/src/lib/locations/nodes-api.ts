@@ -28,6 +28,7 @@ const machine = z.object({
   routes: z.array(z.object({ kind: routeKind, label: z.string(), url: z.string().nullable().optional() })),
   auto: z.boolean(),
   agents: z.boolean().default(true),
+  hasChatPermissions: z.boolean().optional(),
   addedAt: z.string(),
   lastSeenAt: z.string().nullable(),
   last: z.object({ version: z.string(), platform: z.string(), capabilities: z.array(z.string()) }).nullable(),
@@ -79,6 +80,15 @@ async function request<T>(path: string, schema: z.ZodType<T>, init?: RequestInit
 
 const machinePath = (id: string) => `${nodesPath}/${encodeURIComponent(id)}`;
 
+const deviceAccess = z.object({ clients: z.array(z.object({
+  id: z.string(), label: z.string(), createdAt: z.string(), clientKind: z.string().nullable(), authMethod: z.string().nullable(),
+  issuedBy: z.string().nullish(), agentsOff: z.boolean().optional(), protected: z.boolean(), current: z.boolean(),
+}).transform(client => ({ ...client, lastUsedAt: null, revokedAt: null }))).refine(rows => rows.some(row => row.current && row.protected)) });
+
+export function machineDevices(id: string, operation: { action: 'list' } | { action: 'agents'; id: string; agentsOff: boolean } | { action: 'revoke'; id: string }, signal?: AbortSignal) {
+  return request(`${machinePath(id)}/device-access`, deviceAccess, { method: 'POST', body: JSON.stringify(operation), signal });
+}
+
 export async function listMachines(signal: AbortSignal): Promise<Machine[]> {
   const result = await request(nodesPath, z.object({ nodes: z.array(machine) }), { signal });
   return result.nodes;
@@ -91,7 +101,7 @@ export function addMachine(input: AddMachineRequest) {
   });
 }
 
-export function updateMachine(id: string, input: { name: string } | { auto: boolean } | { agents: boolean } | { slots: number }) {
+export function updateMachine(id: string, input: { name: string } | { slots: number }) {
   return request(machinePath(id), z.object({ ok: z.literal(true) }), {
     method: 'PATCH',
     body: JSON.stringify(input),
@@ -112,7 +122,7 @@ export function readThisMachine(signal: AbortSignal) {
 
 const preferences = z.object({
   nodeAgentSlots: z.number().int().min(1).max(64), nodeProjectsRoot: z.string(),
-  machinePreviewDomain: z.string(), autoIncludesLocal: z.boolean(),
+  machinePreviewDomain: z.string(),
 });
 const hub = preferences.extend({ name: z.string().min(1), hostname: z.string(), version: z.string(), busy: z.number() });
 export type MachinePreferences = z.infer<typeof preferences>;

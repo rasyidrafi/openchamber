@@ -20,14 +20,12 @@ function accessMethod(client: RemoteClientRecord) {
   }
 }
 
-export function ConnectedDevicesList({ clients, pending, loading, onRevoke, agents, onCancelPending }: {
-  clients: RemoteClientRecord[];
-  pending: PendingPairingRecord[];
+export function ConnectedDevicesList({ clients, pending = [], loading, onRevoke, agents, onCancelPending }: {
+  clients: (RemoteClientRecord & { protected?: boolean })[];
   loading: boolean;
   onRevoke: (client: RemoteClientRecord) => void;
-  agents: HubAgentsActions;
-  onCancelPending: (id: string) => void;
-}) {
+  agents: HubAgentsActions | ((hubs: RemoteClientRecord[], allowed: boolean) => void);
+} & ({ pending: PendingPairingRecord[]; onCancelPending: (id: string) => void } | { pending?: never; onCancelPending?: never })) {
   const { t } = useI18n();
   const descriptionId = useId();
   const timeFormatPreference = useUIStore((state) => state.timeFormatPreference);
@@ -70,7 +68,7 @@ export function ConnectedDevicesList({ clients, pending, loading, onRevoke, agen
                   {since && <> · {t('settings.machines.devices.usesSince', { time: since })}</>}
                 </span>
               </span>
-              <Button
+              {client.protected ? <span className="typography-meta text-muted-foreground">{t('chat.sharedPage.status.readOnly')}</span> : <Button
                 type="button"
                 variant="ghost"
                 size="xs"
@@ -80,13 +78,13 @@ export function ConnectedDevicesList({ clients, pending, loading, onRevoke, agen
                 onClick={() => onRevoke(client)}
               >
                 {t('settings.remoteInstances.clientAuth.actions.revoke')}
-              </Button>
+              </Button>}
             </div>
-            {hubs.length > 0 ? (
+            {hubs.length > 0 && !client.protected && !hubs.some(hub => hub.protected) ? (
               <SettingsCheckboxRow
                 className="ms-6 pb-1"
                 checked={hubs.every((hub) => !hub.agentsOff)}
-                onChange={(allowed) => void allowHubAgents(hubs, allowed, agents)}
+                onChange={(allowed) => typeof agents === 'function' ? agents(hubs, allowed) : void allowHubAgents(hubs, allowed, agents)}
                 label={t('settings.machines.devices.agents', { name })}
                 ariaLabel={t('settings.machines.devices.agents', { name })}
                 description={t('settings.machines.devices.agentsHint', { name })}
@@ -95,7 +93,7 @@ export function ConnectedDevicesList({ clients, pending, loading, onRevoke, agen
           </li>
         );
       })}
-      {pending.map((entry) => (
+      {onCancelPending && pending.map((entry) => (
         <li key={`pending-${entry.id}`} className="flex min-h-11 items-center gap-2 py-1.5">
           <Icon name="smartphone" className="size-4 shrink-0 text-muted-foreground" />
           <span className="flex min-w-0 flex-1 items-baseline gap-2">

@@ -11,7 +11,7 @@ const machine = (overrides: Partial<Machine>): Machine => ({
   ...overrides,
 });
 
-test('shows one row per project, the offline and revoked states with their action, and plain route words', async () => {
+test('keeps projects off the card, shows readiness details on demand and preserves connection actions', async () => {
   const browser = new Window({ url: 'http://localhost/' });
   const retried: string[] = [];
   const globals = {
@@ -59,11 +59,11 @@ test('shows one row per project, the offline and revoked states with their actio
     expect(host.textContent).toContain('Over SSH · 2.9.0');
     expect(host.textContent).toContain('Idle · up to 4 agents');
     expect(host.textContent).toContain('1 project ready');
-    const expander = [...host.querySelectorAll('button')].find((item) => item.textContent?.includes('Workshop'));
-    await act(async () => expander?.click());
-    expect(host.textContent).not.toContain('No projects on this machine');
-    expect(host.querySelectorAll('[title="github.com/acme/app"]')).toHaveLength(1);
-    expect(button('Stop keeping')).toBeDefined();
+    expect(host.querySelector('[aria-label="Actions for Workshop"]')).toBeNull();
+    expect(host.querySelector('[title="github.com/acme/app"]')).toBeNull();
+    await act(async () => button('1 project ready')?.click());
+    expect(document.querySelectorAll('[role="dialog"] [title="github.com/acme/app"]')).toHaveLength(1);
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Stop keeping');
 
     await render(machine({ reach: 'unreachable', route: null, errorCode: 'node_unreachable', error: 'connect ECONNREFUSED' }));
     expect(host.textContent).toContain("Can't reach Workshop. OpenChamber reconnects when it's back.");

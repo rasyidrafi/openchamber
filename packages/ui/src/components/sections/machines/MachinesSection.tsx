@@ -1,12 +1,11 @@
 import React from 'react';
-import { SettingsCheckboxRow, SettingsSection, SettingsStackedField, SETTINGS_NUMBER_INPUT_CLASS } from '@/components/sections/shared/SettingsSection';
+import { SettingsCheckboxRow, SettingsSection, SettingsStackedField, SETTINGS_NUMBER_INPUT_CLASS, SETTINGS_SECTION_TITLE_CLASS } from '@/components/sections/shared/SettingsSection';
 import { SettingsInlineLink } from '@/components/sections/classification/JevAccessNote';
 import { Button } from '@/components/ui/button';
 import { NumberInput } from '@/components/ui/number-input';
 import { toast } from '@/components/ui';
 import { Icon } from '@/components/icon/Icon';
 import { useAgentSlots } from '@/hooks/useAgentSlots';
-import { useAutoIncludesLocal } from '@/hooks/useAutoIncludesLocal';
 import { useMachineAccess } from '@/hooks/useMachineAccess';
 import { useMachineList } from '@/hooks/useMachineList';
 import { useAccountMachineLists } from '@/hooks/useAccountMachines';
@@ -66,27 +65,9 @@ function AgentSlotsField() {
   );
 }
 
-function AutoIncludesLocalField() {
-  const { t } = useI18n();
-  const { included, loadFailed, saving, save } = useAutoIncludesLocal();
-  const label = t('settings.machines.auto');
-  return (
-    <SettingsCheckboxRow
-      checked={included ?? true}
-      disabled={included === undefined || saving}
-      onChange={(next) => void save(next)}
-      label={label}
-      ariaLabel={label}
-      info={t('settings.machines.autoInfo')}
-      settingsItem="machines.auto-local"
-      footer={loadFailed ? <p role="status" className="typography-meta text-destructive">{t('settings.machines.autoLocal.loadFailed')}</p> : undefined}
-    />
-  );
-}
-
 export function MachineAccessTitle() {
   const { t } = useI18n();
-  return t('settings.scope.access', { name: useHubName() });
+  return <h2 className={SETTINGS_SECTION_TITLE_CLASS}>{t('settings.scope.access', { name: useHubName() })}</h2>;
 }
 
 export function MachineAccessField({ onChange }: { onChange: () => void }) {
@@ -108,25 +89,23 @@ export function MachineAccessField({ onChange }: { onChange: () => void }) {
   );
 }
 
-function ThisComputerSection({ nodes }: { nodes: Machine[] }) {
-  const name = useHubName();
+function ThisComputerSection({ nodes, applyChange, access }: { nodes: Machine[]; applyChange: ReturnType<typeof useMachineList>['applyChange']; access: React.ReactNode }) {
   const { hub, legacy } = useHub();
   const remoteMachines = useEnterprisePolicyStore((state) => state.status === 'known' && state.remoteMachines);
-  if (!remoteMachines) return null;
-  if (!legacy) return hub ? <MachineFields nodes={nodes} /> : null;
+  if (!remoteMachines || (!legacy && !hub && !nodes.length)) return access;
   return (
-    <SettingsSection title={name} contentClassName="space-y-4">
+    <MachineFields nodes={nodes} applyChange={applyChange} legacy={legacy} access={access}>
       <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-[auto_minmax(0,24rem)] @3xl:gap-10">
         <AgentSlotsField />
         <ProjectsFolderField />
         <PreviewDomainField />
       </div>
-      <AutoIncludesLocalField />
-    </SettingsSection>
+    </MachineFields>
   );
 }
 
-export function MachinesSection({ windows, onAdd, canAdd, onConnectPhone, webAdding, onWebAddingDone }: {
+export function MachinesSection({ windows, onAdd, canAdd, onConnectPhone, webAdding, onWebAddingDone, children }: {
+  children?: React.ReactNode;
   windows?: DesktopWindows;
   onAdd: () => void;
   canAdd: boolean;
@@ -182,12 +161,12 @@ export function MachinesSection({ windows, onAdd, canAdd, onConnectPhone, webAdd
   if (!policyKnown) return null;
   if (!remoteMachines) {
     return (
-      <SettingsSection title={t('settings.machines.others.title')} info={t('settings.machines.description')} settingsItem="machines.list">
+      <><SettingsSection title={t('settings.machines.others.title')} info={t('settings.machines.description')} settingsItem="machines.list">
         <p className="typography-meta text-muted-foreground">{t('settings.machines.policyOff')}</p>
-      </SettingsSection>
+      </SettingsSection>{children}</>
     );
   }
-  if (!windows && hubOff) return null;
+  if (!windows && hubOff) return children;
 
   return (
     <><SettingsSection
@@ -263,7 +242,7 @@ export function MachinesSection({ windows, onAdd, canAdd, onConnectPhone, webAdd
       {accountFor && accountTargetVerified && <MachineAccountDialog machine={accountFor.machine} autoStart={accountFor.autoStart} onClose={() => { setAccountFor(null); reload(); }} />}
       {windows && <AccountKeysDialog />}
     </SettingsSection>
-    <ThisComputerSection nodes={(machines ?? []).filter(machine => machine.linked && !machine.removal)} /></>
+    <ThisComputerSection nodes={(machines ?? []).filter(machine => machine.linked && !machine.removal)} applyChange={applyChange} access={children} /></>
   );
 }
 

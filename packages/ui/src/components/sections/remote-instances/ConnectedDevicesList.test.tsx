@@ -21,7 +21,7 @@ test('shows paired computers as servers and revokes only the selected access', a
   const hub = (overrides: Partial<RemoteClientRecord>): RemoteClientRecord => ({ id: 'hub-1', label: 'laptop', createdAt: '2026-01-01T17:01:00Z', lastUsedAt: null, revokedAt: null, clientKind: 'hub', ...overrides });
   const revoked: string[] = [];
   const agents: [string, boolean][] = [];
-  const render = (clients: RemoteClientRecord[]) => act(async () => root.render(
+  const render = (clients: (RemoteClientRecord & { protected?: boolean })[]) => act(async () => root.render(
     <I18nProvider><ConnectedDevicesList clients={clients} pending={[]} loading={false} onRevoke={(client) => revoked.push(client.id)} agents={{ clientAuth: { setAgentsOff: async (id, off) => { agents.push([id, off]); } }, onChanged: () => undefined, onError: () => undefined }} onCancelPending={() => undefined} /></I18nProvider>,
   ));
   try {
@@ -56,6 +56,10 @@ test('shows paired computers as servers and revokes only the selected access', a
       await act(async () => rows[0]?.click());
     }
     expect(agents).toEqual([['hub-1', true], ['hub-1', true], ['hub-2', true]]);
+    await render([{ ...paired, protected: true, agentsOff: false }, account]);
+    expect(host.querySelector('li')?.textContent).toContain('Read only');
+    expect(host.querySelector('li')?.querySelector('button, [aria-pressed]')).toBeNull();
+    expect(host.querySelectorAll('button')).toHaveLength(1);
   } finally {
     await act(async () => root.unmount());
     browser.close();

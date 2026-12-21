@@ -24,7 +24,7 @@ async function start({ paired = false, fail = false } = {}) {
   const hostname = () => 'test-host';
   const label = machineNameStore(dir, hostname);
   if (fail) fs.mkdirSync(path.join(dir, 'display-name.json'));
-  let disk = { nodeProjectsRoot: '~/work', privateSetting: 'private' };
+  let disk = { nodeProjectsRoot: '~/work', privateSetting: 'private', autoIncludesLocal: false };
   const remote = vi.fn(async () => ({ ...disk, autoIncludesLocal: false, nodeAgentSlots: 2, machinePreviewDomain: '' }));
   registerMachinePreferences(app, express, {
     read: async () => disk, update: async mutate => {
@@ -61,7 +61,8 @@ it('limits a paired write to one reviewed field and refuses stale, extra and tra
   expect((await request(peer, { ...patch, field: 'machineDisplayName' })).status).toBe(400);
   expect(await (await request(peer, patch)).json()).toEqual({ nodeAgentSlots: 8, nodeProjectsRoot: '~/work', machinePreviewDomain: '', autoIncludesLocal: true });
   expect((await request(peer, { ...patch, value: 2 })).status).toBe(409);
-  expect(read()).toEqual({ nodeAgentSlots: 8, nodeProjectsRoot: '~/work', privateSetting: 'private' });
+  expect((await request(peer, { field: 'autoIncludesLocal', expected: true, value: false })).status).toBe(400);
+  expect(read()).toEqual({ nodeAgentSlots: 8, nodeProjectsRoot: '~/work', privateSetting: 'private', autoIncludesLocal: false });
   expect((await request(other, patch)).status).toBe(403);
   expect((await request(local, { name: 'other' }, 'PATCH')).status).toBe(403);
   expect(remote).not.toHaveBeenCalled();

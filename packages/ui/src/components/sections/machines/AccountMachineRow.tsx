@@ -73,7 +73,7 @@ export function AccountMachineRow({ accountWindow, account, ...link }: AccountMa
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button type="button" size={isMobile ? 'icon' : 'xs'} variant="ghost" className="-me-1.5 shrink-0" aria-label={t('settings.machines.actions', { name: machine.name })}>
-                <Icon name="more" className="size-4" />
+                <Icon name="arrow-down-s" className="size-4" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">

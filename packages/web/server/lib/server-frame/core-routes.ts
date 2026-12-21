@@ -22,6 +22,8 @@ import { registerAccountGrantRoutes } from '../client-auth/account-grant-routes.
 import { createRedeemRateLimiter } from '../client-auth/redeem-rate-limit.js';
 import { registerPairingRedemptionRoute } from '../client-auth/pairing-redemption-route.js';
 import { createClientRevoker } from '../client-auth/client-revoker.js';
+import { registerMachineDeviceAccess } from '../client-auth/machine-devices.js';
+import { machineDeviceAccess } from '../nodes/wiring.js';
 import { DESKTOP_LOCAL_CLIENT_ID, trustedDesktopLocalClient } from '../client-auth/desktop-local-token.js';
 import type { ClientRevoker } from '../client-auth/client-revoker.js';
 import { requestAccountOf } from '../client-auth/client-connections.js';
@@ -353,15 +355,10 @@ export const registerAuthAndAccessRoutes = (app: Application, dependencies: Auth
     }
   };
 
-  const clientIdFromAuthContext = (context: ManagementAuthContext) => {
-    const raw = context?.client?.id || context?.clientId;
-    return raw && raw.length > 0 ? raw : null;
-  };
+  const clientIdFromAuthContext = (context: ManagementAuthContext) => context.client?.id || context.clientId || null;
 
   const clientRecordFromAuthContext = async (context: ManagementAuthContext) => {
-    if (context?.client) {
-      return context.client;
-    }
+    if (context.client) return context.client;
     const clientId = clientIdFromAuthContext(context);
     if (!clientId) return null;
     const clients = await remoteClientAuthRuntime.listClients();
@@ -541,6 +538,7 @@ export const registerAuthAndAccessRoutes = (app: Application, dependencies: Auth
     }
   });
 
+  registerMachineDeviceAccess(app, { express, runWithClientManagementAuth, remoteClientAuthRuntime, clientRevoker, remote: machineDeviceAccess });
   app.get('/api/client-auth/clients', async (req, res, next) => {
     await runWithClientManagementAuth(req, res, next, async (authContext) => {
       if (authContext.type === 'client') {

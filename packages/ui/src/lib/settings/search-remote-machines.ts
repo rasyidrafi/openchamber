@@ -40,14 +40,6 @@ export const REMOTE_MACHINE_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
     isAvailable: (ctx) => !ctx.isVSCode && ctx.policyKnown !== false && ctx.remoteMachines !== false,
   },
   {
-    id: 'machines.auto-local',
-    page: 'remote-instances',
-    titleKey: 'settings.machines.auto',
-    descriptionKey: 'settings.machines.autoInfo',
-    keywords: ['delegation', 'this computer'],
-    isAvailable: (ctx) => !ctx.isVSCode && ctx.policyKnown !== false && ctx.remoteMachines !== false,
-  },
-  {
     id: 'machines.local-slots',
     page: 'remote-instances',
     titleKey: 'settings.machines.slots.labelPlain',

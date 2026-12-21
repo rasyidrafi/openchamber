@@ -48,6 +48,17 @@ Another OpenChamber that adds this server as one of its machines holds an `oc_cl
 - In enterprise mode with neither network access nor a usable relay pin (`areDevicesBlocked`), no device has a way in, so phones (`mobile`), browsers and other computers' `desktop` windows are refused too. There is no key of its own: allowing a route allows devices, and a device refused this way works again once a route is allowed, since nothing is revoked.
 - Neither touches this computer's own desktop window (`desktop-local`) or a client without a kind, which only a sign-in through an SSH forward to this computer's loopback creates; that route belongs to the desktop's remote instances.
 
+### Why machine device management has a separate route
+
+An owner session or local desktop selects one linked machine. Its directly
+authorized Hub credential can list active devices, revoke another device and
+change another Hub's agent access through `POST /api/client-auth/hub-devices`.
+The caller cannot change itself, another credential for the same Hub or an
+issuer whose revocation would remove that access. Exchanged device credentials
+cannot gain management rights. Pairing, token issuance and the general client
+routes keep their existing scope. Both servers enforce the devices and remote
+machines policies. Neither forwards another Hub's request to a third server.
+
 ### Why a device token may be exchanged for a hub token
 
 A computer that already has a desktop or phone client of this server can ask for a `hub` client with that bearer (`POST /api/client-auth/clients/hub-exchange`, `hub-exchange-route.ts`), so a machine saved for switching a window gains the hub's functions without pairing again. A hub client is weaker than the device client that asks for it: no transit, and it authenticates nothing while the policy's `remoteMachines` is off, so the exchange grants nothing the bearer did not already have. The route accepts only a client bearer, never a session cookie or a URL token; a `hub` bearer is refused (a hub cannot mint itself more hubs); the new record gets the dedupe key `hub:<hubServerId>` and the hub's label like any other hub client; and `remoteMachines` off refuses it with `enterprise_mode`. The hub client is bound to the device client that asked for it (`issuedBy`): it expires no later than that device, revoking the device revokes it, and it authenticates nothing once that device is gone or inactive, and when the device's record is replaced (the same desktop pairs again) the hub clients it issued are revoked with it, so the new device record can exchange for a new hub. Authentication and the replacement check use the same rule for whether a hub credential is still in force. Only the same device, or the owner (a UI session, pairing, or this computer's desktop window), may replace an active hub credential for that hub; another device gets 403 `hub_held_by_another_device`.

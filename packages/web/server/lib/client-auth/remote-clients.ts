@@ -211,6 +211,22 @@ export const createRemoteClientAuthRuntime = ({ fsPromises, path, crypto, storeP
     });
   };
 
+  const devicesForHub = (id: string) => withStoreMutation(async () => {
+    const { clients } = await readStore();
+    const usable = (client: StoredClient) => isAuthorized(client, clients) && canUseAccount(client, clients) && !refused(client);
+    const caller = clients.find(client => client.id === id);
+    if (!caller || caller.issuedBy || !hubServerIdOf(caller) || !usable(caller)) return null;
+    const sameHub = clients.filter(client => client.dedupeKey === caller.dedupeKey && usable(client));
+    const protectedIds = new Set(sameHub.flatMap(client => [client.id, client.issuedBy]));
+    const access = sameHub.map(client => accountAccessIdentityOf(client, clients));
+    return clients.filter(usable).map(client => {
+      const device = accountAccessIdentityOf(client, clients);
+      const protectedAccess = protectedIds.has(client.id) || access.some(other => other.accountId && other.proofDeviceId
+        && other.accountId === device.accountId && other.proofDeviceId === device.proofDeviceId);
+      return { ...publicClient(client), protected: protectedAccess, current: client.id === caller.id };
+    });
+  });
+
   const hasActiveRelayClients = async () => {
     return withStoreMutation(async () => {
       const store = await readStore();
@@ -437,6 +453,7 @@ export const createRemoteClientAuthRuntime = ({ fsPromises, path, crypto, storeP
     isClientUsable,
     createClient,
     listClients,
+    devicesForHub,
     hasActiveRelayClients,
     purgeRevokedClients,
     revokeClient,

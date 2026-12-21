@@ -79,7 +79,6 @@ import { useSidebarGroupStatus } from './useSidebarGroupStatus';
 import { SessionRowOrderProvider } from '../sessions/sessionRowOrder';
 import { canRequestNativeDirectoryAccess } from '@/lib/desktop';
 import { useSidebarRemoteWorks } from './useSidebarRemoteWorks';
-import { useRevealMachineCheckoutInTree } from '@/hooks/useMachineCheckoutNavigation';
 import { useOpenSidebarTargets } from './useOpenSidebarTargets';
 import { useSidebarWorkSettings } from '../sections/useSidebarWorkSettings';
 import { useClosePinnedWork } from '../works/useClosePinnedWork';
@@ -745,7 +744,6 @@ const VisibleSessionProjects: React.FC<SessionProjectCollectionProps> = ({ topol
       projects: t(ACTIVITY_TITLE_KEY.timeline),
     },
   }), [computers, customEntries, focusPending, hubName, membership, pageStates, t, visibleSections]);
-  useRevealMachineCheckoutInTree(projectSections, membership.projectGroups, projectView, projectViewActions);
   const urlMatcher = useRepositoryUrlMatcher();
   const shownPrs = React.useMemo(() => {
     const targets = new Map<string, { directory: string; branch: string }>();

@@ -8,6 +8,8 @@ import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { createRemoteClientAuthRuntime } from '../client-auth/remote-clients.js';
+import { createNodeRegistry } from '../nodes/registry.js';
+import { createMachinesRuntime } from '../nodes/wiring.js';
 import { rememberRequestAccount } from '../client-auth/client-connections.js';
 import { createGitRepositoryCredentialRuntime } from '../git/repository-credential-runtime.js';
 import { createTunnelAuth } from '../tunnels/tunnel-auth.js';
@@ -1467,6 +1469,66 @@ describe('client auth routes', () => {
     expect(response.status).toBe(200);
     expect(response.body).not.toHaveProperty('serverId');
     expect(response.body.candidates).toEqual([]);
+  });
+
+  it('manages devices on one linked machine without revoking the calling hub or forwarding another client', async () => {
+    const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), 'machine-access-'));
+    const clients = createRemoteClientAuthRuntime({ fsPromises: fs, path, crypto, storePath: path.join(dataDir, 'clients.json') });
+    const peer = express();
+    const serverId = 'bull-12345678901';
+    peer.get('/health', (_req, res) => res.json({ serverId }));
+    peer.get('/api/openchamber/node/status', (_req, res) => res.json({ v: 1, serverId, name: 'Bull', version: '2.11.1', platform: 'linux', capabilities: [], slots: { total: 1, busy: 0, free: 1 } }));
+    peer.get('/api/openchamber/node/projects', (_req, res) => res.json({ projects: [] }));
+    registerAuthAndAccessRoutes(peer, { ...createDependencies(), remoteClientAuthRuntime: clients,
+      uiAuthController: createUiAuth({ clientAuthController: clients, requireClientAuth: true }) });
+    const server = peer.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    let machines;
+    try {
+      const hub = await clients.createClient({ label: 'Workbox', clientKind: 'hub', dedupeKey: 'hub:workbox-12345678' });
+      const other = await clients.createClient({ label: 'Studio', clientKind: 'hub', dedupeKey: 'hub:studio-123456789' });
+      const phone = await clients.createClient({ label: 'Phone', clientKind: 'mobile' });
+      const exchanged = await clients.createClient({ clientKind: 'hub', dedupeKey: 'hub:mobile-123456789', issuedBy: phone.client.id });
+      const { node } = await createNodeRegistry({ directory: path.join(dataDir, 'nodes') }).add({
+        name: 'Bull', serverId, source: 'pairing', clientId: hub.client.id, token: hub.token,
+        routes: [{ kind: 'direct', url: `http://127.0.0.1:${server.address().port}` }], last: { version: '2.11.1', platform: 'linux', capabilities: [] },
+      });
+      const app = express();
+      let auth = { type: 'session' };
+      registerAuthAndAccessRoutes(app, createDependencies({ resolveAuthContext: async () => auth }));
+      const send = body => request(app).post(`/api/openchamber/nodes/${node.id}/device-access`).send(body);
+      machines = createMachinesRuntime({ dataDir, version: '2.11.1', readSettings: async () => ({}),
+        getServerId: async () => 'workbox-12345678', readSessionStates: async () => ({}),
+        globalEventHub: { subscribeEvent: () => () => {}, subscribeStatus: () => () => {}, injectEvent: () => {} }, broadcastUiEvent: () => {} });
+      const listed = await send({ action: 'list' }).expect(200);
+      expect(listed.body.clients.find(row => row.current)).toMatchObject({ label: 'Workbox', protected: true });
+      expect(listed.body.clients[0]).not.toHaveProperty('accountId');
+      expect(listed.body.clients.map(row => row.label)).toContain('Phone');
+      const direct = (token, body) => request(peer).post('/api/client-auth/hub-devices').set('Authorization', `Bearer ${token}`).send(body);
+      await direct(phone.token, { action: 'list' }).expect(403);
+      await direct(exchanged.token, { action: 'list' }).expect(403);
+      await direct(hub.token, { action: 'revoke', id: hub.client.id }).expect(403);
+      await direct(hub.token, { action: 'agents', id: hub.client.id, agentsOff: false }).expect(403);
+      await send({ action: 'agents', id: other.client.id, agentsOff: true }).expect(200);
+      expect(await clients.hubsWithAgentsOff()).toEqual(['studio-123456789']);
+      const result = await send({ action: 'revoke', id: phone.client.id }).expect(200);
+      expect(result.body.clients.map(row => row.label).sort()).toEqual(['Studio', 'Workbox']);
+      expect(await clients.authenticateBearerToken(phone.token)).toBeNull();
+      auth = { type: 'client', client: hub.client };
+      await send({ action: 'list' }).expect(403);
+      auth = { type: 'session' };
+      vi.stubEnv('OPENCHAMBER_ENTERPRISE_MODE', '1');
+      await send({ action: 'list' }).expect(403);
+      await direct(hub.token, { action: 'list' }).expect(403);
+      vi.stubEnv('OPENCHAMBER_ALLOW_NETWORK_ACCESS', '1');
+      vi.stubEnv('OPENCHAMBER_ALLOW_REMOTE_MACHINES', '1');
+      await send({ action: 'list' }).expect(200);
+    } finally {
+      vi.unstubAllEnvs();
+      machines?.close();
+      server.close();
+      await fs.rm(dataDir, { recursive: true, force: true });
+    }
   });
 
   it('scopes non-desktop client credentials to list and revoke only themselves', async () => {

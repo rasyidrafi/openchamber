@@ -1,29 +1,19 @@
 import React from 'react';
 import { Icon } from '@/components/icon/Icon';
-import { SETTINGS_NUMBER_INPUT_CLASS } from '@/components/sections/shared/SettingsSection';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { machineGuestChatPermissions, setMachineGuestChatPermission } from '@/lib/guests/machine-client';
 import { Input } from '@/components/ui/input';
-import { NumberInput } from '@/components/ui/number-input';
 import { toast } from '@/components/ui';
-import { useDeviceInfo } from '@/lib/device';
+import { MachineCardActions } from './MachineCardActions';
 import { useI18n } from '@/lib/i18n';
 import { removeMachine, retryMachine, updateMachine, type Machine } from '@/lib/locations/nodes-api';
 import { captureRuntimeInstance, getRuntimeKey } from '@/lib/runtime-switch';
 import { openExternalUrl } from '@/lib/url';
 import { cn } from '@/lib/utils';
-import { locationOf, machinePathOf } from '@/lib/locations/location';
-import { useNodesStore } from '@/lib/locations/nodes-store';
-import { normalizePath } from '@/lib/pathNormalization';
-import { useProjectsStore } from '@/stores/useProjectsStore';
-import { matchSidebarHubProject } from '@/components/session/sidebar/list/machineProjects';
-import { revealMachineCheckout } from '@/hooks/useMachineCheckoutNavigation';
-import { getProjectLabel } from '@/components/session/sidebar/projects/sessionProjectListActions';
-import { openMachineWorkDialog } from '@/components/machine-work/machineWorkDialogState';
 import { machineErrorText, machineRequestErrorText } from './machine-error';
-import { browserCanOpen, machineDetails, machineNotice, visibleProjects } from './machine-row-text';
+import { browserCanOpen, machineDetails, machineNotice } from './machine-row-text';
 import { satelliteSummaryOf, satelliteTone } from './satellite-readiness';
 import { SatelliteProjects } from './SatelliteProjects';
 import { MachineUpdateAction, MachineUpdateStatus } from './MachineUpdateAction';
@@ -69,11 +59,10 @@ interface MachineRowProps {
 
 export function MachineRow({ machine, controls = [], listedOnOtherServer, onChange, onSetUpAccount, onPairAgain, accountWindow, accountLink, account, accountPending = false }: MachineRowProps) {
   const { t } = useI18n();
-  const { isMobile } = useDeviceInfo();
-  const [dialog, setDialog] = React.useState<'rename' | 'remove' | 'remove-connection' | 'slots' | null>(null);
+  const [showSatellite, setShowSatellite] = React.useState(false);
+  const [dialog, setDialog] = React.useState<'rename' | 'remove' | 'remove-connection' | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [name, setName] = React.useState('');
-  const [slotCount, setSlotCount] = React.useState(1);
   const menuRead = React.useRef(0);
   const [chatPermissions, setChatPermissions] = React.useState<Awaited<ReturnType<typeof machineGuestChatPermissions>>>({});
   const hub = machine?.linked ? machine : null;
@@ -81,7 +70,7 @@ export function MachineRow({ machine, controls = [], listedOnOtherServer, onChan
   const onMenuOpen = (open: boolean) => {
     const read = ++menuRead.current;
     setChatPermissions({});
-    if (!open || !hubId) return;
+    if (!open || !hubId || !hub?.hasChatPermissions) return;
     const runtime = getRuntimeKey();
     void machineGuestChatPermissions(hubId).then((permissions) => {
       if (read === menuRead.current && getRuntimeKey() === runtime) setChatPermissions(permissions);
@@ -89,23 +78,6 @@ export function MachineRow({ machine, controls = [], listedOnOtherServer, onChan
       if (read === menuRead.current && getRuntimeKey() === runtime) toast.error(t('settings.machines.requestFailed'));
     });
   };
-  const node = useNodesStore((state) => hub ? state.nodes.get(hub.id) : undefined);
-  const registeredProjects = useProjectsStore((state) => state.projects);
-  const activeProjectId = useProjectsStore((state) => state.activeProjectId);
-  const localProjects = React.useMemo(() => registeredProjects.flatMap((project) => {
-    const normalizedPath = normalizePath(project.path);
-    return normalizedPath && locationOf(normalizedPath).kind === 'local' ? [{ id: project.id, label: project.label, normalizedPath }] : [];
-  }), [registeredProjects]);
-  const checkoutByDirectory = React.useMemo(() => {
-    const localByPath = new Map(localProjects.map((project) => [project.normalizedPath, project]));
-    const roots = new Set(localByPath.keys());
-    return new Map((node?.projects ?? []).flatMap((checkout) => {
-      const root = matchSidebarHubProject(checkout, roots);
-      const project = root && localByPath.get(root);
-      const directory = normalizePath(checkout.directory);
-      return project && directory ? [[directory, project] as const] : [];
-    }));
-  }, [localProjects, node?.projects]);
   const fromAccount = machine?.source === 'account';
   const hasWindow = controls.length > 0;
   const currentWindow = controls.find((entry) => entry.isCurrent);
@@ -121,14 +93,6 @@ export function MachineRow({ machine, controls = [], listedOnOtherServer, onChan
   const noticeKey = notice === 'revoked'
     ? (fromAccount ? 'machineWork.accountMachines.refused' : 'settings.machines.revoked')
     : 'settings.machines.offline';
-  const projects = hub ? visibleProjects(hub) : [];
-  const keptIdentities = new Set(hub?.satellite.map((project) => project.identity));
-  const keptDirectories = new Set([
-    ...(hub?.satellite.map((project) => normalizePath(project.directory)) ?? []),
-    ...(hub?.projects?.filter((project) => project.identity && keptIdentities.has(project.identity)).map((project) => normalizePath(project.directory)) ?? []),
-    ...(node?.projects.filter((project) => project.identity && keptIdentities.has(project.identity)).map((project) => normalizePath(project.path)) ?? []),
-  ]);
-  const linkedProjectPaths = new Set([...checkoutByDirectory.keys()].map((directory) => normalizePath(machinePathOf(directory))));
   const needsUpdate = machine !== null && !hub && machine.reach === 'needs_update';
   const selfConnectionStatus = !hub && machine?.errorCode === 'own_server' ? currentWindow?.status : null;
   const windowStatus = selfConnectionStatus ?? (hub ? null : primary?.status);
@@ -138,15 +102,7 @@ export function MachineRow({ machine, controls = [], listedOnOtherServer, onChan
   const error = online || sshNotConnected || notice !== null || selfConnectionStatus || (machine && !hub && primary) ? null
     : machineErrorText(t, machine?.errorCode, machine?.error ?? null);
   const satelliteSummary = hub ? satelliteSummaryOf(hub.satellite, Date.now()) : null;
-  const expandable = hub !== null && (hub.projects !== null || hub.satellite.length > 0 || online);
-  const firstCheckout = [...checkoutByDirectory].find(([, project]) => project.id === activeProjectId) ?? checkoutByDirectory.entries().next().value;
-  const canOfferAddProject = hub !== null && (node !== undefined || hub.projects?.length === 0);
-  const openLabel = t('sessions.sidebar.machines.remoteOpen', { machine: displayName });
-  const addLabel = t('settings.machines.addProject', { machine: displayName });
-  const addProject = (project: typeof localProjects[number]) => {
-    if (!hub) return;
-    openMachineWorkDialog({ kind: 'use-project', directory: project.normalizedPath, label: getProjectLabel(project, null), machineId: hub.id });
-  };
+  const hasConnectionActions = hasWindow || accountWindow || account || openUrl || (machine && !online) || (hubId && hub?.hasChatPermissions);
 
   const run = async (work: () => Promise<(previous: Machine | undefined) => Machine | null | undefined>) => {
     if (busy) return;
@@ -192,12 +148,6 @@ export function MachineRow({ machine, controls = [], listedOnOtherServer, onChan
         return (previous) => previous;
       });
     }
-    if (dialog === 'slots' && machine) {
-      void run(async () => {
-        await updateMachine(machine.id, { slots: slotCount });
-        return (previous) => previous && { ...previous, slots: previous.slots && { ...previous.slots, total: slotCount, free: Math.max(0, slotCount - previous.slots.busy) } };
-      });
-    }
     if (dialog === 'rename' && machine && name.trim()) {
       void run(async () => {
         const next = name.trim();
@@ -207,36 +157,32 @@ export function MachineRow({ machine, controls = [], listedOnOtherServer, onChan
     }
   };
 
-  const visibleLinkedCheckouts = Array.from(checkoutByDirectory).filter(([directory]) => !keptDirectories.has(normalizePath(machinePathOf(directory))));
-  const visibleUnlinkedProjects = projects.filter((project) => !linkedProjectPaths.has(normalizePath(project.directory)));
-  const hasVisibleProjects = visibleLinkedCheckouts.length > 0 || visibleUnlinkedProjects.length > 0;
   const slots = online ? hub?.slots : undefined;
   const removing = dialog === 'remove' || dialog === 'remove-connection';
   const dialogTitle = {
     rename: t('settings.machines.rename'),
-    slots: t('settings.machines.slotsEditTitle', { name: displayName }),
     remove: listedOnOtherServer === undefined ? t('settings.machines.removeTitle', { name: displayName }) : t('settings.machines.removeFromTitle', { name: displayName, computer: listedOnOtherServer }),
     'remove-connection': t('settings.machines.window.removeTitle', { name: displayName }),
   };
 
   return (
-    <div className="oc-tile flex min-w-0 flex-col gap-3 rounded-xl p-3.5">
+    <div className="group/machine oc-tile flex min-w-0 flex-col gap-3 rounded-xl p-3.5">
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1 space-y-0.5">
-          <div className="flex min-h-7 min-w-0 items-center gap-1.5">
+          <div className="mb-3 flex min-h-7 min-w-0 items-center gap-1.5 pointer-coarse:min-h-9">
             <Icon name="server" className="size-4 shrink-0 text-muted-foreground" />
             <span dir="auto" className="truncate typography-ui-label font-medium" title={displayName}>{displayName}</span>
             <span className={cn('size-1.5 shrink-0 rounded-full', reachDot[reach])} title={reachText} role="img" aria-label={reachText} />
             {currentWindow && <span className="shrink-0 typography-micro text-muted-foreground">{t('desktopHostSwitcher.header.current')}</span>}
             {controls.some((entry) => entry.isDefault) && <span className="shrink-0 typography-micro text-muted-foreground">{t('desktopHostSwitcher.header.default')}</span>}
             {satelliteSummary && (
-              <span className={cn('shrink-0 rounded-full px-1.5 py-0.5 typography-micro font-medium', satelliteTone[satelliteSummary])}>
+              <button type="button" onClick={() => setShowSatellite(true)} className={cn('shrink-0 rounded-full px-1.5 py-0.5 typography-micro font-medium', satelliteTone[satelliteSummary])}>
                 {satelliteSummary === 'ready'
                   ? t(hub?.satellite.length === 1 ? 'settings.machines.satellite.readyOne' : 'settings.machines.satellite.readyMany', { count: hub?.satellite.length ?? 0 })
                   : satelliteSummary === 'removing' || satelliteSummary === 'sending_files' || satelliteSummary === 'files_refused'
                     ? t(`settings.machines.satellite.state.${satelliteSummary}`)
                     : t(`settings.machines.satellite.summary.${satelliteSummary}`)}
-              </span>
+              </button>
             )}
           </div>
           {(details || error?.text) && (
@@ -255,27 +201,13 @@ export function MachineRow({ machine, controls = [], listedOnOtherServer, onChan
         </div>
         {accountLink && <AccountMachineConnect {...accountLink} />}
         {hub && <MachineUpdateAction machine={hub} variant="row" className="mt-0.5" onMachineChange={(next) => onChange(hub.id, () => next)} />}
-        <DropdownMenu onOpenChange={onMenuOpen}>
+        {hasConnectionActions && <DropdownMenu onOpenChange={onMenuOpen}>
           <DropdownMenuTrigger asChild>
-            <Button type="button" size={isMobile ? 'icon' : 'xs'} variant="ghost" className="-me-1.5 shrink-0" disabled={busy} aria-label={t('settings.machines.actions', { name: displayName })}>
-              <Icon name="more" className="size-4" />
+            <Button type="button" size="xs" variant="ghost" className="shrink-0" disabled={busy} aria-label={t('settings.machines.actions', { name: displayName })}>
+              <Icon name="arrow-down-s" className="size-4" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            {firstCheckout ? (
-              <DropdownMenuItem onClick={() => revealMachineCheckout(firstCheckout[1], firstCheckout[0])}>{openLabel}</DropdownMenuItem>
-            ) : canOfferAddProject && (
-              localProjects.length <= 1 ? (
-                <DropdownMenuItem disabled={localProjects.length === 0} onClick={() => { if (localProjects[0]) addProject(localProjects[0]); }}>{addLabel}</DropdownMenuItem>
-              ) : (
-                <DropdownMenuSub>
-                  <DropdownMenuSubTrigger>{addLabel}</DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent>
-                    {localProjects.map((project) => <DropdownMenuItem key={project.id} onClick={() => addProject(project)}>{getProjectLabel(project, null)}</DropdownMenuItem>)}
-                  </DropdownMenuSubContent>
-                </DropdownMenuSub>
-              )
-            )}
             {controls.map((entry) => (
               <React.Fragment key={entry.address}>
                 {controls.length > 1 && <DropdownMenuLabel dir="ltr" className="truncate typography-micro text-muted-foreground">{entry.address}</DropdownMenuLabel>}
@@ -294,39 +226,6 @@ export function MachineRow({ machine, controls = [], listedOnOtherServer, onChan
               <DropdownMenuItem disabled={accountWindow.disabled} onClick={accountWindow.open}>
                 {t(hasWindow ? 'settings.machines.window.reconnect' : 'settings.machines.window.switch')}
               </DropdownMenuItem>
-            )}
-            {machine && (hasWindow || accountWindow) && <DropdownMenuSeparator />}
-            {machine && <DropdownMenuItem onClick={() => { setName(displayName); setDialog('rename'); }}>{t('settings.machines.rename')}</DropdownMenuItem>}
-            {hub && (
-              <DropdownMenuCheckboxItem
-                checked={hub.agents}
-                onCheckedChange={(agents) => void run(async () => {
-                  await updateMachine(hub.id, { agents });
-                  return (previous) => previous && { ...previous, agents };
-                })}
-              >
-                <span>
-                  <span className="block">{t('settings.machines.agents')}</span>
-                  <span className="block max-w-48 typography-meta text-muted-foreground">{t('settings.machines.agentsInfo')}</span>
-                </span>
-              </DropdownMenuCheckboxItem>
-            )}
-            {hub && (
-              <DropdownMenuCheckboxItem
-                checked={hub.auto}
-                onCheckedChange={(auto) => void run(async () => {
-                  await updateMachine(hub.id, { auto });
-                  return (previous) => previous && { ...previous, auto };
-                })}
-              >
-                <span>
-                  <span className="block">{t('settings.machines.auto')}</span>
-                  <span className="block max-w-48 typography-meta text-muted-foreground">{t('settings.machines.autoInfo')}</span>
-                </span>
-              </DropdownMenuCheckboxItem>
-            )}
-            {hub && (
-              <DropdownMenuItem disabled={!online || !hub.slots} onClick={() => { setSlotCount(hub.slots?.total ?? 1); setDialog('slots'); }}>{t('settings.machines.slotsEdit')}</DropdownMenuItem>
             )}
             {hubId && Object.keys(chatPermissions).length > 0 && (
               <DropdownMenuSub>
@@ -350,19 +249,18 @@ export function MachineRow({ machine, controls = [], listedOnOtherServer, onChan
             {openUrl && (canOpenHere
               ? <DropdownMenuItem onClick={() => void openExternalUrl(openUrl)}>{t('settings.machines.openTab')}</DropdownMenuItem>
               : !hasWindow && <DropdownMenuItem disabled>{t('settings.machines.openTabUnavailable', { name: displayName })}</DropdownMenuItem>)}
-            {account && <DropdownMenuSeparator />}
+            {account && (hasWindow || accountWindow || openUrl) && <DropdownMenuSeparator />}
             <MachineAccountMenuItems account={account} />
-            <DropdownMenuSeparator />
             {listedOnOtherServer !== undefined && (
               <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => setDialog('remove-connection')}>
                 {t('settings.machines.window.remove')}
               </DropdownMenuItem>
             )}
-            <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => setDialog('remove')}>
-              {listedOnOtherServer === undefined ? t('settings.machines.remove') : t('settings.machines.removeFrom', { computer: listedOnOtherServer })}
-            </DropdownMenuItem>
           </DropdownMenuContent>
-        </DropdownMenu>
+        </DropdownMenu>}
+        <MachineCardActions name={displayName} disabled={busy}
+          rename={machine ? () => { setName(displayName); setDialog('rename'); } : undefined}
+          remove={() => setDialog('remove')} />
       </div>
       {notice && (
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -382,32 +280,11 @@ export function MachineRow({ machine, controls = [], listedOnOtherServer, onChan
         </div>
       )}
       {slots && <SlotMeter slots={slots} />}
-      {expandable && hub && hasVisibleProjects && (
-        <div className="flex flex-wrap items-center gap-1.5">
-          {visibleLinkedCheckouts.map(([directory, project]) => (
-            <button
-              key={directory}
-              type="button"
-              className="oc-tile-inset inline-flex h-6 max-w-full cursor-pointer items-center gap-1.5 rounded-md px-2 typography-meta text-foreground hover:text-foreground/80"
-              onClick={() => revealMachineCheckout(project, directory)}
-            >
-              <Icon name="folder" className="size-3.5 shrink-0 text-muted-foreground" />
-              <span dir="auto" className="truncate">{getProjectLabel(project, null)}</span>
-            </button>
-          ))}
-          {visibleUnlinkedProjects.map((project) => (
-            <span
-              key={project.directory}
-              title={project.identity ?? project.name}
-              className="oc-tile-inset inline-flex h-6 max-w-full items-center gap-1.5 rounded-md px-2 typography-meta text-muted-foreground"
-            >
-              <Icon name="folder" className="size-3.5 shrink-0" />
-              <span dir="auto" className="truncate">{project.name}</span>
-            </span>
-          ))}
-        </div>
-      )}
-      {expandable && hub && <SatelliteProjects machine={hub} onChange={onChange} />}
+      {hub && satelliteSummary && <Dialog open={showSatellite} onOpenChange={setShowSatellite}>
+        <DialogContent><DialogHeader><DialogTitle>{displayName}</DialogTitle></DialogHeader>
+          <SatelliteProjects machine={hub} onChange={onChange} />
+        </DialogContent>
+      </Dialog>}
       <MachineAccountNotice account={account} pending={accountPending} onSetUp={onSetUpAccount} />
       <Dialog open={dialog !== null} onOpenChange={(open) => { if (!open && !busy) setDialog(null); }}>
         <DialogContent className="sm:max-w-md" showCloseButton={!busy}>
@@ -415,12 +292,8 @@ export function MachineRow({ machine, controls = [], listedOnOtherServer, onChan
             <DialogTitle>{dialogTitle[dialog ?? 'rename']}</DialogTitle>
             {dialog === 'remove' && <DialogDescription>{t(primary ? 'settings.machines.removeDescriptionWindow' : 'settings.machines.removeDescription')}</DialogDescription>}
             {dialog === 'remove-connection' && <DialogDescription>{t('settings.machines.window.removeDescription', { name: displayName, computer: listedOnOtherServer ?? '' })}</DialogDescription>}
-            {dialog === 'slots' && <DialogDescription>{t('settings.machines.slotsEditInfo', { name: displayName })}</DialogDescription>}
           </DialogHeader>
           <form className="space-y-4" onSubmit={submit}>
-            {dialog === 'slots' && (
-              <NumberInput value={slotCount} min={1} max={64} disabled={busy} aria-label={t('settings.machines.slots.labelPlain')} className={SETTINGS_NUMBER_INPUT_CLASS} onValueChange={(value) => setSlotCount(Math.round(value))} />
-            )}
             {dialog === 'rename' && (
               <Input value={name} onChange={(event) => setName(event.target.value)} aria-label={t('settings.machines.name')} maxLength={80} required disabled={busy} />
             )}

@@ -81,6 +81,13 @@ describe('SettingsView voice search availability', () => {
     }
   });
 
+  test('lists Machines directly after Projects in Workspace', async () => {
+    await act(async () => root.render(<I18nProvider><SettingsView visiblePageSlugs={['general', 'projects', 'remote-instances', 'git']} /></I18nProvider>));
+    const workspace = [...host.querySelectorAll('span')].find((label) => label.textContent === 'Workspace');
+    const pages = workspace?.parentElement?.nextElementSibling?.querySelectorAll('button') ?? [];
+    expect([...pages].map((page) => page.textContent)).toEqual(['Projects', 'Machines', 'Git']);
+  });
+
   for (const runtime of ['web', 'desktop']) {
     test(`updates endpoint results on ${runtime} without changing the query`, async () => {
       if (runtime === 'desktop') {

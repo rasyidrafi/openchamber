@@ -70,8 +70,3 @@ export const machineNotice = (machine: Machine | null): MachineNotice => {
   if (machine.reach === 'unreachable' && machine.errorCode !== 'ssh_not_connected') return 'offline';
   return null;
 };
-
-export const visibleProjects = (machine: Machine) => {
-  const kept = new Set(machine.satellite.map((project) => project.identity));
-  return (machine.projects ?? []).filter((project) => !project.identity || !kept.has(project.identity));
-};

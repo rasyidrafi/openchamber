@@ -7,6 +7,7 @@ import type { Duplex } from 'node:stream';
 import { z } from 'zod';
 
 import { HUB_CLIENT_KIND, hubStandingOf, type HubStanding } from '../client-auth/hub-clients.js';
+import { machineDeviceList, type MachineDeviceAccess } from '../client-auth/machine-devices.js';
 import { areRemoteMachinesBlocked, REMOTE_MACHINES_BLOCKED_ERROR } from '../enterprise-mode.js';
 import type { JsonValue } from '../event-stream/contracts.js';
 import { isJsonObject } from '../event-stream/guards.js';
@@ -105,14 +106,13 @@ export const closeMachinesRuntimes = () => {
 
 const machineSettingsSchema = z.object({
   nodeAgentSlots: z.number().int().min(1).max(64).optional().catch(undefined),
-  autoIncludesLocal: z.boolean().optional().catch(undefined),
   projects: z.array(z.object({ id: z.string().optional(), path: z.string().min(1), label: z.string().optional(), icon: z.string().optional().catch(undefined), color: z.string().optional().catch(undefined) }).passthrough().nullable().catch(null)).optional().catch(undefined),
   hiddenModels: z.array(z.object({ providerID: z.string(), modelID: z.string() }).passthrough().nullable().catch(null)).optional().catch(undefined),
 }).passthrough();
 
 const readMachineSettings = async <Settings,>(readSettings: () => Promise<Settings>) => {
   const parsed = machineSettingsSchema.safeParse(await readSettings());
-  return parsed.success ? parsed.data : { nodeAgentSlots: undefined, autoIncludesLocal: undefined, projects: undefined, hiddenModels: undefined };
+  return parsed.success ? parsed.data : { nodeAgentSlots: undefined, projects: undefined, hiddenModels: undefined };
 };
 
 const projectEntries = (projects: z.infer<typeof machineSettingsSchema>['projects']) => (projects ?? []).flatMap((entry) => (
@@ -155,6 +155,7 @@ type ClientAuthentication = { client?: { clientKind: string | null; label?: stri
 type Metadata = SessionMetadata | undefined;
 
 interface ActiveMachines {
+  deviceAccess: MachineDeviceAccess;
   label: ReturnType<typeof machineNameStore>;
   hostPageLimit: (limit: number) => number;
   mergeSessionList: <Payload>(payload: Payload, limit?: number, machineId?: string) => Promise<Payload | unknown[] | MergedSessionList>;
@@ -170,6 +171,10 @@ interface ActiveMachines {
 }
 
 let active: ActiveMachines | null = null;
+export const machineDeviceAccess: MachineDeviceAccess = (id, body) => {
+  if (!active) throw new Error('Machines unavailable');
+  return active.deviceAccess(id, body);
+};
 export const hasMachinesForAgents = () => active?.hasMachinesForAgents() ?? Promise.resolve(false);
 export const machineAwareHostLimit = (limit: number) => active?.hostPageLimit(limit) ?? limit;
 
@@ -426,8 +431,8 @@ export function createMachinesRuntime<Settings>({ dataDir, pendingWorkflowNodes,
       return host.acceptStatus(nodeId, answer) ? host.liveOf(nodeId).status : null;
     },
     local: async () => {
-      const [settings, slots, models] = await Promise.all([readMachineSettings(readSettings), status.readSlots(), readModels().catch(() => null)]);
-      return { included: settings.autoIncludesLocal !== false, free: slots.free, total: slots.total, models };
+      const [slots, models] = await Promise.all([status.readSlots(), readModels().catch(() => null)]);
+      return { included: true, free: slots.free, total: slots.total, models };
     },
   };
   const agentSources = { ...autoSources, agentsOf: getServerId };
@@ -648,6 +653,7 @@ export function createMachinesRuntime<Settings>({ dataDir, pendingWorkflowNodes,
   };
 
   active = {
+    deviceAccess: async (id, body) => machineDeviceList.parse(await delegation.callJson(id, { method: 'POST', path: '/api/client-auth/hub-devices', body, timeoutMs: 10000 })),
     label,
     mergeSessionList: sessions.mergeSessionList,
     hostPageLimit: sessions.hostPageLimit,

@@ -161,7 +161,8 @@ test("on this computer's server keeps a saved connection's menu open when its ma
   expect(texts).toContain('Edit connection');
   expect(texts).not.toContain('Rename');
   await act(async () => arrive());
-  expect(menuItems().map((item) => item.textContent)).toContain('Rename');
+  expect(menuItems().map((item) => item.textContent)).toContain('Edit connection');
+  expect(document.querySelector('[role="group"][aria-label="Workshop"] [aria-label="Rename machine"]')).not.toBeNull();
 });
 
 test("on another computer's server lists each computer once, marks that server, and removes from one list at a time", async () => {
@@ -187,14 +188,15 @@ test("on another computer's server lists each computer once, marks that server, 
     { id: 'new', label: 'New box', url: 'http://192.0.2.40:3000/', nodeId: 'here-4' },
   ];
   switchRuntimeEndpoint({ apiBaseUrl: 'http://192.0.2.10:3000/studio', runtimeKey: 'host:paired' });
-  const rows = () => [...document.querySelectorAll('[data-settings-item="machines.list"] .oc-tile:has(button[aria-label^="Actions for"])')]
+  const rows = () => [...document.querySelectorAll('[data-settings-item="machines.list"] .oc-tile:has(button[aria-label^="Remove "])')]
     .map((row) => row.querySelector('[title]')!.textContent + ['Current', 'Default'].filter((mark) => row.textContent!.includes(mark)).map((mark) => ` · ${mark}`).join(''));
-  const remove = async (items: HTMLElement[], action: string) => {
-    await act(async () => items.find((item) => item.textContent === action)!.click());
+  const remove = async (button: HTMLElement) => {
+    await act(async () => button.click());
     const question = document.querySelector('[role="dialog"]')!.textContent;
     await act(async () => document.querySelector<HTMLButtonElement>('[role="dialog"] button[type="submit"]')!.click());
     return question;
   };
+  const trash = (name: string) => document.querySelector<HTMLButtonElement>(`button[aria-label="Remove ${name}?"]`)!;
   const lists = () => ({ server: machines.map(({ name }) => name), saved: [host, ...otherHosts].map(({ label }) => label) });
 
   await render();
@@ -202,28 +204,29 @@ test("on another computer's server lists each computer once, marks that server, 
 
   const workshopItems = await openMenu('Workshop');
   const texts = workshopItems.map((item) => item.textContent);
-  for (const action of ['Switch this window to it', 'Open in its own window', 'Open at start', 'Edit connection', 'Rename', 'Agents at once…', 'Remove connection', 'Remove from Studio']) {
+  for (const action of ['Switch this window to it', 'Open in its own window', 'Open at start', 'Edit connection', 'Remove connection']) {
     expect(texts).toContain(action);
   }
   expect(texts).not.toContain('Remove');
   expect(texts.join()).not.toContain("can't open");
-  expect(await remove(workshopItems, 'Remove connection')).toContain("This desktop app forgets how to connect to it. Workshop stays in Studio's list.");
+  expect(await remove(workshopItems.find(item => item.textContent === 'Remove connection')!)).toContain("This desktop app forgets how to connect to it. Workshop stays in Studio's list.");
   expect(lists()).toEqual({ server: ['Lab', 'Workshop'], saved: ['Root', 'Studio', 'Lab', 'New box'] });
   expect(rows()).toEqual(['Lab', 'Workshop', 'Root', 'Studio · Current', 'New box']);
 
   // Meanwhile this computer learns which server the new connection reaches, and another window picks what opens at start; the next read of the machines picks both up.
   defaultHostId = 'paired';
   otherHosts = otherHosts.map((entry) => (entry.id === 'new' ? { ...entry, serverId: 'server-2' } : entry));
-  expect(await remove(await openMenu('Lab'), 'Remove from Studio')).toContain('Remove Lab from Studio?');
+  expect(await remove(trash('Lab'))).toContain('Remove Lab from Studio?');
   expect(lists()).toEqual({ server: ['Workshop'], saved: ['Root', 'Studio', 'Lab', 'New box'] });
   expect(rows()).toEqual(['Workshop', 'Root', 'Studio · Current · Default', 'Lab']);
 
-  await remove(await openMenu('Lab'), 'Remove');
+  await remove(trash('Lab'));
   expect(lists()).toEqual({ server: ['Workshop'], saved: ['Root', 'Studio', 'New box'] });
 
-  await remove(await openMenu('Studio'), 'Remove');
+  await remove(trash('Studio'));
   expect(rows()).toEqual(['Workshop', 'Root']);
-  expect((await openMenu('Workshop')).at(-1)!.textContent).toBe('Remove from http://192.0.2.10:3000/studio');
+  await act(async () => trash('Workshop').click());
+  expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Remove Workshop from http://192.0.2.10:3000/studio?');
 });
 
 const sshOutcomes: { phase: DesktopSshInstanceStatus['phase']; action: string; failure: string; reported: typeof failures }[] = [

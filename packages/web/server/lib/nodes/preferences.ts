@@ -11,15 +11,13 @@ import type { createDelegation } from './delegation.js';
 const slots = z.number().int().min(1).max(64);
 const root = z.string().trim().max(4096).refine(value => !value.includes('\0'));
 const domain = z.string().trim().max(512);
-const enabled = z.boolean();
 const preferences = z.object({
-  nodeAgentSlots: slots, nodeProjectsRoot: root, machinePreviewDomain: domain, autoIncludesLocal: enabled,
+  nodeAgentSlots: slots, nodeProjectsRoot: root, machinePreviewDomain: domain,
 });
 const change = z.discriminatedUnion('field', [
   z.strictObject({ field: z.literal('nodeAgentSlots'), expected: slots, value: slots }),
   z.strictObject({ field: z.literal('nodeProjectsRoot'), expected: root, value: root }),
   z.strictObject({ field: z.literal('machinePreviewDomain'), expected: domain, value: domain.refine(value => !value || (URL.canParse(value) && /^https:\/\/(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}(?::\d{1,5})?\/?$/i.test(value))) }),
-  z.strictObject({ field: z.literal('autoIncludesLocal'), expected: enabled, value: enabled }),
 ]);
 const snapshot = preferences.partial();
 const displayName = z.string().trim().min(1).max(80).regex(/^(?!.*\(hub\)$).+$/i);
@@ -54,9 +52,9 @@ export function registerMachinePreferences<Settings>(app: Application, parser: E
   fromHub: (request: Request) => Promise<boolean>;
   remote: ReturnType<typeof createDelegation>['callJson'];
 }) {
-  const resolve = (input: z.infer<typeof snapshot>) => preferences.parse({
-    nodeAgentSlots: deps.defaultSlots(), nodeProjectsRoot: '', machinePreviewDomain: '', autoIncludesLocal: true,
-    ...input,
+  const resolve = (input: z.infer<typeof snapshot>) => ({
+    ...preferences.parse({ nodeAgentSlots: deps.defaultSlots(), nodeProjectsRoot: '', machinePreviewDomain: '', ...input }),
+    autoIncludesLocal: true,
   });
   const handle = (peer: boolean) => async (req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store');
@@ -74,7 +72,7 @@ export function registerMachinePreferences<Settings>(app: Application, parser: E
       if (id !== 'local') {
         if (!id || !NODE_ID.test(id)) return res.status(400).json({ code: 'invalid_machine' });
         const result = await deps.remote(id, { method: patch ? 'PUT' : 'GET', path: internal, ...(patch && { body: patch }), timeoutMs: 10000 });
-        return res.json(preferences.parse(result));
+        return res.json({ ...preferences.parse(result), autoIncludesLocal: true });
       }
       if (!patch) {
         const current = snapshot.parse(await deps.read());

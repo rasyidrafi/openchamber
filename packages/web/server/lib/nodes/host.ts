@@ -107,6 +107,7 @@ export interface NodeView {
   routes: { kind: NodeRoute['kind']; label: string; url: string | null }[];
   auto: boolean;
   agents: boolean;
+  hasChatPermissions?: boolean;
   addedAt: string;
   lastSeenAt: string | null;
   last: NodeRecord['last'];
@@ -395,6 +396,7 @@ export function createNodesHost({ registry, hubIdentity, controlDirectory, insta
       routes: node.routes.map((route) => ({ kind: publicKind(route.kind), label: routeLabel(route), url: route.kind === 'direct' ? route.url : null })),
       auto: node.auto,
       agents: node.agents,
+      ...(node.extensionChatPermissions && Object.keys(node.extensionChatPermissions).length > 0 && { hasChatPermissions: true }),
       addedAt: node.addedAt,
       lastSeenAt: node.lastSeenAt,
       last: node.last,
@@ -557,10 +559,6 @@ export function createNodesHost({ registry, hubIdentity, controlDirectory, insta
   };
 
   const rename = (nodeId: string, name: string) => updateKnown(nodeId, (node) => ({ ...node, name: name.trim().slice(0, 80) || node.name }));
-
-  const setAuto = (nodeId: string, auto: boolean) => updateKnown(nodeId, (node) => ({ ...node, auto }));
-
-  const setAgents = (nodeId: string, agents: boolean) => updateKnown(nodeId, (node) => ({ ...node, agents }));
 
   const extensionChatPermissions = async (nodeId: string) =>
     (await registry.list()).find((node) => node.id === nodeId)?.extensionChatPermissions ?? {};
@@ -768,7 +766,7 @@ export function createNodesHost({ registry, hubIdentity, controlDirectory, insta
   };
 
   return {
-    start, list, add, link, retry, rename, setAuto, setAgents, remove, close,
+    start, list, add, link, retry, rename, remove, close,
     extensionChatPermissions, setExtensionChatPermission,
     known: readKnown,
     isKnown: async (nodeId: string) => (await readKnown()).some((entry) => entry.id === nodeId),
