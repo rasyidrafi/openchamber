@@ -1,7 +1,8 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
 import { ScrollableOverlay } from '@/components/ui/ScrollableOverlay';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Select, SelectContent, SelectItem } from '@/components/ui/select';
+import { Icon } from '@/components/icon/Icon';
 import { useConfirmSnippetReplacement } from '@/components/sections/snippets/useConfirmSnippetReplacement';
 import { LibraryBulkCatalog } from '@/components/sections/skills/catalog/LibraryBulkCatalog';
 import { useI18n } from '@/lib/i18n';
@@ -12,7 +13,7 @@ import type { LibraryPage, LibraryTarget } from '@/lib/settings/library-target';
 import { captureSettingsTarget, selectSettingsTarget, SettingsTargetAreaContext, SettingsTargetSelection, useSettingsTarget } from '@/lib/settings/machine-target';
 import { useProjectsStore } from '@/stores/useProjectsStore';
 import { SettingsProjectSelector } from './SettingsProjectSelector';
-import { MachineSelect, SettingsScopeBar } from './SettingsScopeBar';
+import { MachineSelect, SettingsScopeBar, SettingsScopeLabel, SettingsScopeTrigger } from './SettingsScopeBar';
 import { useHubName } from '@/hooks/useHub';
 import { LibraryBulkText } from './LibraryBulkText';
 import { useLibraryBulkEditorGuard, useLibraryBulkScope } from '@/hooks/useLibraryBulkScope';
@@ -63,24 +64,25 @@ export function LibrarySettingsScope({ page, bulk, bulkProject, dirty, setBulk, 
     if (machine !== target.machine) select?.('library', machine, null);
   };
   const allProjectsLabel = t('sessions.sidebar.header.projectDisplay.all');
+  const projectLabel = (name: string) => <SettingsScopeLabel icon={<Icon name="folder" className="h-3.5 w-3.5 shrink-0" />}>{name}</SettingsScopeLabel>;
   const projectScoped = Boolean(bulk ? bulkProject : target.directory);
   return (
     <div className="flex h-full w-full min-h-0 min-w-0 flex-1 flex-col">
       <div className="@container shrink-0 space-y-2 px-4 py-3">
         <SettingsScopeBar project={bulk ? (
             <Select value={bulkProject ?? GLOBAL} onValueChange={(value) => { if (value && !dirty) setBulkProject(value === GLOBAL ? null : value); }}>
-              <SelectTrigger disabled={dirty} aria-label={t('settings.common.scope.project')} className="w-full min-w-0 @md:w-fit @md:max-w-48 pointer-coarse:min-h-11">
-                <SelectValue>{selected?.label || selected?.path || bulkProject || allProjectsLabel}</SelectValue>
-              </SelectTrigger>
+              <SettingsScopeTrigger disabled={dirty} aria-label={t('settings.common.scope.project')}>
+                {projectLabel(selected?.label || selected?.path || bulkProject || allProjectsLabel)}
+              </SettingsScopeTrigger>
               <SelectContent fitContent>
-                <SelectItem value={GLOBAL}>{allProjectsLabel}</SelectItem>
-                {localProjects.map((project) => <SelectItem key={project.path} value={project.path}><span dir="auto">{project.label || project.path}</span></SelectItem>)}
+                <SelectItem value={GLOBAL}>{projectLabel(allProjectsLabel)}</SelectItem>
+                {localProjects.map((project) => <SelectItem key={project.path} value={project.path}>{projectLabel(project.label || project.path)}</SelectItem>)}
               </SelectContent>
             </Select>
           ) : target.directories.length || target.directory ? <SettingsTargetAreaContext.Provider value="library"><SettingsProjectSelector className="min-w-0 @md:max-w-48" globalLabel={allProjectsLabel} /></SettingsTargetAreaContext.Provider> : (
             <Select value={GLOBAL}>
-              <SelectTrigger aria-label={t('settings.common.scope.project')} className="w-full min-w-0 @md:w-fit pointer-coarse:min-h-11"><SelectValue>{allProjectsLabel}</SelectValue></SelectTrigger>
-              <SelectContent><SelectItem value={GLOBAL}>{allProjectsLabel}</SelectItem></SelectContent>
+              <SettingsScopeTrigger aria-label={t('settings.common.scope.project')}>{projectLabel(allProjectsLabel)}</SettingsScopeTrigger>
+              <SelectContent><SelectItem value={GLOBAL}>{projectLabel(allProjectsLabel)}</SelectItem></SelectContent>
             </Select>
           )} machine={<MachineSelect bulk nodes={[...nodes.values()]} value={bulk ? ALL : target.machine ?? LOCAL} disabled={dirty} onChange={changeMachine} />} />
         <p className="typography-meta text-muted-foreground">{t(projectScoped ? 'settings.library.scope.projectOverrides' : 'settings.library.scope.globalDefaults')}</p>

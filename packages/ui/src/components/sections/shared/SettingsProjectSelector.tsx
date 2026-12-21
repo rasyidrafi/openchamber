@@ -3,10 +3,10 @@ import {
     Select,
     SelectContent,
     SelectItem,
-    SelectTrigger,
-    SelectValue,
 } from '@/components/ui/select';
-import { ProjectLabel, ProjectPickerSheet } from '@/components/chat/composer/ui/DraftTargetSelectors';
+import { ProjectIcon, ProjectPickerSheet } from '@/components/chat/composer/ui/DraftTargetSelectors';
+import { getProjectDisplayLabel } from '@/components/chat/composer/state/useDraftTarget';
+import { SettingsScopeLabel, SettingsScopeTrigger } from './SettingsScopeBar';
 import { useProjectsStore } from '@/stores/useProjectsStore';
 import { useUIStore } from '@/stores/useUIStore';
 import { SettingsTargetAreaContext, SettingsTargetSelection, useSettingsTarget } from '@/lib/settings/machine-target';
@@ -45,6 +45,12 @@ export const SettingsProjectSelector: React.FC<{ className?: string; globalLabel
     if (project) select?.(area, target.machine, project.path || null);
   };
 
+  const label = (project: typeof activeProject) => (
+    <SettingsScopeLabel icon={<ProjectIcon project={project} theme={currentTheme} />}>
+      {getProjectDisplayLabel(project)}
+    </SettingsScopeLabel>
+  );
+
   if (isMobile) {
     return (
       <>
@@ -61,9 +67,7 @@ export const SettingsProjectSelector: React.FC<{ className?: string; globalLabel
               'w-full min-w-0',
             )}
           >
-            <span className="min-w-0 flex-1 truncate typography-ui-label font-medium">
-              <ProjectLabel project={activeProject} theme={currentTheme} />
-            </span>
+            {label(activeProject)}
             <Icon name="arrow-down-s" className="size-4 opacity-50" />
           </button>
         </div>
@@ -90,19 +94,16 @@ export const SettingsProjectSelector: React.FC<{ className?: string; globalLabel
           handleSelect(value);
         }}
       >
-        <SelectTrigger
-          className="w-full"
+        <SettingsScopeTrigger
           aria-label={t('settings.shared.projectSelector.switchProjectAria')}
           title={t('settings.shared.projectSelector.switchProjectTitle')}
         >
-          <SelectValue>
-            <ProjectLabel project={activeProject} theme={currentTheme} />
-          </SelectValue>
-        </SelectTrigger>
+          {label(activeProject)}
+        </SettingsScopeTrigger>
         <SelectContent fitContent>
           {projects.map((project) => (
             <SelectItem key={project.id} value={project.id} className="max-w-[24rem] truncate">
-              <ProjectLabel project={project} theme={currentTheme} />
+              {label(project)}
             </SelectItem>
           ))}
         </SelectContent>

@@ -4,6 +4,19 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useHubName } from '@/hooks/useHub';
 import { useI18n } from '@/lib/i18n';
 
+export function SettingsScopeTrigger({ children, ...props }: Pick<React.ComponentProps<typeof SelectTrigger>, 'children' | 'aria-label' | 'title' | 'disabled'>) {
+  return <SelectTrigger {...props} className="h-8 min-w-0 max-w-48 text-foreground pointer-coarse:min-h-11">
+    <SelectValue className="flex items-center">{children}</SelectValue>
+  </SelectTrigger>;
+}
+
+export function SettingsScopeLabel({ icon, children }: { icon: React.ReactNode; children: string }) {
+  return <span className="flex min-w-0 items-center gap-2">
+    {icon}
+    <bdi className="truncate">{children}</bdi>
+  </span>;
+}
+
 export function SettingsScopeBar({ project, machine }: { project?: React.ReactNode; machine?: React.ReactNode }) {
   const { t } = useI18n();
   if (!project && !machine) return null;
@@ -25,14 +38,13 @@ export function MachineSelect({ nodes, value, onChange, disabled, bulk }: {
     ...(bulk && (nodes.length || value === 'all') ? [{ id: 'all', name: t('settings.library.scope.allMachines'), reach: 'online' }] : []),
     { id: 'local', name: local, reach: 'online' }, ...nodes,
   ];
-  const label = (id: string, name: string) => <span className="inline-flex min-w-0 items-center gap-2 text-foreground">
-    <Icon name={id === 'all' ? 'stack' : id === 'local' ? 'computer' : 'server'} className="size-4 shrink-0 text-muted-foreground" />
-    <bdi className="truncate">{name || id}</bdi>
-  </span>;
+  const label = (id: string, name: string) => <SettingsScopeLabel icon={
+    <Icon name={id === 'all' ? 'stack' : id === 'local' ? 'computer' : 'server'} className="h-3.5 w-3.5 shrink-0" />
+  }>{name || id}</SettingsScopeLabel>;
   return <Select value={value} onValueChange={id => { if (id) onChange(id); }}>
-    <SelectTrigger aria-label={t('settings.library.scope.machine')} disabled={disabled} className="min-w-0 max-w-48">
-      <SelectValue>{label(value, options.find(item => item.id === value)?.name ?? value)}</SelectValue>
-    </SelectTrigger>
+    <SettingsScopeTrigger aria-label={t('settings.library.scope.machine')} disabled={disabled}>
+      {label(value, options.find(item => item.id === value)?.name ?? value)}
+    </SettingsScopeTrigger>
     <SelectContent fitContent>{options.map(({ id, name, reach }) => <SelectItem key={id} value={id} disabled={reach !== 'online'}>
       {label(id, name)}{reach !== 'online' && t('settings.view.nav.machineOffline')}
     </SelectItem>)}</SelectContent>
