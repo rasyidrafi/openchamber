@@ -3,6 +3,7 @@ import React, { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { Window } from 'happy-dom';
 import { OpenCode } from '@opencode/client';
+import { I18nProvider } from '@/lib/i18n';
 import type { Session } from '@/lib/opencode/model';
 import { useWorkflowRunsStore } from '@/lib/workflows/store';
 import { useGlobalSessionsStore } from '@/stores/useGlobalSessionsStore';
@@ -12,6 +13,7 @@ import { SyncProvider } from '@/sync/sync-context';
 import { getSyncChildStores } from '@/sync/sync-refs';
 import { replaceGlobalSessionStatusById } from '@/sync/global-session-status';
 import { isSubagentsSurfaceShown, useSubagentsSurfaceShown } from './panel';
+import { SubagentsPanel } from './SubagentsPanel';
 
 const directory = '/subagents-rail-test';
 const parent: Session = {
@@ -62,6 +64,7 @@ describe('subagents rail visibility', () => {
   });
 
   afterEach(async () => {
+    await act(async () => getSyncChildStores().getChild(directory)?.setState({ session: [], message: {}, part: {} }));
     await act(async () => root.unmount());
     container.remove();
     useSessionUIStore.setState({ currentSessionId: null, currentSessionDirectory: null });
@@ -86,6 +89,44 @@ describe('subagents rail visibility', () => {
   };
 
   const readShown = () => container.querySelector('span')?.dataset.shown === 'true';
+
+  test('shows the first task until a report arrives, then keeps the task expandable', async () => {
+    useSessionUIStore.setState({ currentSessionId: parent.id, currentSessionDirectory: directory });
+    await act(async () => root.render(
+      <SyncProvider sdk={sdk} directory={directory}>
+        <I18nProvider><SubagentsPanel directory={directory} /></I18nProvider>
+      </SyncProvider>,
+    ));
+    expect(container.querySelector('h2')?.textContent).toBe('No subagents yet');
+    expect(container.textContent).toContain('you can follow their progress here');
+
+    const store = getSyncChildStores().getChild(directory);
+    if (!store) throw new Error('Expected directory store');
+    await act(async () => store.setState({
+      session: [parent, child],
+      message: { child: [{ id: 'prompt', sessionID: child.id, role: 'user', time: { created: 1 } }] },
+      part: { prompt: [{ id: 'text', messageID: 'prompt', sessionID: child.id, type: 'text', text: 'Review staging logs' }] },
+    }));
+    await act(async () => container.querySelector<HTMLButtonElement>('button[aria-expanded="false"]')?.click());
+    expect(container.querySelector('h4')?.textContent).toBe('Task');
+    expect(container.textContent).toContain('Review staging logs');
+    expect(container.textContent).not.toContain('No report yet');
+
+    await act(async () => store.setState(({ message, part }) => ({
+      message: { ...message, parent: [{
+        id: 'answer', sessionID: parent.id, role: 'assistant', time: { created: 2 }, agent: 'build', providerID: 'p', modelID: 'm',
+      }] },
+      part: { ...part, answer: [{
+        id: 'result', sessionID: parent.id, messageID: 'answer', type: 'tool', tool: 'subagent', callID: 'call',
+        state: { status: 'completed', metadata: { sessionID: child.id }, input: {}, output: 'No errors found', time: { start: 2, end: 3 } },
+      }] },
+    })));
+    expect(container.querySelector('h4')?.textContent).toBe('Report');
+    expect(container.textContent).toContain('No errors found');
+    expect(container.textContent).not.toContain('Review staging logs');
+    await act(async () => container.querySelector<HTMLButtonElement>('button[aria-expanded="false"]')?.click());
+    expect(container.textContent).toContain('Review staging logs');
+  });
 
   test('tracks live and listed subagents while ignoring workflow agents', async () => {
     await renderProbe();

@@ -10,6 +10,7 @@ import { useOpenChildSession } from '@/components/chat/work-status/useOpenChildS
 import { useSubagentRows, type SubagentRow } from '@/components/chat/work-status/useSubagentRows';
 import { Icon } from '@/components/icon/Icon';
 import { Button } from '@/components/ui/button';
+import { PanelEmptyState } from '@/components/ui/PanelEmptyState';
 import { ScrollableOverlay } from '@/components/ui/ScrollableOverlay';
 import { useI18n } from '@/lib/i18n';
 import type { FormRequest, PermissionRequest } from '@/lib/opencode/model';
@@ -37,53 +38,57 @@ const SubagentDetails: React.FC<{ row: SubagentRow; parentId: string; directory:
   const forms = useDirectorySync(React.useCallback((state: State) => state.form[childId] ?? NO_FORMS, [childId]));
   const task = useSubagentTask(parentId, childId, directory);
   const [taskOpen, setTaskOpen] = React.useState(false);
+  const report = row.run?.output.trim() ? row.run : null;
+  const showTask = task && (!report || taskOpen);
 
   return (
     <>
       {forms.length > 0 || permissions.length > 0 ? (
-        <div className="mb-1.5 ms-[1.5625rem] flex flex-col gap-2">
+        <div className="mb-1.5 flex flex-col gap-2">
           {forms.map((form) => <FormCard key={form.id} form={form} directory={directory ?? undefined} />)}
           {permissions.map((permission) => <PermissionCard key={permission.id} permission={permission} />)}
         </div>
       ) : null}
-      <div className="oc-tile mb-1.5 ms-[1.5625rem] flex flex-col gap-2.5 rounded-lg px-3 py-2.5">
-        <section>
-          <h4 className="typography-micro font-medium text-muted-foreground">{t('subagents.panel.report')}</h4>
-          <div className="mt-1">
-            {row.run?.output.trim() ? (
-              <div style={row.run.state === 'error' ? { color: 'var(--status-error)' } : undefined}>
-                <SimpleMarkdownRenderer content={row.run.output} singleTilde={false} className="typography-markdown-body" enableFileReferences={false} />
-              </div>
-            ) : (
-              <p className="typography-meta text-muted-foreground">{t('subagents.panel.noReport')}</p>
-            )}
-          </div>
-        </section>
-        {task ? (
-          <section>
-            <button
-              type="button"
-              onClick={() => setTaskOpen((open) => !open)}
-              aria-expanded={taskOpen}
-              className="flex items-center gap-1 typography-micro font-medium text-muted-foreground hover:text-foreground"
-            >
-              <Icon name="arrow-right-s" className={cn('size-3.5 transition-transform', taskOpen && 'rotate-90 rtl:-rotate-90')} />
-              {t('subagents.panel.task')}
-            </button>
-            {taskOpen ? (
-              <ScrollableOverlay as="pre" dir="auto" outerClassName="mt-1 max-h-72" className="whitespace-pre-wrap break-words font-mono typography-micro text-foreground" disableHorizontal>{task}</ScrollableOverlay>
-            ) : null}
-          </section>
-        ) : null}
-        {onOpenSession ? (
-          <div>
+      <section className="oc-tile mb-3 mt-1 rounded-lg px-3 py-2">
+        <div className="flex flex-wrap items-center justify-between gap-1">
+          <h4 className="typography-micro font-medium text-muted-foreground">
+            {report || !task ? t('subagents.panel.report') : t('subagents.panel.task')}
+          </h4>
+          {onOpenSession ? (
             <Button type="button" size="xs" variant="ghost" onClick={onOpenSession}>
               <Icon name="chat-4" className="size-3.5" />
               {t('subagents.panel.openSession')}
             </Button>
+          ) : null}
+        </div>
+        {report ? (
+          <div className="mt-1" style={report.state === 'error' ? { color: 'var(--status-error)' } : undefined}>
+            <SimpleMarkdownRenderer
+              content={report.output}
+              fallbackContent={<p dir="auto" className="whitespace-pre-wrap [overflow-wrap:anywhere] typography-meta">{report.output}</p>}
+              singleTilde={false}
+              className="typography-meta"
+              enableFileReferences={false}
+            />
           </div>
+        ) : !task ? (
+          <p className="mt-1 typography-meta text-muted-foreground">{t('subagents.panel.noReport')}</p>
         ) : null}
-      </div>
+        {report && task ? (
+          <button
+            type="button"
+            onClick={() => setTaskOpen((open) => !open)}
+            aria-expanded={taskOpen}
+            className="mt-2 flex items-center gap-1 typography-meta text-muted-foreground hover:text-foreground"
+          >
+            <Icon name={taskOpen ? 'arrow-down-s' : 'arrow-right-s'} className="size-3.5" />
+            {t('subagents.panel.task')}
+          </button>
+        ) : null}
+        {showTask ? (
+          <ScrollableOverlay dir="auto" outerClassName="mt-1 max-h-72" className="whitespace-pre-wrap [overflow-wrap:anywhere] typography-meta text-foreground" disableHorizontal>{task}</ScrollableOverlay>
+        ) : null}
+      </section>
     </>
   );
 };
@@ -155,7 +160,13 @@ export const SubagentsPanel: React.FC<{ directory: string | null }> = ({ directo
   });
 
   if (!sessionId || rows.length === 0) {
-    return <p className="px-4 py-6 typography-meta text-muted-foreground">{t('subagents.panel.empty')}</p>;
+    return (
+      <PanelEmptyState
+        icon="ai-agent"
+        title={t('subagents.panel.empty')}
+        description={t('subagents.panel.emptyDescription')}
+      />
+    );
   }
 
   const finished = rows.filter((row) => row.finished).length;

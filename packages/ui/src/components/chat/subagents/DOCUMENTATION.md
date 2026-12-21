@@ -40,7 +40,9 @@ tab the child's own folder.
   an answer in progress survives leaving the visible range.
 - The report comes from the latest result in the parent. When the row opens,
   it reads the parent's first subagent prompt for this child, falling back to
-  the child's first user message. Task stays hidden if neither is loaded.
+  the child's first user message. The full-width card shows the task until
+  a nonempty report arrives, then puts the task behind a disclosure below
+  the report. Task stays hidden if neither prompt is loaded.
 - Open session uses `useOpenChildSession`: a chat tab beside the current one
   on web and desktop, the child's own chat on mobile and VS Code.
 - The panel's body is mounted only while its zone shows it: from the moment

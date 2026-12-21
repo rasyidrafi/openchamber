@@ -12,7 +12,8 @@ export const subagentsI18n = {
     'subagents.panel.noReport': 'No report yet.',
     'subagents.panel.task': 'Task',
     'subagents.panel.openSession': 'Open session',
-    'subagents.panel.empty': 'This session has no subagents.',
+    'subagents.panel.empty': 'No subagents yet',
+    'subagents.panel.emptyDescription': 'When this session starts subagents, you can follow their progress here.',
     'subagents.panel.summary': '{done}/{total} finished',
   },
   de: {
@@ -27,7 +28,8 @@ export const subagentsI18n = {
     'subagents.panel.noReport': 'Noch kein Bericht.',
     'subagents.panel.task': 'Aufgabe',
     'subagents.panel.openSession': 'Sitzung öffnen',
-    'subagents.panel.empty': 'Diese Sitzung hat keine Subagenten.',
+    'subagents.panel.empty': 'Noch keine Subagenten',
+    'subagents.panel.emptyDescription': 'Sobald diese Sitzung Subagenten startet, kannst du hier ihren Fortschritt verfolgen.',
     'subagents.panel.summary': '{done}/{total} fertig',
   },
   fr: {
@@ -42,7 +44,8 @@ export const subagentsI18n = {
     'subagents.panel.noReport': 'Pas encore de rapport.',
     'subagents.panel.task': 'Tâche',
     'subagents.panel.openSession': 'Ouvrir la session',
-    'subagents.panel.empty': "Cette session n'a pas de sous-agents.",
+    'subagents.panel.empty': 'Aucun sous-agent pour le moment',
+    'subagents.panel.emptyDescription': 'Lorsque cette session lancera des sous-agents, vous pourrez suivre leur progression ici.',
     'subagents.panel.summary': '{done}/{total} terminés',
   },
   nl: {
@@ -57,7 +60,8 @@ export const subagentsI18n = {
     'subagents.panel.noReport': 'Nog geen verslag.',
     'subagents.panel.task': 'Taak',
     'subagents.panel.openSession': 'Sessie openen',
-    'subagents.panel.empty': 'Deze sessie heeft geen subagents.',
+    'subagents.panel.empty': 'Nog geen subagents',
+    'subagents.panel.emptyDescription': 'Zodra deze sessie subagents start, kun je hier hun voortgang volgen.',
     'subagents.panel.summary': '{done}/{total} klaar',
   },
   es: {
@@ -72,7 +76,8 @@ export const subagentsI18n = {
     'subagents.panel.noReport': 'Aún no hay informe.',
     'subagents.panel.task': 'Tarea',
     'subagents.panel.openSession': 'Abrir sesión',
-    'subagents.panel.empty': 'Esta sesión no tiene subagentes.',
+    'subagents.panel.empty': 'Aún no hay subagentes',
+    'subagents.panel.emptyDescription': 'Cuando esta sesión inicie subagentes, podrás seguir su progreso aquí.',
     'subagents.panel.summary': '{done}/{total} terminados',
   },
   'pt-BR': {
@@ -87,7 +92,8 @@ export const subagentsI18n = {
     'subagents.panel.noReport': 'Ainda sem relatório.',
     'subagents.panel.task': 'Tarefa',
     'subagents.panel.openSession': 'Abrir sessão',
-    'subagents.panel.empty': 'Esta sessão não tem subagentes.',
+    'subagents.panel.empty': 'Ainda não há subagentes',
+    'subagents.panel.emptyDescription': 'Quando esta sessão iniciar subagentes, você poderá acompanhar o progresso deles aqui.',
     'subagents.panel.summary': '{done}/{total} concluídos',
   },
   ja: {
@@ -102,7 +108,8 @@ export const subagentsI18n = {
     'subagents.panel.noReport': 'まだレポートはありません。',
     'subagents.panel.task': 'タスク',
     'subagents.panel.openSession': 'セッションを開く',
-    'subagents.panel.empty': 'このセッションにはサブエージェントがありません。',
+    'subagents.panel.empty': 'サブエージェントはまだありません',
+    'subagents.panel.emptyDescription': 'このセッションでサブエージェントが起動すると、ここで進捗を確認できます。',
     'subagents.panel.summary': '{done}/{total} 完了',
   },
   ko: {
@@ -117,7 +124,8 @@ export const subagentsI18n = {
     'subagents.panel.noReport': '아직 보고서가 없습니다.',
     'subagents.panel.task': '작업',
     'subagents.panel.openSession': '세션 열기',
-    'subagents.panel.empty': '이 세션에는 서브에이전트가 없습니다.',
+    'subagents.panel.empty': '아직 서브에이전트가 없습니다',
+    'subagents.panel.emptyDescription': '이 세션에서 서브에이전트가 시작되면 여기에서 진행 상황을 확인할 수 있습니다.',
     'subagents.panel.summary': '{done}/{total} 완료',
   },
   pl: {
@@ -132,7 +140,8 @@ export const subagentsI18n = {
     'subagents.panel.noReport': 'Brak raportu.',
     'subagents.panel.task': 'Zadanie',
     'subagents.panel.openSession': 'Otwórz sesję',
-    'subagents.panel.empty': 'Ta sesja nie ma subagentów.',
+    'subagents.panel.empty': 'Nie ma jeszcze subagentów',
+    'subagents.panel.emptyDescription': 'Gdy w tej sesji uruchomią się subagenci, tutaj zobaczysz ich postępy.',
     'subagents.panel.summary': 'Ukończono {done}/{total}',
   },
   uk: {
@@ -147,7 +156,8 @@ export const subagentsI18n = {
     'subagents.panel.noReport': 'Звіту ще немає.',
     'subagents.panel.task': 'Завдання',
     'subagents.panel.openSession': 'Відкрити сесію',
-    'subagents.panel.empty': 'У цієї сесії немає сабагентів.',
+    'subagents.panel.empty': 'Сабагентів поки немає',
+    'subagents.panel.emptyDescription': 'Коли в цій сесії запустяться сабагенти, тут можна буде стежити за їхньою роботою.',
     'subagents.panel.summary': 'Готово {done}/{total}',
   },
   'zh-CN': {
@@ -162,7 +172,8 @@ export const subagentsI18n = {
     'subagents.panel.noReport': '暂无报告。',
     'subagents.panel.task': '任务',
     'subagents.panel.openSession': '打开会话',
-    'subagents.panel.empty': '此会话没有子智能体。',
+    'subagents.panel.empty': '暂无子智能体',
+    'subagents.panel.emptyDescription': '此会话启动子智能体后，你可以在这里查看它们的进度。',
     'subagents.panel.summary': '已完成 {done}/{total}',
   },
   'zh-TW': {
@@ -177,7 +188,8 @@ export const subagentsI18n = {
     'subagents.panel.noReport': '尚無報告。',
     'subagents.panel.task': '任務',
     'subagents.panel.openSession': '開啟工作階段',
-    'subagents.panel.empty': '此工作階段沒有子代理。',
+    'subagents.panel.empty': '尚無子代理',
+    'subagents.panel.emptyDescription': '此工作階段啟動子代理後，你可以在這裡查看其進度。',
     'subagents.panel.summary': '已完成 {done}/{total}',
   },
   tr: {
@@ -192,7 +204,8 @@ export const subagentsI18n = {
     'subagents.panel.noReport': 'Henüz rapor yok.',
     'subagents.panel.task': 'Görev',
     'subagents.panel.openSession': 'Oturumu aç',
-    'subagents.panel.empty': "Bu oturumda subagent yok.",
+    'subagents.panel.empty': 'Henüz subagent yok',
+    'subagents.panel.emptyDescription': 'Bu oturumda subagent’lar başlatıldığında ilerlemelerini buradan takip edebilirsiniz.',
     'subagents.panel.summary': '{done}/{total} bitti',
   },
   ar: {
@@ -207,7 +220,8 @@ export const subagentsI18n = {
     'subagents.panel.noReport': 'لا يوجد تقرير بعد.',
     'subagents.panel.task': 'المهمة',
     'subagents.panel.openSession': 'فتح الجلسة',
-    'subagents.panel.empty': 'لا توجد وكلاء فرعيون في هذه الجلسة.',
+    'subagents.panel.empty': 'لا يوجد وكلاء فرعيون بعد',
+    'subagents.panel.emptyDescription': 'عندما تبدأ هذه الجلسة بتشغيل وكلاء فرعيين، يمكنك متابعة تقدمهم هنا.',
     'subagents.panel.summary': 'اكتمل {done}/{total}',
   },
   he: {
@@ -222,7 +236,8 @@ export const subagentsI18n = {
     'subagents.panel.noReport': 'עדיין אין דוח.',
     'subagents.panel.task': 'משימה',
     'subagents.panel.openSession': 'פתיחת הסשן',
-    'subagents.panel.empty': 'לסשן הזה אין סוכני משנה.',
+    'subagents.panel.empty': 'עדיין אין סוכני משנה',
+    'subagents.panel.emptyDescription': 'כשהסשן הזה יפעיל סוכני משנה, אפשר יהיה לעקוב כאן אחר ההתקדמות שלהם.',
     'subagents.panel.summary': 'הושלמו {done}/{total}',
   },
   it: {
@@ -237,7 +252,8 @@ export const subagentsI18n = {
     'subagents.panel.noReport': "Nessun report per ora.",
     'subagents.panel.task': "Attività",
     'subagents.panel.openSession': "Apri sessione",
-    'subagents.panel.empty': "Questa sessione non ha subagent.",
+    'subagents.panel.empty': 'Ancora nessun subagent',
+    'subagents.panel.emptyDescription': 'Quando questa sessione avvierà dei subagent, potrai seguirne i progressi qui.',
     'subagents.panel.summary': "{done}/{total} completati",
   },
   gl: {
@@ -252,7 +268,8 @@ export const subagentsI18n = {
     "subagents.panel.noReport": "Aínda non hai informe.",
     "subagents.panel.task": "Tarefa",
     "subagents.panel.openSession": "Abrir a sesión",
-    "subagents.panel.empty": "Esta sesión non ten subaxentes.",
+    "subagents.panel.empty": "Aínda non hai subaxentes",
+    "subagents.panel.emptyDescription": "Cando esta sesión inicie subaxentes, poderás seguir o seu progreso aquí.",
     "subagents.panel.summary": "{done}/{total} rematados",
   },
 };

@@ -92,6 +92,9 @@ export const SubagentStatusRow: React.FC<{
           {child.time && (busy || blocked || asked) ? <SubagentContextValue child={child} directory={directory} /> : null}
           {row.tokens > 0 ? <span dir="ltr" className="text-[0.6875rem] leading-4 text-muted-foreground">{formatTelemetryTokens(row.tokens)}</span> : null}
           {row.cost > 0 ? <span dir="ltr" className="text-[0.6875rem] leading-4 text-muted-foreground">{formatCost(row.cost)}</span> : null}
+          {expanded !== undefined ? (
+            <Icon name={expanded ? 'arrow-down-s' : 'arrow-right-s'} className="size-3.5 text-muted-foreground" />
+          ) : null}
         </>
       )}
     />
