@@ -96,7 +96,7 @@ ${allEntries.image}      }`,
 
   const hooksSetup = `    const gateControlTools = async (draft) => {
       const gated = ${JSON.stringify([WORKFLOW_ANSWER_TOOL, REPORT_TOOL])}.filter((name) => draft.tools && Object.hasOwn(draft.tools, name))
-      const compact = draft.tools && ["openchamber_lead", "openchamber_pool"].some((name) => Object.hasOwn(draft.tools, name))
+      const compact = draft.tools && ["openchamber_lead", "openchamber_squad"].some((name) => Object.hasOwn(draft.tools, name))
       if (gated.length === 0 && !compact) return
       const session = await ctx.session.get({ sessionID: draft.sessionID }).catch(() => null)
       const permissions = session?.permissions ?? session?.data?.permissions

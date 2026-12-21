@@ -17,7 +17,7 @@ import { extractAssetMarkdown, assetMarkdown, rewriteAssetScheme } from '@/lib/n
 import { noteAssetMarkdownComponents } from './NoteAssetMarkdown';
 import { prepareAttachmentFile } from '@/sync/attachment-files';
 import { KNOWLEDGE_ICON_BUTTON_CLASS } from './knowledgeRowStyle';
-import { openSessionLink } from '@/lib/router/openSessionFromRoute';
+import { openSession } from '@/lib/router/openSessionFromRoute';
 import { useProjectContextStore } from '@/stores/useProjectContextStore';
 import { lazyWithChunkRecovery } from '@/lib/chunkLoadRecovery';
 
@@ -93,7 +93,8 @@ const NoteCard: React.FC<{
   onTogglePinned: () => void;
   onDelete: () => void;
   selected: boolean;
-}> = ({ projectRef, note, pinned, onOpen, onTogglePinned, onDelete , selected}) => {
+  onNavigatedToChat?: () => void;
+}> = ({ projectRef, note, pinned, onOpen, onTogglePinned, onDelete, selected, onNavigatedToChat }) => {
   const { t } = useI18n();
   const { title, preview } = React.useMemo(() => noteCardContent(note.body), [note.body]);
   const fadePreview = preview.length > PREVIEW_FADE_MIN_CHARS || preview.split('\n').length > PREVIEW_FADE_MIN_LINES;
@@ -153,7 +154,8 @@ const NoteView: React.FC<{
   onDelete: () => void;
   onClose: () => void;
   showBack: boolean;
-}> = ({ projectRef, note, pinned, onSaveBody, onTogglePinned, onDelete, onClose , showBack}) => {
+  onNavigatedToChat?: () => void;
+}> = ({ projectRef, note, pinned, onSaveBody, onTogglePinned, onDelete, onClose, showBack, onNavigatedToChat }) => {
   const { t } = useI18n();
   const [draft, setDraft] = React.useState(note.body);
   const lastSentRef = React.useRef(note.body);
@@ -275,7 +277,7 @@ const NoteView: React.FC<{
           <span className="min-w-0 flex-1 truncate typography-ui-label font-medium" dir="auto">
             {noteCardContent(draft.trimStart().split('\n', 1)[0]).title || t('rightSidebar.contextNotesTodo.tabs.notes')}
           </span>
-          <NoteMeta note={note} pinned={pinned} />
+          <NoteMeta note={note} pinned={pinned} onNavigatedToChat={onNavigatedToChat} />
         </div>
       )}
       actions={(
@@ -345,7 +347,8 @@ export const NotesSection: React.FC<{
   openNoteId: string | null;
   onOpenNote: (noteId: string | null) => void;
   split: boolean;
-}> = ({ projectRef, notes, disabled, query, emptyState, pinnedNoteIds, onTogglePinned, openNoteId, onOpenNote, split }) => {
+  onNavigatedToChat?: () => void;
+}> = ({ projectRef, notes, disabled, query, emptyState, pinnedNoteIds, onTogglePinned, openNoteId, onOpenNote, split, onNavigatedToChat }) => {
   const { t } = useI18n();
   const createNote = useProjectContextStore((state) => state.createNote);
   const saveNoteBody = useProjectContextStore((state) => state.saveNoteBody);

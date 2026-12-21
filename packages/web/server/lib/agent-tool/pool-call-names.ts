@@ -33,7 +33,7 @@ export const readAgentCall = (input: AgentCall | null | undefined) => {
 
 export const POOL_CALL_NAMES_HELPER = `const withSquadNames = ${withSquadNames.toString()}
 const renamePoolCall = (event) => {
-  if (event.tool !== "openchamber" || !event.input || typeof event.input !== "object") return
+  if (!["openchamber", "openchamber_squad", "openchamber_lead"].includes(event.tool) || !event.input || typeof event.input !== "object") return
   event.input = withSquadNames(event.input, { isRecord: ${isRecord.toString()}, isString: ${isString.toString()} })
 }
 `;

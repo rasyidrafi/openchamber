@@ -41,7 +41,7 @@ export const FETCH_WHEN_SERVER_ANSWERS = `const fetchWhenServerAnswers = async (
 
 export const REPORT_SUBAGENT_HOOK = `
     const removeReportFromSubagents = async (draft) => {
-      if (!draft.tools || ![${JSON.stringify(REPORT_TOOL)}, "openchamber_lead", "openchamber_pool"].some((name) => Object.hasOwn(draft.tools, name))) return
+      if (!draft.tools || ![${JSON.stringify(REPORT_TOOL)}, "openchamber_lead", "openchamber_squad"].some((name) => Object.hasOwn(draft.tools, name))) return
       const session = await ctx.session.get({ sessionID: draft.sessionID }).catch(() => null)
       if (session?.parentID ?? session?.data?.parentID) delete draft.tools[${JSON.stringify(REPORT_TOOL)}]
       gateCompactControlTools(draft, session)

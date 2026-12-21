@@ -931,14 +931,14 @@ describe('external-plugin-bridge', () => {
         mock.setSessionParentID(undefined);
         mock.setSessionMetadata({ openchamber: { lead: true } });
         const lookup = vi.spyOn(mock.ctx.session, 'get');
-        const leadDraft = { sessionID: 'ses_lead', messages: [], tools: { openchamber_report: {}, openchamber_lead: {}, openchamber_pool: {} } };
+        const leadDraft = { sessionID: 'ses_lead', messages: [], tools: { openchamber_report: {}, openchamber_lead: {}, openchamber_squad: {} } };
         await hook(leadDraft);
-        expect(Object.keys(leadDraft.tools)).toEqual(['openchamber_report', 'openchamber_lead', 'openchamber_pool']);
+        expect(Object.keys(leadDraft.tools)).toEqual(['openchamber_report', 'openchamber_lead', 'openchamber_squad']);
         expect(lookup).toHaveBeenCalledTimes(1);
         lookup.mockRestore();
         mock.setSessionParentID('ses_parent');
         mock.setSessionMetadata({});
-        const childTools = { sessionID: 'ses_sub', messages: [], tools: { openchamber_lead: {}, openchamber_pool: {} } };
+        const childTools = { sessionID: 'ses_sub', messages: [], tools: { openchamber_lead: {}, openchamber_squad: {} } };
         await hook(childTools);
         expect(Object.keys(childTools.tools)).toEqual([]);
       }

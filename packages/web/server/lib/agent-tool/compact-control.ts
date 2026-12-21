@@ -1,5 +1,5 @@
 import { OPENCHAMBER_CONTROL_ACTION_DEFINITIONS, OPENCHAMBER_USAGE_ACTION_DEFINITIONS } from '../openchamber-control/actions.js';
-import { poolActions } from '../pools/actions.js';
+import { squadActions } from '../pools/actions.js';
 import type { ParameterSchema } from './action-parameters.js';
 import type { AgentToolInput } from './runtime.js';
 
@@ -24,7 +24,7 @@ interface CompactControlSchema {
 export const compactControlEntries = (schema: CompactControlSchema, controlDescription: string) => [
   { name: 'openchamber', description: controlDescription, ...schema.control, codeMode: true, compact: true },
   { name: 'openchamber_lead', description: COMPACT_LEAD_TOOL_DESCRIPTION, ...schema.lead, codeMode: true, compact: true, permission: 'openchamber' },
-  { name: 'openchamber_pool', description: COMPACT_POOL_TOOL_DESCRIPTION, ...schema.pool, codeMode: true, compact: true, permission: 'openchamber' },
+  { name: 'openchamber_squad', description: COMPACT_POOL_TOOL_DESCRIPTION, ...schema.pool, codeMode: true, compact: true, permission: 'openchamber' },
 ];
 
 const baseDefinitions = new Map<string, CompactDefinition>(
@@ -65,8 +65,8 @@ const ordinaryDefinitions: CompactDefinition[] = [
   takeDefinition('work.name'),
   takeDefinition('wait.start', {
     description: takeDefinition('wait.start').description.replace(
-      'See wait.list for available sources, limits and a Pool example.',
-      "Omit source to list this session's waits and the sources it can start, with their args and a Pool example.",
+      'See wait.list for available sources, limits and a Squad example.',
+      "Omit source to list this session's waits and the sources it can start, with their args and a Squad example.",
     ),
   }),
   takeDefinition('wait.stop'),
@@ -91,8 +91,8 @@ const leadDefinitions: CompactDefinition[] = [
   takeDefinition('lead.team'),
 ];
 
-const poolDefinitions: CompactDefinition[] = poolActions
-  .filter((entry) => entry.action !== 'pool.result');
+const poolDefinitions: CompactDefinition[] = squadActions
+  .filter((entry) => entry.action !== 'squad.result');
 
 export const COMPACT_ACTION_TITLES: Readonly<Record<string, string>> = Object.freeze({
   'session.workState': 'Set work state',
@@ -101,7 +101,7 @@ export const COMPACT_ACTION_TITLES: Readonly<Record<string, string>> = Object.fr
 
 const COMPACT_LEAD_TOOL_DESCRIPTION = "Lead tools for a session that owns a direction of work. One action per call: lead.publish sends the final answer to Chat, lead.decisions reads or records a decision, lead.brief keeps the brief, lead.digest updates Overview, lead.team reads team status. A refusal throws inside a script.";
 
-const COMPACT_POOL_TOOL_DESCRIPTION = "Team pools: a lead or primary session starts a team on explicit user request, reads progress and evidence, changes roles, adds or answers work, and pauses, resumes or stops it. Pool workers read team facts with pool.knowledge. One action per call; status returns progress, tasks, summaries, evidence and knowledge.";
+const COMPACT_POOL_TOOL_DESCRIPTION = "Squads: a lead or primary session starts a team on explicit user request, reads progress and evidence, changes roles, adds or answers work, and pauses, resumes or stops it. Squad workers read team facts with squad.knowledge. One action per call; status returns progress, tasks, summaries, evidence and knowledge.";
 
 const compactLinkParameter: ParameterSchema = {
   type: 'object',
@@ -167,7 +167,7 @@ export const createCompactControlSchema = (
     'edits', 'strands', 'tracks', 'questions', 'news', 'suggestions',
   ]);
 
-  const poolParameters: ParameterMap = pick(merged, ['poolId', 'pool']);
+  const poolParameters: ParameterMap = pick(merged, ['squadId', 'squad']);
 
   const usageParameters = {
     target: {
@@ -241,7 +241,7 @@ export function compactWireCall(toolName: string, args: AgentToolInput): Compact
     if (reset) input.reset = true;
     return { tool: 'openchamber', input, remapAction: true };
   }
-  if (toolName === 'openchamber_lead' || toolName === 'openchamber_pool') {
+  if (toolName === 'openchamber_lead' || toolName === 'openchamber_squad') {
     return { tool: toolName, input: { ...args, action } };
   }
 
@@ -318,7 +318,7 @@ export function compactWireCall(toolName: string, args: AgentToolInput): Compact
 }
 
 interface CompactToolDraft {
-  tools?: { openchamber_lead?: object; openchamber_pool?: object };
+  tools?: { openchamber_lead?: object; openchamber_squad?: object };
   sessionID?: string;
 }
 
@@ -336,5 +336,5 @@ export function gateCompactControlTools(draft: CompactToolDraft, session: Compac
   const parentID = session?.parentID ?? data?.parentID;
   const primary = !parentID && openchamber?.kind !== 'workflow-agent';
   const poolWorker = Boolean(openchamber?.poolId);
-  if (!primary && !poolWorker) delete draft.tools.openchamber_pool;
+  if (!primary && !poolWorker) delete draft.tools.openchamber_squad;
 }

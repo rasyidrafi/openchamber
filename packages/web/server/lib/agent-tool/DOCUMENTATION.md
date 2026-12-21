@@ -251,9 +251,11 @@ the user can want independently:
   callback takes the session OpenCode reported, never a payload field, so one
   session cannot report for another. Its description and inputs live in
   `gated-tools.ts`, next to the workflow answer tool's and the deny rules.
-- `openchamber_lead` and `openchamber_pool` expose lead and pool actions through
+- `openchamber_lead` and `openchamber_squad` expose lead and squad actions through
   compact Code Mode schemas. Both use the `openchamber` permission. Their
-  declarations are gated by the calling session's lead or pool role.
+  declarations are gated by the calling session's lead or squad role.
+  Older plugins send squad calls through `openchamber` or `openchamber_pool`.
+  The server accepts both names and checks ownership against the calling session.
 
 Both default to on, are toggled in Settings → General → OpenChamber Tools, and take
 effect in the running OpenCode within a couple of seconds: OpenChamber rewrites
@@ -299,8 +301,8 @@ both settings are `false`.
   All other actions of the four tools require a visible row before the
   callback. Only the host can mark a call as visible. The result
   adds saved image paths or the proposed run ID to the row; no secret value
-  or command output goes into card metadata. `openchamber_workflow_answer`
-  stays direct for the reason in its entry above.
+  or command output goes into card metadata. `openchamber_workflow_answer`,
+  `openchamber_report` and `openchamber_interim` stay direct for the reasons in their entries above.
 - Behind Code Mode each tool also registers a namespace of its own name with
   a one-line description (`toolNamespaces`). The catalog always
   lists namespaces with their descriptions but tools only within a small

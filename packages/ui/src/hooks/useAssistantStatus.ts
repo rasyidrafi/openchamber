@@ -180,6 +180,9 @@ const OPENCHAMBER_STATUS = new Map(Object.entries<ToolActionStatus>({
     openchamber_lead: {
         fallback: 'chat.agentStatus.sessions.manage',
     },
+    openchamber_squad: {
+        fallback: 'chat.agentStatus.sessions.manage',
+    },
     openchamber_pool: {
         fallback: 'chat.agentStatus.sessions.manage',
     },

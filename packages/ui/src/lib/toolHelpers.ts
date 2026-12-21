@@ -20,7 +20,7 @@ export interface ToolMetadata {
 }
 
 const OPENCHAMBER_TOOL_NAMES: [string, string][] = [
-  ['openchamber', 'OpenChamber'], ['openchamber_lead', 'OpenChamber Lead'], ['openchamber_pool', 'OpenChamber Pool'],
+  ['openchamber', 'OpenChamber'], ['openchamber_lead', 'OpenChamber Lead'], ['openchamber_squad', 'OpenChamber Squad'], ['openchamber_pool', 'OpenChamber Squad'],
   ['openchamber_schedule', 'OpenChamber Schedule'],
   ['openchamber_web', 'OpenChamber Web'],
   ['openchamber_memory', 'OpenChamber Memory'],

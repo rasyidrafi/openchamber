@@ -1,7 +1,7 @@
 {
   "name": "@openchamber/web",
   "description": "Self-hosted workspace for AI coding agents. Work with one agent or coordinate dozens from your browser or phone.",
-  "version": "2.11.0+c.26",
+  "version": "2.11.1",
   "private": false,
   "type": "module",
   "main": "./build/server/index.js",
@@ -33,7 +33,7 @@
     "dev:server": "bun ../../scripts/build-builtin-extensions.mjs && OPENCHAMBER_RELAY_HOST=${OPENCHAMBER_RELAY_HOST:-off} OPENCHAMBER_ALLOW_DEV_ORIGINS=1 bun server/index.js --port ${OPENCHAMBER_PORT:-3001}",
     "dev:server:watch": "bun ../../scripts/build-builtin-extensions.mjs && node ./scripts/dev-server-watch.mjs",
     "build": "concurrently --kill-others-on-fail -c -n server,ui \"bun run build:server\" \"bun run build:ui:cached\"",
-    "build:server": "bun ../../scripts/build-builtin-extensions.mjs && bun scripts/build-server.mjs && node ./scripts/prepare-opencode-server.mjs",
+    "build:server": "bun ../../scripts/build-builtin-extensions.mjs && bun scripts/build-server.mjs && bun ./scripts/prepare-opencode-server.mjs",
     "prepare:opencode-server": "bun ./scripts/prepare-opencode-server.mjs",
     "build:diag": "bun ../../scripts/build-builtin-extensions.mjs && NODE_OPTIONS=--max-old-space-size=6144 vite build --config vite.diag.config.ts",
     "build:watch": "bun ../../scripts/build-builtin-extensions.mjs && vite build --watch",

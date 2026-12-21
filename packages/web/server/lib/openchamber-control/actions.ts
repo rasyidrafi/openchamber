@@ -28,8 +28,8 @@ export const OPENCHAMBER_CONTROL_ACTION_DEFINITIONS = Object.freeze([
   { action: 'wait.start', title: 'Wait on a timer, a script, a pull request or an extension', description: 'Wake this session once. source:"script", args:{code,minutes,hours?} runs Code Mode without a model every 1–1440 whole minutes for 1–168 whole hours (default 24). Return {state} to keep waiting or {wake:"reason"} to finish. An uncaught error or expiry ends the wait and reports why. See wait.list for available sources, limits and a Squad example. Other sources: "timer" with {minutes} (1–1440), "pr" with {url} for a GitHub pull request or GitLab merge request, or an extension with its listed args. Each PR has its own wait for failed or all passing checks, comments, reviews, conflicts, falling behind, queue removal, merge or closure. Start another wait only for something still pending that will not wake you itself. A background subagent or an ownWork session that reports back wakes you with its result.' },
   { action: 'wait.stop', title: 'Stop a wait', description: 'Stop waitId (a pull request wait\'s waitId is its address), or every wait of this session without it' },
   { action: 'work.name', title: 'Name the task', description: 'Name the worktree\'s or isolated space\'s task for sessionId (default: this session), never a session; a lead\'s name is its session title, so for a lead it renames the session. In title: at most 4 words in the user\'s latest language; rename only for a different task. A user-given name stays. Main checkout and plain folders need no naming. A worktree on an OpenChamber-generated placeholder branch also requires branch, the English branch name after the task, and renames it; any other branch stays' },
-  { action: 'lead.publish', title: 'Send the final answer to Chat', description: 'Lead only. Call as your last tool when the answer to a user request is complete. For a voice task pass its UUID in messageId; otherwise omit arguments. Write the short result and material limits in your next and final answer. A refusal throws inside a script.' },
-  { action: 'lead.team', title: "Read the lead's team", description: 'Lead only. Read who works, waits, is blocked or idle, what each spent and what every unfinished Pool has queued and why. No parameters' },
+  { action: 'lead.publish', title: 'Send the final answer to Chat', description: 'Lead only. Call as your last tool on a background turn when the answer to a user request is complete, even if other work continues. For a voice task pass its UUID in messageId; otherwise omit arguments. Write the short result and material limits in your next and final answer. A refusal throws inside a script.' },
+  { action: 'lead.team', title: "Read the lead's team", description: 'Lead only. Read who works, waits, is blocked or idle, what each spent and what every unfinished Squad has queued and why. No parameters' },
   { action: 'lead.decisions', title: 'Read or record a lead decision', description: 'Lead only. Read newest decisions first, or pass nextBefore as before for older ones. Record your own choice with topic, decision and reason. supersedes replaces a current decision of yours by id. User answers are recorded automatically.' },
   { action: 'lead.brief', title: "Keep the lead's brief", description: 'Only in a lead session. Without parameters it returns the brief. brief replaces the free text (goal, outcomes, rules) and edits changes parts of it; strands sets or closes strands of work by id. The answer says how full the brief is. A refusal throws inside a script' },
   { action: 'lead.digest', title: "Update the lead's digest", description: 'Lead only. Update Overview when something changes: set or close questions and tracks by id, append distinct news or replace suggestions. Write in the user’s language. Name the recognizable feature, where it appears, the effect and remaining limits. Resolve team nicknames at the source or state what is unknown. Keep measurements and conditions exact. Omitted sections stay. Without parameters it returns the digest. A refusal throws inside a script' },
@@ -160,8 +160,8 @@ export const OPENCHAMBER_USAGE_ACTIONS = Object.freeze(
 );
 
 const OPENCHAMBER_COMPACT_LEAD_ACTIONS = Object.freeze(OPENCHAMBER_AGENT_TOOL_ACTIONS.filter((action) => action.startsWith('lead.')));
-const OPENCHAMBER_ALL_POOL_ACTIONS = Object.freeze(poolActions.map(({ action }) => action));
-export const OPENCHAMBER_COMPACT_POOL_ACTIONS = Object.freeze(OPENCHAMBER_ALL_POOL_ACTIONS.filter((action) => action !== 'pool.result'));
+const OPENCHAMBER_ALL_POOL_ACTIONS = Object.freeze(squadActions.map(({ action }) => action));
+export const OPENCHAMBER_COMPACT_POOL_ACTIONS = Object.freeze(OPENCHAMBER_ALL_POOL_ACTIONS.filter((action) => action !== 'squad.result'));
 
 export const OPENCHAMBER_TERMINAL_ACTION_DEFINITIONS = Object.freeze([
   { action: 'terminal.list', title: 'List terminals', description: "This folder's terminal panels: sessionId, cwd, status, createdAt, mode and purpose, without their output; directory lists another folder's" },
@@ -299,10 +299,11 @@ export const OPENCHAMBER_REPORT_ACTIONS = Object.freeze(
 
 const ACTIONS_BY_TOOL: Readonly<Record<string, readonly string[]>> = Object.freeze({
   openchamber: Object.freeze([
-    ...OPENCHAMBER_AGENT_TOOL_ACTIONS.filter((action) => !OPENCHAMBER_COMPACT_LEAD_ACTIONS.includes(action) && !OPENCHAMBER_ALL_POOL_ACTIONS.includes(action)),
+    ...OPENCHAMBER_AGENT_TOOL_ACTIONS.filter((action) => !OPENCHAMBER_COMPACT_LEAD_ACTIONS.includes(action)),
     ...['session.workState', 'session.track', 'session.markDone', 'session.unlink', 'folder.list', 'wait.list'].filter((action) => !OPENCHAMBER_AGENT_TOOL_ACTIONS.includes(action)),
   ]),
   openchamber_lead: OPENCHAMBER_COMPACT_LEAD_ACTIONS,
+  openchamber_squad: OPENCHAMBER_COMPACT_POOL_ACTIONS,
   openchamber_pool: OPENCHAMBER_COMPACT_POOL_ACTIONS,
   openchamber_schedule: OPENCHAMBER_SCHEDULE_ACTIONS,
   openchamber_web: OPENCHAMBER_WEB_ACTIONS,

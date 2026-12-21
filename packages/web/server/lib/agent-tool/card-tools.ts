@@ -30,7 +30,7 @@ const catalog = {
   ...cards,
   openchamber: 'OpenChamber projects, sessions, worktrees and sidebar folders: dispatch a session, link a PR, list models, file in folders, move this session into a worktree (it can help when the checkout looks busy; ask unless the request already calls for separate work)',
   openchamber_lead: 'Lead tools for a session that owns a direction of work: publish the final answer, record decisions, and keep the brief and digest current',
-  openchamber_pool: 'Team pools: a lead or primary session starts a team, reads status and results, and answers or steers workers; workers read team facts',
+  openchamber_squad: 'Squads: a lead or primary session starts a team, reads status and results, and answers or steers workers; workers read team facts',
   openchamber_schedule: 'Scheduled tasks: prompts OpenChamber runs on a schedule',
   openchamber_web: "OpenChamber's browser panel, to check your work by looking at it: open a page, read it, click and type",
   openchamber_memory: 'Memory that persists across sessions',
@@ -46,7 +46,7 @@ export function toolNamespaces(enabled?: Record<keyof typeof catalog, boolean>) 
   const flags = enabled && new Map(Object.entries(enabled));
   for (const [name, description] of Object.entries(catalog)) {
     if (flags && !flags.get(name)) continue;
-    const flag = ['openchamber', 'openchamber_lead', 'openchamber_pool'].includes(name) ? 'control' : name.replace('openchamber_', '');
+    const flag = ['openchamber', 'openchamber_lead', 'openchamber_squad'].includes(name) ? 'control' : name.replace('openchamber_', '');
     const conditions = flags ? [] : [`enabled.${flag}`];
     if (Object.hasOwn(cards, name)) conditions.push(support);
     const guard = conditions.length ? `if (${conditions.join(' && ')}) ` : '';

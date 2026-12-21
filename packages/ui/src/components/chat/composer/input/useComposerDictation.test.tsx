@@ -78,7 +78,7 @@ function Probe({ identity, phase = 'idle', followUpBehavior = 'queue', sessionId
 }
 
 const render = (identity: ChatDraftIdentity, props?: { phase?: 'idle' | 'busy'; followUpBehavior?: 'queue' | 'steer'; sessionId?: string | null }) =>
-    act(() => { root.render(<Probe identity={identity} {...props} />); });
+    act(() => { root.render(<I18nProvider><Probe identity={identity} {...props} /></I18nProvider>); });
 
 beforeEach(() => {
     getDeferredSafeStorage().removeItem('openchamber.chatDrafts.v2');

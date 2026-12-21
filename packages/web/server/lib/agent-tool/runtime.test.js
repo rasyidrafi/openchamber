@@ -478,7 +478,7 @@ describe('managed agent tool runtime', () => {
     expect(tool.openchamber).not.toHaveProperty('title');
     expect(tool.openchamber_lead.options).toEqual({ codemode: true, permission: 'openchamber' });
     expect(tool.openchamber_lead.input.properties.parameters.properties.messageId).toMatchObject({ type: 'string' });
-    expect(tool.openchamber_pool.options).toEqual({ codemode: true, permission: 'openchamber' });
+    expect(tool.openchamber_squad.options).toEqual({ codemode: true, permission: 'openchamber' });
     expect(tool.openchamber.input.properties.action.enum).toEqual([
       'projects.list', 'models.search', 'machines.list', 'session.create', 'session.send',
       'session.list', 'session.messages', 'session.archive', 'session.fork', 'session.moveToWorktree',
@@ -667,6 +667,60 @@ describe('managed agent tool runtime', () => {
     expect((await loadTools(dataDir, 'report-tool-off')).openchamber_report).toBeUndefined();
   });
 
+  it('lets only a subagent of a session another agent runs mark its turn as an interim note', async () => {
+    const registry = Symbol.for('openchamber.subagent.interim');
+    const { runtime, dataDir } = await createRuntime();
+    await prepareManagedEnv(runtime, { includeControl: true });
+    expect((await loadTools(dataDir, 'interim-off')).openchamber_interim).toBeUndefined();
+
+    const notes = new Set();
+    globalThis[registry] = notes;
+    try {
+      const operatorChild = { openchamber: { kind: 'operator-child', parentID: 'ses_lead' } };
+      const sessions = {
+        ses_chat: {}, ses_chat_sub: { parentID: 'ses_chat' },
+        ses_agent: { metadata: { openchamber: { kind: 'workflow-agent' } } }, ses_agent_sub: { parentID: 'ses_agent' },
+        ses_child: { metadata: operatorChild }, ses_sub: { parentID: 'ses_child', metadata: operatorChild }, ses_nested: { parentID: 'ses_sub' },
+      };
+      const hooks = {};
+      const toolHooks = {};
+      const { openchamber_interim: interim } = await loadTools(dataDir, 'interim-on', hooks, [], [], {
+        session: { get: async ({ sessionID }) => sessions[sessionID] },
+        tool: { hook: async (name, callback) => { toolHooks[name] = callback; } },
+      });
+      const offered = [];
+      for (const sessionID of Object.keys(sessions)) {
+        const draft = { sessionID, agent: 'build', messages: [], tools: { openchamber_interim: {} } };
+        await hooks.context(draft);
+        if (Object.hasOwn(draft.tools, 'openchamber_interim')) offered.push(sessionID);
+      }
+      expect(offered).toEqual(['ses_sub']);
+
+      const mark = async () => {
+        await toolHooks['execute.before']({ tool: 'openchamber_interim', sessionID: 'ses_sub' });
+        await interim.execute({}, { sessionID: 'ses_sub' });
+      };
+      await mark();
+      expect([...notes]).toEqual(['ses_sub']);
+      await toolHooks['execute.before']({ tool: 'read', sessionID: 'ses_sub' });
+      expect([...notes]).toEqual([]);
+      await mark();
+      await hooks.prompt({ sessionID: 'ses_sub' });
+      expect([...notes]).toEqual([]);
+
+      const shellResult = async (sessionID, status) => {
+        const event = { tool: 'shell', codemode: false, sessionID, result: { content: [{ type: 'text', text: 'out' }], metadata: { status } } };
+        await toolHooks['execute.after'](event);
+        return event.result.content.map(({ text }) => text.includes('openchamber_interim'));
+      };
+      expect(await shellResult('ses_sub', 'running')).toEqual([false, true]);
+      expect(await shellResult('ses_sub', 'exited')).toEqual([false]);
+      expect(await shellResult('ses_chat_sub', 'running')).toEqual([false]);
+    } finally {
+      delete globalThis[registry];
+    }
+  });
+
   it('gates compact tools on every model request with one session lookup', async () => {
     const { runtime, dataDir } = await createRuntime();
     await prepareManagedEnv(runtime, { includeControl: true });
@@ -677,8 +731,8 @@ describe('managed agent tool runtime', () => {
     const tools = await loadTools(dataDir, 'compact-request-hooks', hooks, [], [], { session: { get } });
     expect(tools.openchamber_lead.input.properties.action.enum).toContain('lead.team');
     for (const hook of ['context', 'compaction', 'generate']) {
-      for (const [sessionID, expected] of [['lead', ['openchamber_report', 'openchamber_lead', 'openchamber_pool']], ['child', []]]) {
-        const draft = { sessionID, messages: [], tools: { openchamber_report: {}, openchamber_lead: {}, openchamber_pool: {} } };
+      for (const [sessionID, expected] of [['lead', ['openchamber_report', 'openchamber_lead', 'openchamber_squad']], ['child', []]]) {
+        const draft = { sessionID, messages: [], tools: { openchamber_report: {}, openchamber_lead: {}, openchamber_squad: {} } };
         get.mockClear();
         await hooks[hook](draft);
         expect(Object.keys(draft.tools)).toEqual(expected);
@@ -835,7 +889,7 @@ describe('managed agent tool runtime', () => {
     await prepareManagedEnv(runtime, { includeControl: true, includeWeb: false, includeMemory: true });
     const tool = await loadTools(dataDir, 'memory');
 
-    expect(Object.keys(tool)).toEqual(['openchamber', 'openchamber_lead', 'openchamber_pool', 'openchamber_report', 'openchamber_memory']);
+    expect(Object.keys(tool)).toEqual(['openchamber', 'openchamber_lead', 'openchamber_squad', 'openchamber_report', 'openchamber_memory']);
     expect(Object.keys(tool.openchamber_memory.input.properties.parameters.properties).sort())
       .toEqual(['body', 'memoryId', 'scope', 'title', 'type']);
     // Memory inputs must not leak into the control tool's schema, which the
@@ -848,7 +902,7 @@ describe('managed agent tool runtime', () => {
     await prepareManagedEnv(runtime, { includeControl: true, includeWeb: false, includeMemory: false });
     const tool = await loadTools(dataDir, 'nomemory');
 
-    expect(Object.keys(tool)).toEqual(['openchamber', 'openchamber_lead', 'openchamber_pool', 'openchamber_report']);
+    expect(Object.keys(tool)).toEqual(['openchamber', 'openchamber_lead', 'openchamber_squad', 'openchamber_report']);
   });
 
   it('injects the plugin when memory is the only tool left on', async () => {
@@ -864,14 +918,14 @@ describe('managed agent tool runtime', () => {
     await prepareManagedEnv(runtime, { includeControl: true, includeWeb: false, includeMemory: false, includeNotify: true });
     const tool = await loadTools(dataDir, 'notify');
 
-    expect(Object.keys(tool)).toEqual(['openchamber', 'openchamber_lead', 'openchamber_pool', 'openchamber_report', 'openchamber_notify']);
+    expect(Object.keys(tool)).toEqual(['openchamber', 'openchamber_lead', 'openchamber_squad', 'openchamber_report', 'openchamber_notify']);
     expect(Object.keys(tool.openchamber_notify.input.properties.parameters.properties).sort())
       .toEqual(['body', 'showWhenFocused', 'title']);
     expect(Object.keys(tool.openchamber.input.properties.parameters.properties)).not.toContain('showWhenFocused');
 
     const { runtime: plain, dataDir: plainDir } = await createRuntime();
     await prepareManagedEnv(plain, { includeControl: true, includeWeb: false, includeMemory: false });
-    expect(Object.keys(await loadTools(plainDir, 'nonotify'))).toEqual(['openchamber', 'openchamber_lead', 'openchamber_pool', 'openchamber_report']);
+    expect(Object.keys(await loadTools(plainDir, 'nonotify'))).toEqual(['openchamber', 'openchamber_lead', 'openchamber_squad', 'openchamber_report']);
   });
 
   it('exposes image generation directly on a host without nested cards', async () => {
@@ -879,7 +933,7 @@ describe('managed agent tool runtime', () => {
     await prepareManagedEnv(runtime, { includeControl: true, includeWeb: false, includeMemory: false, includeImage: true });
     const tool = await loadTools(dataDir, 'image');
 
-    expect(Object.keys(tool)).toEqual(['openchamber', 'openchamber_lead', 'openchamber_pool', 'openchamber_report', 'openchamber_image']);
+    expect(Object.keys(tool)).toEqual(['openchamber', 'openchamber_lead', 'openchamber_squad', 'openchamber_report', 'openchamber_image']);
     expect(Object.keys(tool.openchamber_image.input.properties.parameters.properties).sort())
       .toEqual(['aspect', 'count', 'images', 'path', 'prompt', 'resolution']);
     expect(tool.openchamber_image.options).toEqual({ codemode: false });
@@ -1045,7 +1099,7 @@ describe('managed agent tool runtime', () => {
     await prepareManagedEnv(runtime, { includeControl: true, includeWeb: false, includeMemory: false, includeRender: true });
     const tool = await loadTools(dataDir, 'render');
 
-    expect(Object.keys(tool)).toEqual(['openchamber', 'openchamber_lead', 'openchamber_pool', 'openchamber_report', 'openchamber_render']);
+    expect(Object.keys(tool)).toEqual(['openchamber', 'openchamber_lead', 'openchamber_squad', 'openchamber_report', 'openchamber_render']);
     expect(Object.keys(tool.openchamber_render.input.properties.parameters.properties).sort()).toEqual(['answerLater', 'awaitAnswer', 'html', 'title', 'ui']);
     expect(tool.openchamber_render.input.properties.parameters.properties.answerLater.type).toBe('boolean');
     // It names the clients that cannot answer such a page, and where the question must be.
@@ -1330,7 +1384,7 @@ describe('managed agent tool runtime', () => {
     await prepareManagedEnv(runtime, { includeControl: true, includeSchedule: true, includeWeb: false, includeMemory: false });
     const tools = await loadTools(dataDir, 'schedule');
 
-    expect(Object.keys(tools)).toEqual(['openchamber', 'openchamber_lead', 'openchamber_pool', 'openchamber_report', 'openchamber_schedule']);
+    expect(Object.keys(tools)).toEqual(['openchamber', 'openchamber_lead', 'openchamber_squad', 'openchamber_report', 'openchamber_schedule']);
     const scheduleActions = tools.openchamber_schedule.input.properties.action.enum;
     expect(scheduleActions).toEqual(['schedule.list', 'schedule.create', 'schedule.update', 'schedule.run', 'schedule.delete', 'schedule.toggle']);
     expect(tools.openchamber.input.properties.action.enum.filter((action) => action.startsWith('schedule.'))).toEqual([]);
@@ -1388,10 +1442,10 @@ describe('managed agent tool runtime', () => {
       'openchamber_lead',
       'openchamber_memory',
       'openchamber_notify',
-      'openchamber_pool',
       'openchamber_render',
       'openchamber_report',
       'openchamber_schedule',
+      'openchamber_squad',
       'openchamber_usage',
       'openchamber_web',
       'openchamber_workflow',
@@ -1635,10 +1689,10 @@ describe('managed agent tool runtime', () => {
     await prepareManagedEnv(runtime, { includeControl: true, includeSchedule: true, includeWeb: true, includeMemory: true, includeKnowledge: true, includeNotify: true, includeRender: true });
     const namespaces = [];
     const { openchamber_render: render, openchamber_report: report, ...behindExecute } = await loadTools(dataDir, 'codemode', {}, [], namespaces);
-    const names = ['openchamber', 'openchamber_knowledge', 'openchamber_lead', 'openchamber_memory', 'openchamber_notify', 'openchamber_pool', 'openchamber_schedule', 'openchamber_web'];
+    const names = ['openchamber', 'openchamber_knowledge', 'openchamber_lead', 'openchamber_memory', 'openchamber_notify', 'openchamber_schedule', 'openchamber_squad', 'openchamber_web'];
     expect(Object.keys(behindExecute).sort()).toEqual(names);
     for (const [name, tool] of Object.entries(behindExecute)) {
-      expect(tool.options).toEqual(name === 'openchamber_lead' || name === 'openchamber_pool'
+      expect(tool.options).toEqual(name === 'openchamber_lead' || name === 'openchamber_squad'
         ? { codemode: true, permission: 'openchamber' }
         : { codemode: true });
     }
@@ -1653,7 +1707,7 @@ describe('managed agent tool runtime', () => {
     await prepareManagedEnv(runtime, { includeControl: true, includeWeb: false, includeMemory: false, includeRender: true });
     const fewer = [];
     await loadTools(dataDir, 'fewer', {}, [], fewer);
-    expect(fewer.map((namespace) => namespace.name)).toEqual(['openchamber', 'openchamber_lead', 'openchamber_pool']);
+    expect(fewer.map((namespace) => namespace.name)).toEqual(['openchamber', 'openchamber_lead', 'openchamber_squad']);
   });
 
   it('refuses to inject a plugin with no tools in it', async () => {

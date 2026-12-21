@@ -86,17 +86,17 @@ describe('compact control tool adapter', () => {
       .toMatchObject({ tool: 'openchamber_usage', input: { action: 'usage.read', providerId: 'claude' } });
   });
 
-  it('gates lead and pool tools by session metadata', async () => {
+  it('gates lead and squad tools by session metadata', async () => {
     const gate = async (session) => {
-      const draft = { sessionID: 'ses_1', tools: { openchamber: {}, openchamber_lead: {}, openchamber_pool: {} } };
+      const draft = { sessionID: 'ses_1', tools: { openchamber: {}, openchamber_lead: {}, openchamber_squad: {} } };
       gateCompactControlTools(draft, session);
       return Object.keys(draft.tools);
     };
-    await expect(gate({ metadata: { openchamber: { lead: { at: 1 } } }, parentID: null })).resolves.toEqual(['openchamber', 'openchamber_lead', 'openchamber_pool']);
-    await expect(gate({ metadata: {}, parentID: null })).resolves.toEqual(['openchamber', 'openchamber_pool']);
+    await expect(gate({ metadata: { openchamber: { lead: { at: 1 } } }, parentID: null })).resolves.toEqual(['openchamber', 'openchamber_lead', 'openchamber_squad']);
+    await expect(gate({ metadata: {}, parentID: null })).resolves.toEqual(['openchamber', 'openchamber_squad']);
     await expect(gate({ metadata: {}, parentID: 'ses_parent' })).resolves.toEqual(['openchamber']);
-    await expect(gate({ metadata: { openchamber: { kind: 'workflow-agent', poolId: 'pool_run' } }, parentID: 'ses_parent' })).resolves.toEqual(['openchamber', 'openchamber_pool']);
+    await expect(gate({ metadata: { openchamber: { kind: 'workflow-agent', poolId: 'pool_run' } }, parentID: 'ses_parent' })).resolves.toEqual(['openchamber', 'openchamber_squad']);
     await expect(gate({ metadata: { openchamber: { kind: 'workflow-agent' } }, parentID: 'ses_parent' })).resolves.toEqual(['openchamber']);
-    await expect(gate({ data: { metadata: { openchamber: { kind: 'workflow-agent', poolId: 'pool_run' } }, parentID: 'ses_parent' } })).resolves.toEqual(['openchamber', 'openchamber_pool']);
+    await expect(gate({ data: { metadata: { openchamber: { kind: 'workflow-agent', poolId: 'pool_run' } }, parentID: 'ses_parent' } })).resolves.toEqual(['openchamber', 'openchamber_squad']);
   });
 });

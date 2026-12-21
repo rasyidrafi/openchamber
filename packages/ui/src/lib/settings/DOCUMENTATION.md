@@ -71,6 +71,14 @@ The chat has one activity view, so no setting chooses a mode. `activityRenderMod
 
 ## Decisions
 
+### Why an unmarked Flat list is ignored
+
+`gitChangesViewMode: 'flat'` without `gitChangesViewModeExplicit` is the old
+default, so the parser drops it and the store keeps its own value. Servers
+from before the marker return it for every user and discard the marker on a
+save. Reading it as Tree view instead would undo a Flat list pick on every
+sync with such a server. An unmarked `tree` was always a choice and reads as one.
+
 ### Why a bulk text retry reviews the failed machines again
 
 The editor compares exact text across all targets, including empty text. A missing item or failed read blocks the bulk write without erasing other machines' readable values. A confirmed write validates the scope before dispatching to each changed machine. After a partial save, the editor keeps the draft and re-reads only machines whose saves failed. A machine that already matches the draft needs no write; any other newly read text is shown for review before a second confirmation. The retry uses the baseline behind that review. Keeping current values abandons the remaining writes and reloads the results already saved.

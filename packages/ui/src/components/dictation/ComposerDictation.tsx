@@ -196,7 +196,7 @@ export const ComposerDictation: React.FC<ComposerDictationProps> = ({
     }, [onSendStart]);
 
     const confirmWith = React.useCallback((action: 'insert' | 'send', modifierHeld = false) => {
-        if (conversation) return conversation.end();
+        if (conversation) return conversation.finish();
         void confirmDictation(() => {
             pendingActionRef.current = action;
             pendingModifierRef.current = modifierHeld;

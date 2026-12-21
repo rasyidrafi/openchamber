@@ -36,7 +36,7 @@ const descriptors = new Map<string, PropertyDescriptor | undefined>();
 
 function Harness() {
     scroll = useChatTimelineScroll({
-        currentSessionId: 'session', currentSessionKey: 'runtime\n/repo\nsession', composerOverlayHeight: 0,
+        currentSessionId: sessionId, currentSessionKey: `runtime\n/repo\n${sessionId}`, composerOverlayHeight: 0,
         messageListRef: { current: {
             alignViewportAnchor: (anchor) => alignAnchor(anchor),
             unreadReplyStart: () => unreadEntry ? { anchor: { messageId: 'unread' }, index: 0 } : null,

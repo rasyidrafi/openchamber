@@ -52,8 +52,8 @@ afterEach(async () => {
   await fs.rm(dir, { recursive: true, force: true });
 });
 
-const call = async (action, parameters = {}, sessionID = 'ses_owner') => {
-  const result = await tool.execute({ tool: 'openchamber', sessionID, input: { action, ...parameters } });
+const call = async (action, parameters = {}, sessionID = 'ses_owner', name = 'openchamber_squad') => {
+  const result = await tool.execute({ tool: name, sessionID, input: { action, ...parameters } });
   if (!result.ok) throw new Error(result.error.message);
   return result.data;
 };
@@ -77,7 +77,9 @@ describe('a pool saved before the rename', () => {
   });
 
   it('answers a lead and a worker that still hold the old action and field names', async () => {
-    await expect(call('pool.status', { poolId })).resolves.toMatchObject({ squadId, running: 1 });
+    for (const name of ['openchamber', 'openchamber_pool']) {
+      await expect(call('pool.status', { poolId }, 'ses_owner', name)).resolves.toMatchObject({ squadId, running: 1 });
+    }
     await expect(call('pool.knowledge', { poolId, pool: { knowledge: ['Seen by the worker'] } }, 'ses_worker'))
       .resolves.toMatchObject({ facts: [{}, { text: 'Seen by the worker', source: 'build' }] });
     await expect(call('pool.status', { poolId }, 'ses_stranger')).rejects.toThrow(/not found/);
@@ -127,7 +129,7 @@ describe('the generated plugin', () => {
 
   it('turns an old call into one the advertised schema accepts, and never advertises the old names', async () => {
     const { tools, rename } = await load();
-    const { action } = tools.openchamber.input.properties;
+    const { action } = tools.openchamber_squad.input.properties;
     const input = rename({ action: 'pool.answer', parameters: { poolId, pool: { key: 'signing', answer: 'Keep "pool" as it is' } } });
     expect(action.enum).toContain(input.action);
     expect(input).toEqual({ action: 'squad.answer', parameters: { squadId: poolId, squad: { key: 'signing', answer: 'Keep "pool" as it is' } } });
