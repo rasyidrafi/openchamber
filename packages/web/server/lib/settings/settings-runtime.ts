@@ -59,7 +59,7 @@ export type SettingsRuntimeDependencies = Pick<Normalization,
   chatRoots?: string[];
 };
 
-export interface SettingsReadOptions { surface?: SettingsSurface | null; client?: string | null }
+export interface SettingsReadOptions { surface?: SettingsSurface | null; client?: string | null; strictProfile?: boolean }
 
 export interface SettingsWriteOptions extends SettingsReadOptions {
   profileUnreadable?: boolean;
@@ -574,17 +574,17 @@ export { readPersistedLocale } from './locale.js'; export const createSettingsRu
     return { status: 'ok', fields: result.document, revision: result.revision, missing: result.missing };
   };
 
-  const readSettingsWithStatus = async ({ surface = null }: SettingsReadOptions = {}, seeding = false): Promise<{ settings: SettingsDocument; profileUnreadable: boolean }> => {
-    const instance = await readInstanceSettingsFromDisk();
+  const readSettingsWithStatus = async ({ surface = null, strictProfile = false }: SettingsReadOptions = {}, seeding = false): Promise<{ settings: SettingsDocument; profileUnreadable: boolean }> => {
+    const instance = strictProfile ? await settingsFileState.readAuthoritativeSettings() : await readInstanceSettingsFromDisk();
     const preferences = await readPreferenceFields();
+    preferencesUnavailable = preferences.status === 'failed';
     if (preferences.status === 'failed') {
-      preferencesUnavailable = true;
+      if (strictProfile) throw new Error('Cannot read preferences.json');
       return { profileUnreadable: true, settings: { ...(preferences.fields ? instancePartOf(instance) : instance), ...flattenPreferences(preferences.fields ?? {}, normalizeSettingsSurface(surface)) } };
     }
-    preferencesUnavailable = false;
     if (preferences.status === 'missing') {
       try {
-        if (settingsFileState.isUnreadable('settings')) return { profileUnreadable: false, settings: instance };
+        if (strictProfile || settingsFileState.isUnreadable('settings')) return { profileUnreadable: false, settings: instance };
         if (!seeding) return await withSettingsRecoveryLock(SETTINGS_FILE_PATH, () => readSettingsWithStatus({ surface }, true));
         const seeded = seedPreferencesFrom(instance, Date.now());
         await writeJsonFileAtomic(PREFERENCES_FILE_PATH, serializePreferencesDocument(seeded), { expectedRevision: preferences.revision ?? 0 });
@@ -956,8 +956,8 @@ export { readPersistedLocale } from './locale.js'; export const createSettingsRu
     cleanupTempFiles: () => cleanupOrphanedSettingsTempFiles({ fsPromises, path, settingsFilePath: SETTINGS_FILE_PATH, preferencesFilePath: PREFERENCES_FILE_PATH }),
     readSettings: readSettingsFromDisk, readMigratedSettings, writeSettings: writeSettingsToDisk, exclusive,
   });
-  const applyChanges = async (resolveChanges: (current: SettingsDocument) => SettingsDocument, surface: SettingsSurface | null) => {
-    const { settings: current, profileUnreadable } = await readSettingsWithStatus({ surface });
+  const applyChanges = async (resolveChanges: (current: SettingsDocument) => SettingsDocument, surface: SettingsSurface | null, strictProfile: boolean) => {
+    const { settings: current, profileUnreadable } = await readSettingsWithStatus({ surface, strictProfile });
     const changes = resolveChanges(current);
     console.log('[persistSettings] Updating fields:', Object.keys(changes || {}).join(', ') || '(none)');
     const projectMembership = readProjectMembershipChanges(changes);
@@ -1040,14 +1040,14 @@ export { readPersistedLocale } from './locale.js'; export const createSettingsRu
   };
 
   const profileSync = createProfileSync({ enqueue, exclusive, settingsFileState, readPreferenceFields, writeJsonFileAtomic, applyRuntimeSettings, settingsFilePath: SETTINGS_FILE_PATH, preferencesFilePath: PREFERENCES_FILE_PATH });
-  const persistResolvedSettings = async (resolveChanges: (current: SettingsDocument) => SettingsDocument, { surface = null, client = null }: SettingsReadOptions = {}, pathsIn: SettingsDocument = {}) => {
+  const persistResolvedSettings = async (resolveChanges: (current: SettingsDocument) => SettingsDocument, { surface = null, client = null, strictProfile = false }: SettingsReadOptions = {}, pathsIn: SettingsDocument = {}) => {
     return enqueue(async () => {
       await refreshCanonicalPaths(
-        await readSettingsFromDisk({ surface }),
+        await readSettingsFromDisk({ surface, strictProfile }),
         pathsIn,
         { projects: projectMembershipPaths(pathsIn) },
       );
-      const { current, next, changedKeys, refusedKeys, retried } = await exclusive.exclusiveSave(async (attempt) => ({ ...await applyChanges(resolveChanges, surface), retried: attempt > 1 }));
+      const { current, next, changedKeys, refusedKeys, retried } = await exclusive.exclusiveSave(async (attempt) => ({ ...await applyChanges(resolveChanges, surface, strictProfile), retried: attempt > 1 }));
       await applyRuntimeSettings(retried ? {} : current, next, changedKeys);
       profileSync.notify(changeOfSave(changedKeys, client));
       if (refusedKeys.length > 0) throw new Error(`Cannot replace unreadable preferences.json; not saved: ${refusedKeys.join(', ')}`);

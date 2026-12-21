@@ -4,6 +4,7 @@ import type nodePath from 'node:path';
 import type nodeCrypto from 'node:crypto';
 import type { Application, QueryValue, Request } from '../shared/http-contracts.js';
 import type { SettingsDocument } from '../settings/settings-helpers.js';
+import type { SettingsReadOptions } from '../settings/settings-runtime.js';
 import { isString } from '../shared/object-guards.js';
 
 import { INERT_IMAGE_CSP, injectSvgRootColor } from './project-icon-routes.js';
@@ -23,7 +24,7 @@ export interface ProviderLogoDependencies {
   crypto: Pick<typeof nodeCrypto, 'createHash'>;
   openchamberDataDir: string;
   readSettingsFromDiskMigrated: () => Promise<SettingsDocument>;
-  persistResolvedSettings: (resolve: (current: SettingsDocument) => ProviderLogoSettingsUpdate) => Promise<SettingsDocument>;
+  persistResolvedSettings: (resolve: (current: SettingsDocument) => ProviderLogoSettingsUpdate, options?: SettingsReadOptions) => Promise<SettingsDocument>;
 }
 
 interface LogoUploadBody {
@@ -81,8 +82,11 @@ const parseLogoDataUrl = (value: LogoUploadBody['dataUrl']): ParsedLogo => {
   return { ok: true, mime, bytes };
 };
 
-export const registerProviderLogoRoutes = (app: Application, dependencies: ProviderLogoDependencies) => {
-  const { fsPromises, path, crypto, openchamberDataDir, readSettingsFromDiskMigrated, persistResolvedSettings } = dependencies;
+const logoWrites = new Map<string, Promise<unknown>>();
+let lastUpdatedAt = 0;
+
+export const createProviderLogoStorage = (dependencies: Omit<ProviderLogoDependencies, 'readSettingsFromDiskMigrated'>) => {
+  const { fsPromises, path, crypto, openchamberDataDir, persistResolvedSettings } = dependencies;
   const logosDirPath = path.join(openchamberDataDir, 'provider-logos');
 
   const filePrefix = (providerId: string) => `provider-${crypto.createHash('sha1').update(providerId).digest('hex')}-`;
@@ -91,7 +95,6 @@ export const registerProviderLogoRoutes = (app: Application, dependencies: Provi
     `${filePrefix(providerId)}${logo.updatedAt}.${PROVIDER_LOGO_EXTENSIONS.get(logo.mime)}`,
   );
 
-  let lastUpdatedAt = 0;
   const nextUpdatedAt = () => {
     lastUpdatedAt = Math.max(Date.now(), lastUpdatedAt + 1);
     return lastUpdatedAt;
@@ -112,28 +115,54 @@ export const registerProviderLogoRoutes = (app: Application, dependencies: Provi
     }
   };
 
-  const queues = new Map<string, Promise<ProviderLogo | void>>();
-  const serialize = <Result extends ProviderLogo | void>(providerId: string, task: () => Promise<Result>) => {
-    const run = (queues.get(providerId) ?? Promise.resolve()).then(task);
+  const serialize = <Result>(providerId: string, task: () => Promise<Result>) => {
+    const key = path.join(logosDirPath, filePrefix(providerId));
+    const run = (logoWrites.get(key) ?? Promise.resolve()).then(task);
     const tail = run.catch(() => {});
-    queues.set(providerId, tail);
+    logoWrites.set(key, tail);
     void tail.then(() => {
-      if (queues.get(providerId) === tail) queues.delete(providerId);
+      if (logoWrites.get(key) === tail) logoWrites.delete(key);
     });
     return run;
   };
 
-  const writeLogoSetting = async (providerId: string, logo: ProviderLogo | null) => {
+  const writeLogoSetting = async (providerId: string, logo: ProviderLogo | null, update?: (current: SettingsDocument) => SettingsDocument) => {
     const settings = await persistResolvedSettings((current) => {
       const others = Object.entries(current.customProviderLogos ?? {}).filter(([id]) => id !== providerId);
-      return { customProviderLogos: Object.fromEntries(logo ? [...others, [providerId, logo]] : others) };
-    });
+      return { ...update?.(current), customProviderLogos: Object.fromEntries(logo ? [...others, [providerId, logo]] : others) };
+    }, update ? { strictProfile: true } : undefined);
     const stored = hasLogoEntries(settings?.customProviderLogos) ? settings.customProviderLogos[providerId] : undefined;
     if (logo ? (hasLogoFields(stored) ? stored.updatedAt : undefined) !== logo.updatedAt : stored) {
       throw new Error('The provider logo setting was not saved');
     }
   };
 
+  return {
+    read: (providerId: string, logo: ProviderLogo, readFile: (filePath: string) => Promise<Buffer> = fsPromises.readFile) => readFile(logoPath(providerId, logo)),
+    write: (providerId: string, image: { mime: string; bytes: Buffer }, update?: (current: SettingsDocument) => SettingsDocument) => serialize(providerId, async () => {
+      const next = { mime: image.mime, updatedAt: nextUpdatedAt() };
+      const filePath = logoPath(providerId, next);
+      await fsPromises.mkdir(logosDirPath, { recursive: true });
+      await fsPromises.writeFile(filePath, image.bytes, { flag: 'wx' });
+      try {
+        await writeLogoSetting(providerId, next, update);
+      } catch (error) {
+        await fsPromises.unlink(filePath).catch(() => {});
+        throw error;
+      }
+      await removeLogoFiles(providerId, filePath);
+      return next;
+    }),
+    remove: (providerId: string) => serialize(providerId, async () => {
+      await writeLogoSetting(providerId, null);
+      await removeLogoFiles(providerId, null);
+    }),
+  };
+};
+
+export const registerProviderLogoRoutes = (app: Application, dependencies: ProviderLogoDependencies) => {
+  const { readSettingsFromDiskMigrated } = dependencies;
+  const storage = createProviderLogoStorage(dependencies);
   app.get('/api/provider/:providerId/logo', async (req, res) => {
     const providerId = readProviderId(req);
     if (!providerId) {
@@ -151,7 +180,7 @@ export const registerProviderLogoRoutes = (app: Application, dependencies: Provi
 
       let data;
       try {
-        data = await fsPromises.readFile(logoPath(providerId, { mime, updatedAt: logo.updatedAt }));
+        data = await storage.read(providerId, { mime, updatedAt: logo.updatedAt });
       } catch (error) {
         if (hasErrorCode(error) && error.code === 'ENOENT') {
           return res.status(404).json({ error: 'Provider logo not found' });
@@ -192,20 +221,7 @@ export const registerProviderLogoRoutes = (app: Application, dependencies: Provi
     }
 
     try {
-      const logo = await serialize(providerId, async () => {
-        const next = { mime: parsed.mime, updatedAt: nextUpdatedAt() };
-        const filePath = logoPath(providerId, next);
-        await fsPromises.mkdir(logosDirPath, { recursive: true });
-        await fsPromises.writeFile(filePath, parsed.bytes);
-        try {
-          await writeLogoSetting(providerId, next);
-        } catch (error) {
-          await fsPromises.unlink(filePath).catch(() => {});
-          throw error;
-        }
-        await removeLogoFiles(providerId, filePath);
-        return next;
-      });
+      const logo = await storage.write(providerId, parsed);
       return res.json({ logo });
     } catch (error) {
       console.warn('Failed to upload provider logo:', error);
@@ -220,10 +236,7 @@ export const registerProviderLogoRoutes = (app: Application, dependencies: Provi
     }
 
     try {
-      await serialize(providerId, async () => {
-        await writeLogoSetting(providerId, null);
-        await removeLogoFiles(providerId, null);
-      });
+      await storage.remove(providerId);
       return res.json({ logo: null });
     } catch (error) {
       console.warn('Failed to remove provider logo:', error);

@@ -322,11 +322,24 @@ export function createGitIdentityStore({
     writeState({ profiles });
     return result;
   });
+  const patchPortableProfile = (id: string, change: (current: StoredGitIdentityProfile | null) =>
+    Pick<PublicGitIdentityProfile, 'name' | 'userName' | 'userEmail' | 'color' | 'icon'>,
+  ) => transact(() => {
+    const state = readState();
+    const index = state.profiles.findIndex((profile) => profile.id === id);
+    const current = state.profiles[index] ?? null;
+    const { name, userName, userEmail, color, icon } = change(current);
+    const profile = { ...(current ?? { account: null, transport: 'system' }), id, name, userName, userEmail, color, icon };
+    if (index < 0) state.profiles.push(profile);
+    else state.profiles[index] = profile;
+    writeState(state, true);
+    return profile;
+  });
   const subscribeChanges = (notify: (hint?: { origin: 'user' }) => void) => {
     changes.add(notify);
     return () => { changes.delete(notify); };
   };
-  return Object.freeze({ loadProfiles, saveProfiles, getProfiles, getProfile, createProfile, updateProfile, deleteProfile, importProfile, subscribeChanges });
+  return Object.freeze({ loadProfiles, saveProfiles, getProfiles, getProfile, createProfile, updateProfile, deleteProfile, importProfile, patchPortableProfile, subscribeChanges });
 }
 
 const stores = new Map<string, ReturnType<typeof createGitIdentityStore>>();

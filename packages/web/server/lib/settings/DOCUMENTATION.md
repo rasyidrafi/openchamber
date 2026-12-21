@@ -22,6 +22,10 @@ This module owns OpenChamber's settings persistence: the instance and profile fi
 
 ## Decisions
 
+### Why machine sync uses strict profile reads and writes
+
+Display readers can keep serving the last valid snapshot during a file error. Machine sync needs the current profile to compare values and recheck a write. `strictProfile` rejects an unreadable file before resolving the mutation inside the save queue, including after an outside edit causes a retry.
+
 ### Catalog imports preserve the local Git identity
 
 `readAuthoritativeSkillCatalogs` checks the current instance settings file

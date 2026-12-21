@@ -32,6 +32,8 @@ import { getBearerTokenFromRequest } from '../ui-auth/ui-auth.js';
 import { createNodeStatusPublisher } from '../node-self/status-publisher.js';
 import { createNodeStatusReader, defaultSlotCount } from '../node-self/status.js';
 import { machineNameStore, registerMachinePreferences } from './preferences.js';
+import { registerMachineSync } from '../machine-sync/routes.js';
+import { createLocalSync } from '../machine-sync/local.js';
 import { openMachineFilePayload } from '../node-self/file-seal.js';
 import type { RelayIdentity } from '../relay/identity.js';
 import { readOpenCodeCatalog } from '../small-model/client.js';
@@ -596,12 +598,13 @@ export function createMachinesRuntime<Settings>({ dataDir, pendingWorkflowNodes,
   };
 
   let workflowAgents: ReturnType<typeof registerNodeWorkflowAgents> | undefined;
-  const registerRoutes = (app: Application, express: ExpressFactory, tunnelScope: { classifyRequestScope: (req: Request) => string }, workflow: Pick<NodeWorkflowAgentsOptions, 'sessions' | 'schemaEnabled' | 'holdAnswer' | 'poolMailbox'>) => {
+  const registerRoutes = (app: Application, express: ExpressFactory, tunnelScope: { classifyRequestScope: (req: Request) => string }, workflow: Pick<NodeWorkflowAgentsOptions, 'sessions' | 'schemaEnabled' | 'holdAnswer' | 'poolMailbox'>, settings: Parameters<typeof createLocalSync>[0]) => {
     const agentsOffFor = async (req: Request) => (await clientOf(req))?.client?.agentsOff;
     registerHubAgentGate(app, agentsOffFor, express);
     workflowAgents = registerNodeWorkflowAgents(app, { ...workflow, dataDir, hubOf: hubCallerOf, agentsOff: agentsOffFor, outbox: () => outbox, reserveSlot });
     registerNodeSelfRoutes(app, { readStatus: status.read, readProjects: projects, readSidebar: async () => nodeSidebarOf(await readSettings({ surface: process.env.OPENCHAMBER_RUNTIME === 'desktop' ? 'desktop' : 'web' })), isActiveClientToken: async (token, req) => Boolean(await authenticateClientToken(token, req)), hubOf: hubCallerOf, agentsOff: agentsOffFor, outbox, writeSlotSetting });
     const fromHub = async (req: Request) => urlTokenClientOf(req)?.client?.clientKind === HUB_CLIENT_KIND || Boolean(await noTransit.identify(req));
+    registerMachineSync(app, express, { local: createLocalSync(settings, dataDir), paired: async req => Boolean(await hubCallerOf(req)), fromHub, remote: delegation.callJson });
     registerMachinePreferences(app, express, {
       read: readSettings, update: updateSettings, defaultSlots: () => defaultSlotCount(hardware()),
       hostname, label, version, busy: async () => (await status.readSlots()).busy,

@@ -36,6 +36,7 @@ const INTERNAL_NODE_ROUTES = [
   '/api/openchamber/node/outbox',
   '/api/openchamber/node/slots',
   '/api/openchamber/node/preferences',
+  '/api/openchamber/node/sync',
   '/api/openchamber/node/satellite',
   '/api/openchamber/node/projects/files',
   '/api/openchamber/node/session-move',
