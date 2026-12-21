@@ -118,7 +118,7 @@ test('in a lead, "From chat" on a note taken from a message the Chat view hides 
     };
     const notes = (
         <section data-notes="">
-            <NotesSection projectRef={{ id: 'repo', path: directory }} notes={[note]} disabled={false} query="" pinnedNoteIds={new Set()}
+            <NotesSection projectRef={{ id: 'repo', path: directory }} notes={[note]} disabled={false} query="" emptyState={null} pinnedNoteIds={new Set()}
                 onTogglePinned={async () => true} openNoteId={null} onOpenNote={() => {}} split={false} />
         </section>
     );

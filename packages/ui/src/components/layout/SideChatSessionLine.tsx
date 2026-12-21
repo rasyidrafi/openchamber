@@ -1,8 +1,10 @@
 import React from 'react';
 
 import { shownEffortLabel } from '@/components/chat/mobileControlsUtils';
+import { Icon } from '@/components/icon/Icon';
 import { HeaderPlaceMark } from '@/components/session/spaces/HeaderPlaceMark';
 import { useSessionPlace } from '@/components/session/useSessionPlace';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { builtinAgentLabel } from '@/lib/agentLabel';
 import { isChatDirectoryPath } from '@/lib/chatDirectories';
 import { useI18n } from '@/lib/i18n';
@@ -35,24 +37,29 @@ export const SideChatSessionLine: React.FC<{ sessionId: string; directory: strin
   const modelName = modelId ? getProviderModelDisplayName(provider, modelId) || null : null;
   const hasLevels = Boolean(modelId) && modelVariantNames(findCatalogModel(provider?.models, modelId ?? '')).length > 0;
   const effort = modelName && hasLevels ? shownEffortLabel(session?.model?.variant) : null;
-  const tail = [agent, modelName].filter(Boolean);
-  if (!projectLabel && !branchLabel && tail.length === 0) return null;
+  if (!projectLabel && !branchLabel && !agent && !modelName) return null;
 
   return (
-    <div className="flex h-7 shrink-0 items-center gap-1.5 px-3 typography-micro text-muted-foreground select-none">
-      {projectLabel ? <span dir="auto" className="max-w-full shrink-0 truncate">{projectLabel}</span> : null}
-      <span className="flex min-w-0 shrink items-center gap-1.5 empty:hidden">
+    <div className="flex h-7 shrink-0 items-center justify-between gap-4 px-3 typography-micro text-muted-foreground select-none">
+      <span className="flex min-w-0 items-center gap-3 [&_svg]:size-3.5">
+        {projectLabel ? <span className="flex min-w-0 items-center gap-1">
+          <Icon name="folder" className="shrink-0" />
+          <span dir="auto" className="truncate text-foreground" title={projectLabel}>{projectLabel}</span>
+        </span> : null}
         <HeaderPlaceMark directory={openDirectory || null} branch={branchLabel} draft={false} />
       </span>
-      {tail.length > 0 ? (
-        <span dir="auto" className="min-w-0 grow truncate">
-          {tail.map((part, index) => (
-            <React.Fragment key={index}>
-              {index > 0 || projectLabel || branchLabel ? <span className="whitespace-pre">{index > 0 ? ' · ' : '· '}</span> : null}
-              {part}
-            </React.Fragment>
-          ))}
-          {effort ? <span className="whitespace-pre opacity-60">{' / '}{effort}</span> : null}
+      {agent || modelName ? (
+        <span className="flex min-w-0 items-center gap-1.5">
+          <Icon name="robot-2" className="size-3.5 shrink-0" />
+          {agent ? <span dir="auto" className="truncate text-foreground" title={agent}>{agent}</span> : null}
+          {agent && modelName ? <span aria-hidden="true" className="opacity-60">·</span> : null}
+          {modelName ? <Tooltip>
+            <TooltipTrigger asChild><span dir="auto" tabIndex={0} className="truncate focus-visible:text-foreground">{modelName}</span></TooltipTrigger>
+            <TooltipContent side="top">
+              {modelName}
+              {effort ? <div>{t('chat.parallel.models.effortAria', { effort })}</div> : null}
+            </TooltipContent>
+          </Tooltip> : null}
         </span>
       ) : null}
     </div>
