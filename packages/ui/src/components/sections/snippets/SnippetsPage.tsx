@@ -20,6 +20,9 @@ import type { Snippet } from '@/types/snippet';
 import { ScrollableOverlay } from '@/components/ui/ScrollableOverlay';
 import { isVSCodeRuntime } from '@/lib/desktop';
 import { useSettingsTarget } from '@/lib/settings/machine-target';
+import { LibraryPageTargets } from '@/hooks/useLibraryBulkScope';
+import { ScopedSnippetEditor } from './ScopedSnippetEditor';
+import { useScopedSnippetSelection } from './scopedSnippetSelection';
 
 interface SnippetForm {
   name: string;
@@ -53,6 +56,21 @@ type ContentMode = 'edit' | 'preview';
 type PreviewState = { status: 'loading' } | { status: 'ready'; text: string } | { status: 'failed' };
 
 export const SnippetsPage: React.FC = () => {
+  const scope = React.useContext(LibraryPageTargets);
+  return scope ? <ScopedSnippetsPage scope={scope} /> : <SingleSnippetsPage />;
+};
+
+function ScopedSnippetsPage({ scope }: { scope: NonNullable<React.ContextType<typeof LibraryPageTargets>> }) {
+  const name = useScopedSnippetSelection(scope.setFieldDirty);
+  const { t } = useI18n();
+  return name ? <ScopedSnippetEditor key={name} name={name} scope={scope} /> : (
+    <div className="flex h-full items-center justify-center text-center text-muted-foreground">
+      <div><Icon name="file-text" className="mx-auto mb-3 size-12 opacity-50" /><p className="typography-ui-label">{t('settings.snippets.page.empty.title')}</p><p className="typography-meta mt-1">{t('settings.snippets.page.empty.description')}</p></div>
+    </div>
+  );
+}
+
+const SingleSnippetsPage: React.FC = () => {
   const useSnippetsStore = useSettingsSnippetsStore();
   const { t } = useI18n();
   const { selectedSnippetName, snippets, snippetDraft } = useSnippetsStore(useShallow((s) => ({

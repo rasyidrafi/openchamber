@@ -14,6 +14,8 @@ import { thirdPartyIntegrationI18n } from './third-party-integrations.i18n';
 import { extensionCatalogI18n } from './extension-catalog.i18n';
 import { extensionPowersI18n } from './extension-powers.i18n';
 export const settingsDict = {
+  'settings.skills.scoped.singleEnvironment': 'Wybierz jedno środowisko, aby zarządzać strukturą umiejętności i plików pomocniczych.',
+  'settings.skills.scoped.inheritedDeny': 'Reguła spoza tego zakresu wyłącza tę umiejętność. Zmień regułę w miejscu, w którym ją ustawiono, zanim włączysz tu umiejętność.',
   'settings.voice.call.title': 'Rozmowa głosowa',
   'settings.voice.call.accountVoice': 'Głos jest ustawiany na Twoim koncie.',
   'settings.voice.call.readOnly': 'Ten klient nie może zmieniać ustawień rozmów głosowych.',
@@ -556,6 +558,7 @@ export const settingsDict = {
   'settings.magicPrompts.page.status.inheritedFromGlobal': 'Odziedziczone z nadpisania globalnego',
   'settings.magicPrompts.page.actions.removeProjectOverride': 'Usuń nadpisanie projektu',
   'settings.magicPrompts.page.actions.resetAllProjectOverrides': 'Usuń wszystkie nadpisania projektu',
+  'settings.magicPrompts.page.resetReview': 'Nadpisania się zmieniły. Sprawdź te wartości przed ponowną próbą resetowania.',
   'settings.magicPrompts.page.actions.retry': 'Spróbuj ponownie',
   'settings.magicPrompts.page.error.loadFailed': 'Nie udało się załadować Magicznych Promptów: {reason}',
   'settings.magicPrompts.page.error.projectInvalid': 'Nie można odczytać pliku projektu: {reason}. Popraw plik i spróbuj ponownie.',

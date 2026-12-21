@@ -14,6 +14,8 @@ import { thirdPartyIntegrationI18n } from './third-party-integrations.i18n';
 import { extensionCatalogI18n } from './extension-catalog.i18n';
 import { extensionPowersI18n } from './extension-powers.i18n';
 export const settingsDict = {
+  'settings.skills.scoped.singleEnvironment': 'اختر بيئة واحدة لإدارة بنية المهارات والملفات المساندة.',
+  'settings.skills.scoped.inheritedDeny': 'تعطّل سياسة خارج هذا النطاق هذه المهارة. غيّر السياسة حيث تم تعيينها قبل تفعيل المهارة هنا.',
   'settings.voice.call.title': 'مكالمة صوتية',
   'settings.voice.call.accountVoice': 'يتحكم حسابك في الصوت.',
   'settings.voice.call.readOnly': 'لا يمكن لهذا العميل تغيير إعدادات المكالمات الصوتية.',
@@ -2895,6 +2897,7 @@ export const settingsDict = {
   'settings.magicPrompts.page.status.inheritedFromGlobal': 'موروث من التخصيص العام',
   'settings.magicPrompts.page.actions.removeProjectOverride': 'إزالة تخصيص المشروع',
   'settings.magicPrompts.page.actions.resetAllProjectOverrides': 'إزالة كل تخصيصات المشروع',
+  'settings.magicPrompts.page.resetReview': 'تغيّرت التخصيصات. راجع هذه القيم قبل إعادة محاولة الضبط.',
   'settings.magicPrompts.page.actions.retry': 'إعادة المحاولة',
   'settings.magicPrompts.page.error.loadFailed': 'تعذّر تحميل الموجّهات السحرية: {reason}',
   'settings.magicPrompts.page.error.projectInvalid': 'تعذّرت قراءة ملف المشروع: {reason}. أصلح الملف ثم أعد المحاولة.',

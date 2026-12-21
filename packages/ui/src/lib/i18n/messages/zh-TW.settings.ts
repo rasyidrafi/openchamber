@@ -14,6 +14,8 @@ import { thirdPartyIntegrationI18n } from './third-party-integrations.i18n';
 import { extensionCatalogI18n } from './extension-catalog.i18n';
 import { extensionPowersI18n } from './extension-powers.i18n';
 export const settingsDict = {
+  'settings.skills.scoped.singleEnvironment': '選擇單一環境以管理技能與輔助檔案的結構。',
+  'settings.skills.scoped.inheritedDeny': '此範圍之外的原則停用了這項技能。請先到設定該原則的位置變更原則，再於此處啟用技能。',
   'settings.voice.call.title': '語音通話',
   'settings.voice.call.accountVoice': '語音由你的帳戶控制。',
   'settings.voice.call.readOnly': '此用戶端無法變更語音通話設定。',
@@ -2751,6 +2753,7 @@ export const settingsDict = {
   'settings.magicPrompts.page.status.inheritedFromGlobal': '繼承自全域覆寫',
   'settings.magicPrompts.page.actions.removeProjectOverride': '移除專案覆寫',
   'settings.magicPrompts.page.actions.resetAllProjectOverrides': '移除全部專案覆寫',
+  'settings.magicPrompts.page.resetReview': '覆寫內容已變更。請檢查這些值後再重試重設。',
   'settings.magicPrompts.page.actions.retry': '重試',
   'settings.magicPrompts.page.error.loadFailed': '載入魔法提示詞失敗：{reason}',
   'settings.magicPrompts.page.error.projectInvalid': '無法讀取專案檔案：{reason}。請修正該檔案後重試。',

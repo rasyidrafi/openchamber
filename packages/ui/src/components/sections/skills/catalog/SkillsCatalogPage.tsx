@@ -31,6 +31,11 @@ import { AddCatalogDialog } from './AddCatalogDialog';
 import { InstallSkillDialog } from './InstallSkillDialog';
 import { SkillsCatalogRows } from './SkillsCatalogRows';
 import { skillCatalogUrl } from './skillCatalogUrl';
+import { LibraryPageTargets } from '@/hooks/useLibraryBulkScope';
+import { useLibraryRead } from '@/hooks/useLibraryRead';
+import { ScopedFieldLayers } from '@/components/sections/shared/ScopedFieldLayers';
+import { installBadge, planScopedInstall, planScopedUninstall, readScopedCatalog, scopedItemKey } from './scopedCatalog';
+import { ScopedCatalogDialog } from './ScopedCatalogDialog';
 
 type SkillsMode = 'manual' | 'external';
 
@@ -148,23 +153,20 @@ const SourceCard: React.FC<{
 };
 
 export const SkillsCatalogPage: React.FC<SkillsCatalogPageProps> = (props) => {
-  const store = useCatalogPageStore();
-  return <CatalogStoreContext.Provider value={store}><CatalogContent {...props} /></CatalogStoreContext.Provider>;
+  const scope = React.useContext(LibraryPageTargets);
+  return scope ? <ScopedCatalogContent {...props} scope={scope} /> : <MachineCatalogContent {...props} />;
 };
-const CatalogContent: React.FC<SkillsCatalogPageProps> = ({ mode, onModeChange, showModeTabs = true }) => {
-  const { t } = useI18n();
-  const {
-    sources,
-    itemsBySource,
-    selectedSourceId,
-    setSelectedSource,
-    loadCatalog,
-    loadSource,
-    isLoadingCatalog,
-    isLoadingSource,
-    loadedSourceIds,
-    lastCatalogError,
-  } = useSkillsCatalogStore(useShallow((s) => ({
+
+type CatalogView = Pick<Parameters<Parameters<typeof useSkillsCatalogStore>[0]>[0], 'sources' | 'itemsBySource' | 'selectedSourceId'
+  | 'setSelectedSource' | 'loadCatalog' | 'loadSource' | 'isLoadingCatalog' | 'isLoadingSource' | 'loadedSourceIds' | 'lastCatalogError'>;
+
+function MachineCatalogContent(props: SkillsCatalogPageProps) {
+  const store = useCatalogPageStore();
+  return <CatalogStoreContext.Provider value={store}><MachineCatalogView {...props} /></CatalogStoreContext.Provider>;
+}
+
+function MachineCatalogView(props: SkillsCatalogPageProps) {
+  const view = useSkillsCatalogStore(useShallow((s) => ({
     sources: s.sources,
     itemsBySource: s.itemsBySource,
     selectedSourceId: s.selectedSourceId,
@@ -176,6 +178,36 @@ const CatalogContent: React.FC<SkillsCatalogPageProps> = ({ mode, onModeChange, 
     loadedSourceIds: s.loadedSourceIds,
     lastCatalogError: s.lastCatalogError,
   })));
+  return <CatalogContent {...props} view={view} />;
+}
+
+type Scope = NonNullable<React.ContextType<typeof LibraryPageTargets>>;
+type ScopedData = Awaited<ReturnType<typeof readScopedCatalog>>;
+const emptySources: SkillsCatalogSource[] = [];
+const emptyItems: CatalogView['itemsBySource'] = {};
+const noLoad = async () => false;
+
+function ScopedCatalogContent({ scope, ...props }: SkillsCatalogPageProps & { scope: Scope }) {
+  const { targets, blocked, assertCurrent } = scope;
+  const [selected, setSelected] = React.useState<string | null>(null);
+  const [refresh, setRefresh] = React.useState(false);
+  const read = React.useCallback((signal: AbortSignal) => readScopedCatalog(targets, assertCurrent, signal, refresh), [targets, assertCurrent, refresh]);
+  const { value, reload } = useLibraryRead(targets.length && !blocked ? read : null);
+  const sources = value?.sources ?? emptySources;
+  const loadedSourceIds = React.useMemo(() => Object.fromEntries(sources.map(({ id }) => [id, true])), [sources]);
+  const reloadCatalog = async () => { setRefresh(true); reload(); return true; };
+  return <CatalogContent {...props} scoped={{ scope, data: value }} view={{
+    sources, itemsBySource: value?.itemsBySource ?? emptyItems, selectedSourceId: sources.some(({ id }) => id === selected) ? selected : sources[0]?.id ?? null,
+    setSelectedSource: setSelected, loadCatalog: reloadCatalog, loadSource: reloadCatalog, isLoadingCatalog: !blocked && !value,
+    isLoadingSource: false, loadedSourceIds, lastCatalogError: null,
+  }} />;
+}
+
+const CatalogContent: React.FC<SkillsCatalogPageProps & { view: CatalogView; scoped?: { scope: Scope; data?: ScopedData } }> = ({ mode, onModeChange, showModeTabs = true, view, scoped }) => {
+  const { t } = useI18n();
+  const { sources, itemsBySource, selectedSourceId, setSelectedSource, loadCatalog, loadSource, isLoadingCatalog, isLoadingSource, loadedSourceIds, lastCatalogError } = view;
+  const loadMachineCatalog = scoped ? noLoad : loadCatalog;
+  const loadMachineSource = scoped ? noLoad : loadSource;
 
   const [search, setSearch] = React.useState('');
   const [catalogDialogOpen, setCatalogDialogOpen] = React.useState(false);
@@ -187,13 +219,14 @@ const CatalogContent: React.FC<SkillsCatalogPageProps> = ({ mode, onModeChange, 
   const [isUninstalling, setIsUninstalling] = React.useState(false);
   const [isRemovingCatalog, setIsRemovingCatalog] = React.useState(false);
   const [isRemoveCatalogDialogOpen, setIsRemoveCatalogDialogOpen] = React.useState(false);
+  const [scopedDialog, setScopedDialog] = React.useState<React.ComponentProps<typeof ScopedCatalogDialog>['action'] | null>(null);
   const searchInputRef = React.useRef<HTMLInputElement | null>(null);
   const deleteSkill = useSkillsStore((state) => state.deleteSkill);
   const settingsDirectory = useSettingsDirectory();
 
   React.useEffect(() => {
-    void loadCatalog();
-  }, [loadCatalog]);
+    void loadMachineCatalog();
+  }, [loadMachineCatalog]);
 
   React.useEffect(() => {
     const unloaded = sources.filter((src) => !loadedSourceIds[src.id]);
@@ -206,21 +239,21 @@ const CatalogContent: React.FC<SkillsCatalogPageProps> = ({ mode, onModeChange, 
         if (cancelled) {
           return;
         }
-        await loadSource(src.id);
+        await loadMachineSource(src.id);
       }
     };
     void loadRest();
     return () => {
       cancelled = true;
     };
-  }, [sources, loadedSourceIds, loadSource]);
+  }, [sources, loadedSourceIds, loadMachineSource]);
 
   React.useEffect(() => {
     if (!selectedSourceId || loadedSourceIds[selectedSourceId]) {
       return;
     }
-    void loadSource(selectedSourceId);
-  }, [selectedSourceId, loadedSourceIds, loadSource]);
+    void loadMachineSource(selectedSourceId);
+  }, [selectedSourceId, loadedSourceIds, loadMachineSource]);
 
   React.useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -251,29 +284,41 @@ const CatalogContent: React.FC<SkillsCatalogPageProps> = ({ mode, onModeChange, 
 
   const selectedSource = React.useMemo(() => sources.find((s) => s.id === selectedSourceId) || null, [sources, selectedSourceId]);
 
-  const isCustomSource = Boolean(selectedSourceId && selectedSourceId.startsWith('custom:'));
+  const scopedRemoval = selectedSourceId ? scoped?.data?.removals.get(selectedSourceId) : undefined;
+  const isCustomSource = scoped ? !!scopedRemoval : Boolean(selectedSourceId?.startsWith('custom:'));
 
   const itemKey = React.useCallback((item: SkillsCatalogItem) => `${item.sourceId}:${item.skillDir}`, []);
   const selectedItems = React.useMemo(
     () => filtered.filter((item) => selectedSkillKeys.has(itemKey(item))),
     [filtered, itemKey, selectedSkillKeys],
   );
+  const scopedRows = scoped?.data?.rows;
+  const actions = React.useMemo(() => new Map(filtered.map((item) => {
+    const row = scopedRows?.get(scopedItemKey(item));
+    const installation = row ? installBadge(row) : undefined;
+    const missing = installation?.groups.find(({ value }) => value === 'missing');
+    const steps = row && missing ? planScopedInstall(row, 'opencode') : [];
+    const installable = steps.some((step) => step.status === 'ready') && steps.every((step) => step.status !== 'unavailable' && step.status !== 'differentRevision');
+    const uninstall = row ? planScopedUninstall(row) : [];
+    return [item, { row, installation, missing, installable, uninstallable: uninstall.some((step) => step.status === 'ready')
+      && uninstall.every((step) => step.status !== 'unavailable') }];
+  })), [filtered, scopedRows]);
+  const isScoped = !!scoped;
+  const canInstall = React.useCallback((item: SkillsCatalogItem) => isScoped ? actions.get(item)?.installable : !item.installed?.isInstalled && item.installable, [isScoped, actions]);
+  const canUninstall = React.useCallback((item: SkillsCatalogItem) => isScoped ? actions.get(item)?.uninstallable : item.installed?.isInstalled && item.installed.scope && item.installed.source, [isScoped, actions]);
   const selectedSourceForBatch = selectedItems[0]?.sourceId ?? (isSearching
-    ? filtered.find((item) => item.installable || item.installed?.isInstalled)?.sourceId
+    ? filtered.find((item) => canInstall(item) || canUninstall(item))?.sourceId
     : selectedSourceId);
-  const selectedToInstall = selectedItems.filter((item) => !item.installed?.isInstalled);
-  const selectedToUninstall = selectedItems.filter((item) => item.installed?.isInstalled && item.installed.scope && item.installed.source);
-  const selectableItems = filtered.filter((item) => (
-    (item.installed?.isInstalled ? item.installed.scope && item.installed.source : item.installable)
-    && item.sourceId === selectedSourceForBatch
-  ));
+  const selectedToInstall = selectedItems.filter(canInstall);
+  const selectedToUninstall = selectedItems.filter(canUninstall);
+  const selectableItems = filtered.filter((item) => (canInstall(item) || canUninstall(item)) && item.sourceId === selectedSourceForBatch);
   const batchSourceLabel = sources.find((source) => source.id === selectedSourceForBatch)?.label;
   const allSelected = selectableItems.length > 0 && selectableItems.every((item) => selectedSkillKeys.has(itemKey(item)));
 
   React.useEffect(() => {
-    const availableKeys = new Set(filtered.filter((item) => item.installable || item.installed?.isInstalled).map(itemKey));
+    const availableKeys = new Set(filtered.filter((item) => canInstall(item) || canUninstall(item)).map(itemKey));
     setSelectedSkillKeys((current) => new Set([...current].filter((key) => availableKeys.has(key))));
-  }, [filtered, itemKey]);
+  }, [filtered, itemKey, canInstall, canUninstall]);
 
   const toggleSelectedSkill = (item: SkillsCatalogItem, checked: boolean) => {
     const key = itemKey(item);
@@ -300,8 +345,23 @@ const CatalogContent: React.FC<SkillsCatalogPageProps> = ({ mode, onModeChange, 
 
   const openInstallDialog = (items: SkillsCatalogItem[]) => {
     if (items.length === 0) return;
+    if (scoped) {
+      openScopedDialog('install', items);
+      return;
+    }
     setInstallItems(items);
     setInstallDialogOpen(true);
+  };
+
+  const openScopedDialog = (operation: 'install' | 'uninstall', items: SkillsCatalogItem[]) => {
+    if (!scoped || scoped.scope.blocked) return;
+    const rows = items.flatMap((item) => { const row = actions.get(item)?.row; return row ? [row] : []; });
+    if (rows.length === items.length) setScopedDialog({ operation, rows });
+  };
+
+  const openUninstallDialog = (items: SkillsCatalogItem[]) => {
+    if (scoped) openScopedDialog('uninstall', items);
+    else setUninstallItems(items);
   };
 
   const uninstallSelectedSkill = async () => {
@@ -433,9 +493,10 @@ const CatalogContent: React.FC<SkillsCatalogPageProps> = ({ mode, onModeChange, 
           contentClassName="space-y-0"
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 py-1.5">
-            {sources.map((src) => (
+            {sources.map((src) => {
+              const layers = scoped?.data?.sourceLayers.get(src.id);
+              return <div key={src.id} className="relative">
               <SourceCard
-                key={src.id}
                 source={src}
                 isActive={src.id === selectedSourceId}
                 isLoading={isLoadingSource && !loadedSourceIds[src.id]}
@@ -443,11 +504,16 @@ const CatalogContent: React.FC<SkillsCatalogPageProps> = ({ mode, onModeChange, 
                 onSelect={() => setSelectedSource(src.id)}
                 t={t}
               />
-            ))}
+              {layers && layers.state.kind !== 'same' && <div className="absolute end-2 bottom-2 group/scoped-field">
+                <ScopedFieldLayers field={layers} format={(value) => value} />
+              </div>}
+              </div>;
+            })}
 
             <button
               type="button"
               data-settings-item="skills.catalog.add-catalog"
+              disabled={!!scoped}
               onClick={() => {
                 setEditingCatalogId(null);
                 setCatalogDialogOpen(true);
@@ -462,12 +528,14 @@ const CatalogContent: React.FC<SkillsCatalogPageProps> = ({ mode, onModeChange, 
                   {t('settings.skills.catalog.page.source.addOwnTitle')}
                 </span>
                 <span className="typography-micro text-muted-foreground block mt-0.5">
-                  {t('settings.skills.catalog.page.source.addOwnDescription')}
+                  {t(scoped ? 'settings.skills.catalog.scoped.singleEnvironment' : 'settings.skills.catalog.page.source.addOwnDescription')}
                 </span>
               </span>
             </button>
           </div>
         </SettingsSection>
+
+        {scoped?.data?.failed && <p role="status" className="typography-meta text-muted-foreground">{t('settings.skills.bulkCatalog.unavailable')}</p>}
 
         {lastCatalogError && (
           <SettingsSection>
@@ -528,6 +596,7 @@ const CatalogContent: React.FC<SkillsCatalogPageProps> = ({ mode, onModeChange, 
                     setCatalogDialogOpen(true);
                   }}
                   title={t('settings.skills.catalog.page.actions.editCatalog')}
+                  disabled={!!scoped}
                 >
                   <Icon name="edit" className="h-3.5 w-3.5" />
                 </Button>
@@ -537,8 +606,11 @@ const CatalogContent: React.FC<SkillsCatalogPageProps> = ({ mode, onModeChange, 
                   variant="ghost"
                   size="xs"
                   className="!font-normal h-6 w-6 px-0 text-[var(--status-error)] hover:text-[var(--status-error)]"
-                  onClick={() => setIsRemoveCatalogDialogOpen(true)}
-                  disabled={isRemovingCatalog}
+                  onClick={() => {
+                    if (scopedRemoval) setScopedDialog({ operation: 'remove', steps: scopedRemoval });
+                    else if (!scoped) setIsRemoveCatalogDialogOpen(true);
+                  }}
+                  disabled={isRemovingCatalog || scoped?.scope.blocked}
                   title={t('settings.skills.catalog.page.actions.removeCatalogTitle')}
                 >
                   <Icon name="delete-bin" className="h-3.5 w-3.5" />
@@ -567,12 +639,12 @@ const CatalogContent: React.FC<SkillsCatalogPageProps> = ({ mode, onModeChange, 
                     {t('settings.skills.catalog.installFromRepo.selectedCount', { selected: selectedItems.length, total: selectableItems.length })}
                   </span>
                   {selectedToInstall.length > 0 && (
-                    <Button size="xs" onClick={() => openInstallDialog(selectedToInstall)}>
+                    <Button size="xs" disabled={scoped?.scope.blocked} onClick={() => openInstallDialog(selectedToInstall)}>
                       {t('settings.skills.catalog.installFromRepo.actions.installSelected')}
                     </Button>
                   )}
                   {selectedToUninstall.length > 0 && (
-                    <Button size="xs" variant="destructive" onClick={() => setUninstallItems(selectedToUninstall)}>
+                    <Button size="xs" variant="destructive" disabled={scoped?.scope.blocked} onClick={() => openUninstallDialog(selectedToUninstall)}>
                       {t('settings.skills.catalog.page.actions.delete')}
                     </Button>
                   )}
@@ -599,19 +671,28 @@ const CatalogContent: React.FC<SkillsCatalogPageProps> = ({ mode, onModeChange, 
                   const installed = item.installed?.isInstalled;
                   const installedScope = item.installed?.scope;
                   const skillUrl = skillCatalogUrl(item);
+                  const action = actions.get(item);
+                  const layers = action?.installation;
+                  const mixed = layers && layers.state.kind !== 'same';
+                  const uniformlyInstalled = layers?.state.kind === 'same' && layers.state.value.startsWith('installed:');
+                  const hasInstallation = layers?.groups.some(({ value }) => value.startsWith('installed:'));
 
                   return (
                     <div className="py-2">
                       <div className="flex items-start justify-between gap-4">
                         <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-2">
+                          <div className="group/scoped-field flex items-center gap-2">
                             <Checkbox
                               checked={selectedSkillKeys.has(itemKey(item))}
                               onChange={(checked) => toggleSelectedSkill(item, checked)}
-                              disabled={(installed ? !installedScope || !item.installed?.source : !item.installable) || Boolean(selectedItems.length > 0 && selectedSourceForBatch !== item.sourceId)}
+                              disabled={!(canInstall(item) || canUninstall(item)) || Boolean(selectedItems.length > 0 && selectedSourceForBatch !== item.sourceId)}
                               ariaLabel={`${installed ? t('settings.skills.catalog.page.actions.delete') : t('settings.skills.catalog.shared.actions.install')} ${item.skillName}`}
                             />
                             <span className="typography-ui-label font-medium text-foreground truncate">{item.skillName}</span>
+                            {mixed && <ScopedFieldLayers field={layers} format={(value) => value === 'missing' ? t('settings.skills.catalog.scoped.notInstalled')
+                              : value === 'conflict' ? t('settings.skills.bulkCatalog.conflict') : `${t('settings.skills.bulkCatalog.installed')} · ${value.split(':')[1]}`} />}
+                            {uniformlyInstalled && <span className="typography-micro text-[var(--status-success)]">{t('settings.skills.bulkCatalog.installed')}</span>}
+                            {layers?.state.kind === 'same' && layers.state.value === 'conflict' && <span className="typography-micro text-muted-foreground">{t('settings.skills.bulkCatalog.conflict')}</span>}
                             {installed && (
                               <span className="typography-micro text-[var(--status-success)] bg-[var(--status-success)]/10 px-1.5 py-0.5 rounded flex-shrink-0">
                                 {t('settings.skills.catalog.page.badge.installed', { scope: installedScope || t('settings.skills.catalog.page.badge.unknown') })}
@@ -672,28 +753,31 @@ const CatalogContent: React.FC<SkillsCatalogPageProps> = ({ mode, onModeChange, 
                               <Icon name="external-link" className="h-3.5 w-3.5" />
                             </Button>
                           )}
-                          {installed ? (
+                          {(installed || hasInstallation) && (
                             <Button
                               variant="ghost"
                               size="xs"
                               className="!font-normal h-7 w-7 px-0 text-[var(--status-success)] hover:text-[var(--status-error)]"
-                              onClick={() => setUninstallItems([item])}
-                              disabled={!installedScope || !item.installed?.source}
-                              title={t('settings.skills.sidebar.deleteDialog.title')}
+                              onClick={() => openUninstallDialog([item])}
+                              disabled={scoped?.scope.blocked || !canUninstall(item)}
+                              title={t(scoped && !canUninstall(item) ? 'settings.skills.catalog.scoped.singleEnvironment' : 'settings.skills.sidebar.deleteDialog.title')}
                             >
                               <Icon name="check" className="h-4 w-4" />
                             </Button>
-                          ) : (
+                          )}
+                          {(!scoped && !installed || scoped && !uniformlyInstalled) && (
                             <Button
                               variant="outline"
                               size="xs"
                               className="!font-normal"
-                              disabled={!item.installable}
+                              disabled={scoped?.scope.blocked || !canInstall(item)}
                               onClick={() => {
                                 openInstallDialog([item]);
                               }}
                             >
-                              {t('settings.skills.catalog.shared.actions.install')}
+                              {action?.missing?.entries.length === 1 && action.installation?.state.kind === 'mixed'
+                                ? t('settings.skills.catalog.scoped.installOn', { name: action.missing.entries[0].label })
+                                : t('settings.skills.catalog.shared.actions.install')}
                             </Button>
                           )}
                         </div>
@@ -706,8 +790,12 @@ const CatalogContent: React.FC<SkillsCatalogPageProps> = ({ mode, onModeChange, 
         </SettingsSection>
       </SettingsPageLayout>
 
-        <AddCatalogDialog open={catalogDialogOpen} onOpenChange={setCatalogDialogOpen} catalogId={editingCatalogId} />
-        <InstallSkillDialog open={installDialogOpen} onOpenChange={setInstallDialogOpen} items={installItems} />
+        {!scoped && <AddCatalogDialog open={catalogDialogOpen} onOpenChange={setCatalogDialogOpen} catalogId={editingCatalogId} />}
+        {!scoped && <InstallSkillDialog open={installDialogOpen} onOpenChange={setInstallDialogOpen} items={installItems} />}
+        {scoped && scopedDialog && <ScopedCatalogDialog action={scopedDialog} {...scoped.scope} onClose={(applied) => {
+          setScopedDialog(null);
+          if (applied) { setSelectedSkillKeys(new Set()); void loadCatalog({ refresh: true }); }
+        }} />}
 
         <Dialog open={uninstallItems.length > 0} onOpenChange={(open) => !open && !isUninstalling && setUninstallItems([])}>
           <DialogContent className="max-w-md">

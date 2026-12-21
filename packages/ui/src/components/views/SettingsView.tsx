@@ -8,11 +8,13 @@ import {
 import { useUIStore } from '@/stores/useUIStore';
 import { accountsAvailableIn, useOpenChamberAccountStore } from '@/stores/useOpenChamberAccountStore';
 import { useSettingsPageTarget } from '@/hooks/useSettingsPageTarget';
+import { LibraryPageTargets } from '@/hooks/useLibraryBulkScope';
 import { SettingsMachineTarget } from '@/components/sections/shared/SettingsMachineTarget';
 import { LibrarySettingsScope } from '@/components/sections/shared/LibrarySettingsScope';
 import { isLibraryPage } from '@/lib/settings/library-target';
 import { SettingsMachineMark, SettingsNavGroup, SettingsTargetSelectionProvider } from '@/components/sections/shared/SettingsTargetPicker';
 import { useConfirmSnippetReplacement } from '@/components/sections/snippets/useConfirmSnippetReplacement';
+import { useScopedSnippetSelection } from '@/components/sections/snippets/scopedSnippetSelection';
 import { useAgentsStore } from '@/stores/useAgentsStore';
 import { useCommandsStore } from '@/stores/useCommandsStore';
 import { openMcpSearchResult } from './settingsMcpSearchResult';
@@ -98,6 +100,18 @@ interface SettingsViewProps {
   visiblePageSlugs?: SettingsPageSlug[];
   registerBackHandler?: (handler: (() => boolean) | null) => void;
   initialMobileStage?: MobileStage;
+}
+
+function MobileScopedSnippetDetail({ visit, onEmpty, children }: {
+  visit: Parameters<typeof useScopedSnippetSelection>[0];
+  onEmpty: () => void;
+  children: React.ReactNode;
+}) {
+  const selection = useScopedSnippetSelection(visit);
+  React.useLayoutEffect(() => {
+    if (!selection) onEmpty();
+  }, [onEmpty, selection]);
+  return selection ? children : null;
 }
 
 const pageOrder: SettingsPageSlug[] = [
@@ -595,7 +609,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
 
   const showBackButton = isMobile && mobileStage !== 'nav';
   const voiceDetail = useVoiceDetail(isMobile && mobileStage === 'page-content' && settingsSlug === 'voice');
-  const backButtonTargetsPageSidebar = !libraryBulk && isMobile && mobileStage === 'page-content' && activePageMeta?.kind === 'split';
+  const backButtonTargetsPageSidebar = isMobile && mobileStage === 'page-content' && activePageMeta?.kind === 'split';
   const mobileBackButtonLabel = backButtonTargetsPageSidebar || voiceDetail
     ? t('settings.view.actions.back')
     : showBackButton
@@ -858,7 +872,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
 
   const renderTargetedContent = (content: React.ReactNode) => targeted && isLibraryPage(settingsSlug)
     ? <LibrarySettingsScope key={libraryRuntime} page={settingsSlug} bulk={libraryBulk} bulkProject={bulkProject} setBulkProject={setBulkProject} dirty={libraryDirty} setBulk={setLibraryBulk} setDirty={setLibraryDirty}>
-        {!libraryBulk && withMachineTarget(content)}
+        {libraryBulk ? content : withMachineTarget(content)}
       </LibrarySettingsScope>
     : withMachineTarget(content);
 
@@ -879,11 +893,18 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
 
     if (activePageMeta.kind === 'split') {
       const showsContent = mobileStage === 'page-content';
+      const content = showsContent ? renderPageContent(settingsSlug) : null;
       return (
         <SettingsSplitStage
           showSidebar={!showsContent}
           sidebar={renderPageSidebar(settingsSlug, { onItemSelect: handleMobilePageSidebarItemSelect })}
-          content={showsContent ? renderPageContent(settingsSlug) : null}
+          content={showsContent && libraryBulk && settingsSlug === 'snippets' ? (
+            <LibraryPageTargets.Consumer>
+              {(scope) => scope ? (
+                <MobileScopedSnippetDetail visit={scope.setFieldDirty} onEmpty={handleBack}>{content}</MobileScopedSnippetDetail>
+              ) : content}
+            </LibraryPageTargets.Consumer>
+          ) : content}
         />
       );
     }

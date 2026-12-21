@@ -4,6 +4,7 @@ import { useMagicPromptsStore } from '@/stores/useMagicPromptsStore';
 import { cn } from '@/lib/utils';
 import { useI18n } from '@/lib/i18n';
 import { SETTINGS_SECTION_TITLE_CLASS } from '@/components/sections/shared/SettingsSection';
+import { useUIStore } from '@/stores/useUIStore';
 
 interface MagicPromptsSidebarProps {
   onItemSelect?: () => void;
@@ -13,6 +14,7 @@ export const MagicPromptsSidebar: React.FC<MagicPromptsSidebarProps> = ({ onItem
   const { t } = useI18n();
   const selectedPromptId = useMagicPromptsStore((state) => state.selectedPromptId);
   const setSelectedPromptId = useMagicPromptsStore((state) => state.setSelectedPromptId);
+  const dirty = useUIStore((state) => state.libraryDraftDirty);
 
   const grouped = React.useMemo(() => {
     return [
@@ -75,7 +77,9 @@ export const MagicPromptsSidebar: React.FC<MagicPromptsSidebarProps> = ({ onItem
                 <button
                   key={item.id}
                   type="button"
+                  disabled={dirty && !selected}
                   onClick={() => {
+                    if (useUIStore.getState().libraryDraftDirty && !selected) return;
                     setSelectedPromptId(item.id);
                     onItemSelect?.();
                   }}

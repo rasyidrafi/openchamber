@@ -14,6 +14,8 @@ import { thirdPartyIntegrationI18n } from './third-party-integrations.i18n';
 import { extensionCatalogI18n } from './extension-catalog.i18n';
 import { extensionPowersI18n } from './extension-powers.i18n';
 export const settingsDict = {
+  'settings.skills.scoped.singleEnvironment': '选择一个环境来管理技能和辅助文件的结构。',
+  'settings.skills.scoped.inheritedDeny': '此范围之外的策略禁用了这项技能。请先在设置该策略的位置修改策略，再在此处启用技能。',
   'settings.voice.call.title': '语音通话',
   'settings.voice.call.accountVoice': '语音由你的账户控制。',
   'settings.voice.call.readOnly': '此客户端无法更改语音通话设置。',
@@ -2887,6 +2889,7 @@ export const settingsDict = {
   'settings.magicPrompts.page.status.inheritedFromGlobal': '继承自全局覆盖',
   'settings.magicPrompts.page.actions.removeProjectOverride': '移除项目覆盖',
   'settings.magicPrompts.page.actions.resetAllProjectOverrides': '移除全部项目覆盖',
+  'settings.magicPrompts.page.resetReview': '覆盖内容已更改。请检查这些值后再重试重置。',
   'settings.magicPrompts.page.actions.retry': '重试',
   'settings.magicPrompts.page.error.loadFailed': '加载魔法提示词失败：{reason}',
   'settings.magicPrompts.page.error.projectInvalid': '无法读取项目文件：{reason}。请修复该文件后重试。',

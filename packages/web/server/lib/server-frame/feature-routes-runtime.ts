@@ -167,7 +167,7 @@ type RouteDependencies =
   & Pick<Parameters<typeof registerRuntimeSkillRoutes>[1], 'sanitizeSkillCatalogs' | 'isUnsafeSkillRelativePath' | 'getOpenCodePort' | 'getManagedOpenCodeProcessEnv'>
   & {
     themeRuntime: ThemeRoutesRuntime; magicPromptRuntime?: Parameters<typeof registerMagicPromptRoutes>[1]['runtime'];
-    settingsRuntime: Pick<SettingsRuntime, 'readSettingsFromDisk' | 'readSettingsFromDiskMigrated' | 'persistSettings' | 'persistResolvedSettings' | 'watchSettingsFiles' | 'reconcileExternalSettings' | 'subscribeSettingsChanges' | 'takeSetAsideSettingsFiles'>;
+    settingsRuntime: Pick<SettingsRuntime, 'readSettingsFromDisk' | 'readSettingsFromDiskMigrated' | 'persistSettings' | 'persistResolvedSettings' | 'watchSettingsFiles' | 'reconcileExternalSettings' | 'subscribeSettingsChanges' | 'takeSetAsideSettingsFiles' | 'updateSettingsFromDisk'>;
     fs: typeof import('node:fs');
     formatSettingsResponse: ReturnType<typeof createSettingsHelpers>['formatSettingsResponse'];
     buildOpenCodeUrl: ReturnType<typeof createOpenCodeNetworkRuntime>['buildOpenCodeUrl'];
@@ -733,6 +733,7 @@ export const createFeatureRoutesRuntime = (dependencies: FeatureRuntimeDependenc
       resolveOptionalProjectDirectory,
       resolveRegisteredCheckout,
       readSettingsFromDisk,
+      updateCatalogSettings: settingsRuntime.updateSettingsFromDisk,
       sanitizeSkillCatalogs,
       isUnsafeSkillRelativePath,
       refreshOpenCodeAfterConfigChange,

@@ -27,7 +27,7 @@ import {
   isPlainObject,
 } from './config-files.js';
 import { parseMdFile, parseMdFileAsync, writeMdFile } from './markdown-files.js';
-import { writeSkillInstructions } from './skill-instructions.js';
+import { isModelInvocationDisabled, writeSkillField, type SkillFieldChange } from './skill-instructions.js';
 import { removeSkillDirectories } from '../skills-catalog/installed-skill-files.js';
 import { selectedSkillDirectory } from './skill-deletion.js';
 import { isString } from '../shared/guards.js';
@@ -244,24 +244,6 @@ function mergeDiscoveredSkills(primarySkills: readonly ListedSkill[] = [], fallb
 
 const DISABLE_MODEL_INVOCATION_KEY = 'disable-model-invocation';
 const AUTOINVOKE_METADATA_KEY = 'opencode/autoinvoke';
-
-const FRONTMATTER_BOOLEANS = new Map([
-  ['true', true], ['yes', true], ['on', true], ['1', true],
-  ['false', false], ['no', false], ['off', false], ['0', false],
-]);
-
-function parseFrontmatterBoolean(value: MarkdownFields['metadata']) {
-  if (value == null || isPlainObject(value) || Array.isArray(value)) return undefined;
-  return FRONTMATTER_BOOLEANS.get(String(value).trim().toLowerCase());
-}
-
-function isModelInvocationDisabled(frontmatter: MarkdownFields) {
-  const autoinvoke = isPlainObject(frontmatter.metadata)
-    ? parseFrontmatterBoolean(frontmatter.metadata[AUTOINVOKE_METADATA_KEY])
-    : undefined;
-  if (autoinvoke !== undefined) return !autoinvoke;
-  return parseFrontmatterBoolean(frontmatter[DISABLE_MODEL_INVOCATION_KEY]) === true;
-}
 
 function applyModelInvocation(frontmatter: MarkdownFields, disabled: boolean) {
   const metadata = isPlainObject(frontmatter.metadata) ? { ...frontmatter.metadata } : null;
@@ -699,12 +681,12 @@ function isManagedSkillPath(skillMdPath: string | null, workingDirectory: Direct
   return getManagedSkillRoots(workingDirectory).some((root) => isPathInside(skillDir, root));
 }
 
-function updateExactSkillInstructions(skillName: string, targetPath: string, directory: Directory, expected: string, instructions: string) {
+function updateExactSkillField(skillName: string, targetPath: string, directory: Directory, change: SkillFieldChange) {
   return serializeSkillWrite(async () => {
     const userRoots = getManagedSkillRoots(null);
     const roots = directory ? getManagedSkillRoots(directory).filter((root) => !userRoots.includes(root)) : userRoots;
     if (!roots.some((root) => isPathInside(path.dirname(targetPath), root))) return false;
-    return writeSkillInstructions(skillName, targetPath, expected, instructions);
+    return writeSkillField(skillName, targetPath, change);
   });
 }
 
@@ -790,7 +772,7 @@ export {
   mergeDiscoveredSkills,
   createSkill,
   updateSkill,
-  updateExactSkillInstructions,
+  updateExactSkillField,
   deleteSkill,
   renameSkill,
   isManagedSkillPath,

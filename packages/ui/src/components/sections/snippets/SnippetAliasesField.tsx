@@ -8,9 +8,11 @@ interface SnippetAliasesFieldProps {
   aliases: string[];
   onChange: (aliases: string[]) => void;
   className?: string;
+  onExistingAlias?: (alias: string) => void;
+  partialAliases?: ReadonlySet<string>;
 }
 
-export const SnippetAliasesField: React.FC<SnippetAliasesFieldProps> = ({ aliases, onChange, className }) => {
+export const SnippetAliasesField: React.FC<SnippetAliasesFieldProps> = ({ aliases, onChange, className, onExistingAlias, partialAliases }) => {
   const { t } = useI18n();
   const [draft, setDraft] = React.useState('');
   const inputRef = React.useRef<HTMLInputElement | null>(null);
@@ -19,7 +21,9 @@ export const SnippetAliasesField: React.FC<SnippetAliasesFieldProps> = ({ aliase
     setDraft(rest);
     const next = [...aliases];
     for (const candidate of candidates) {
-      if (isValidSnippetName(candidate) && !next.some((alias) => alias.toLowerCase() === candidate.toLowerCase())) next.push(candidate);
+      if (!isValidSnippetName(candidate)) continue;
+      if (!next.some((alias) => alias.toLowerCase() === candidate.toLowerCase())) next.push(candidate);
+      else onExistingAlias?.(candidate);
     }
     if (next.length !== aliases.length) onChange(next);
   };
@@ -38,7 +42,8 @@ export const SnippetAliasesField: React.FC<SnippetAliasesFieldProps> = ({ aliase
       }}
     >
       {aliases.map((alias) => (
-        <span key={alias} className="oc-tile-inset flex h-6 max-w-full items-center gap-0.5 rounded ps-1.5 pe-0.5 typography-meta text-foreground">
+        <span key={alias} className={cn('oc-tile-inset flex h-6 max-w-full items-center gap-0.5 rounded ps-1.5 pe-0.5 typography-meta', partialAliases?.has(alias.toLowerCase()) ? 'text-[var(--status-warning)]' : 'text-foreground')}
+          title={partialAliases?.has(alias.toLowerCase()) ? t('settings.library.scope.mixedHint') : undefined}>
           <span className="truncate">#{alias}</span>
           <button
             type="button"

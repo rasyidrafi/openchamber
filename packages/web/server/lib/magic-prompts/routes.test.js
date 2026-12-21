@@ -86,9 +86,41 @@ it('checks exact override presence and the registered checkout before applying o
   await request(app).put('/api/magic-prompts/fixture/text').send({ text: 'unguarded' }).expect(400);
   await request(app).put('/api/magic-prompts/fixture/text').send({ expectedText: '', text: 'stale' }).expect(409);
   await request(app).put('/api/magic-prompts/fixture/text').send({ expectedText: 'default', text: 'edited' }).expect(200);
+  const reset = (expectedText) => request(app).put('/api/magic-prompts/fixture/text').send({ reset: true, expectedText });
+  await reset(undefined).expect(400);
+  await reset('default').expect(409);
+  const removed = await reset('edited').expect(200);
+  expect(removed.body.overrides).not.toHaveProperty('fixture');
+  await setGlobal('fixture', 'latest');
+  const resetAll = (expectedOverrides) => request(app).put('/api/magic-prompts/scope/reset').send({ expectedOverrides });
+  await resetAll(undefined).expect(400);
+  await resetAll({ fixture: 'stale' }).expect(409);
+  expect((await resetAll({ fixture: 'latest' }).expect(200)).body.overrides).toEqual({});
 }));
 
 const git = (cwd, ...args) => execFileSync('git', args, { cwd, stdio: 'pipe' });
+
+it('checks the inherited prompt before creating a project override', async () => withFixture(async ({ app, repo, setGlobal, setProject, overridesIn }) => {
+  const id = 'git.commit.generate.instructions';
+  const query = `scope=project&projectId=repo&directory=${encodeURIComponent(repo)}`;
+  const edit = (expectedEffectiveText) => request(app).put(`/api/magic-prompts/${id}/inherited-text?${query}`).send({
+    text: 'My checkout override', expectedEffectiveText, projectPath: repo,
+  });
+  expect((await request(app).get(`/api/magic-prompts/${id}/text?${query}`).expect(200)).body.scopes.project.status).toBe('missing');
+  await setGlobal(id, '');
+  await edit(undefined).expect(400);
+  await edit(null).expect(409);
+  await request(app).delete(`/api/magic-prompts/${id}`).expect(200);
+  await setGlobal('git.commit.generate', 'Subject\nOld instructions');
+  await setGlobal('git.commit.generate', 'Subject\nNew instructions');
+  expect((await edit('Old instructions').expect(409)).body.code).toBe('prompt_changed');
+  expect((await overridesIn(repo))[id]).toBe('New instructions');
+  await setProject('repo', 'git.commit.generate', 'Subject\nCheckout instructions');
+  await edit('New instructions').expect(409);
+  await setGlobal(id, 'Unrelated to the checkout legacy override');
+  await edit('Checkout instructions').expect(200);
+  expect((await overridesIn(repo))[id]).toBe('My checkout override');
+}));
 
 describe('magic prompt routes', () => {
   it('takes the project override, then the global one, then leaves the built-in text to the client', async () => {

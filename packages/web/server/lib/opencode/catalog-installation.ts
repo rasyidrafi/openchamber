@@ -14,9 +14,10 @@ export function checkedInstallationId(folder: string | null | undefined, expecte
   return id;
 }
 
-export function catalogInstallation(records: InstalledSourceEntry[] | undefined, name: string, catalog: string, subpath: string, directory: string | null, discovered: boolean, repo: Extract<ReturnType<typeof parseSkillRepoSource>, { ok: true }>) {
+export function catalogInstallation(records: InstalledSourceEntry[] | undefined, name: string, catalog: string, subpath: string, directory: string | null, discovered: boolean, repo: Extract<ReturnType<typeof parseSkillRepoSource>, { ok: true }>, destinationScope?: 'project' | 'user') {
   if (!validSkillFolder(name)) return { isInstalled: false };
   const candidates = records?.filter((entry) => {
+    if (destinationScope && entry.scope !== destinationScope) return false;
     if (entry.sourceId !== catalog || entry.skillDir !== subpath) return false;
     const stored = parseSkillRepoSource(asNonEmptyString(entry.sourceRef));
     const host = repo.host?.toLowerCase();

@@ -14,6 +14,8 @@ import { thirdPartyIntegrationI18n } from './third-party-integrations.i18n';
 import { extensionCatalogI18n } from './extension-catalog.i18n';
 import { extensionPowersI18n } from './extension-powers.i18n';
 export const settingsDict = {
+  'settings.skills.scoped.singleEnvironment': 'יש לבחור סביבה אחת כדי לנהל את מבנה המיומנויות וקובצי העזר.',
+  'settings.skills.scoped.inheritedDeny': 'מדיניות מחוץ לתחום הזה משביתה את המיומנות. יש לשנות את המדיניות במקום שבו הוגדרה לפני הפעלת המיומנות כאן.',
   'settings.voice.call.title': 'שיחה קולית',
   'settings.voice.call.accountVoice': 'הקול נקבע בחשבון שלך.',
   'settings.voice.call.readOnly': 'לקוח זה אינו יכול לשנות את הגדרות השיחות הקוליות.',
@@ -2895,6 +2897,7 @@ export const settingsDict = {
   'settings.magicPrompts.page.status.inheritedFromGlobal': 'עובר בירושה מההתאמה הגלובלית',
   'settings.magicPrompts.page.actions.removeProjectOverride': 'הסר את התאמת הפרויקט',
   'settings.magicPrompts.page.actions.resetAllProjectOverrides': 'הסר את כל התאמות הפרויקט',
+  'settings.magicPrompts.page.resetReview': 'ההתאמות השתנו. יש לבדוק את הערכים האלה לפני ניסיון איפוס נוסף.',
   'settings.magicPrompts.page.actions.retry': 'נסה שוב',
   'settings.magicPrompts.page.error.loadFailed': 'לא ניתן היה לטעון את הנחיות הקסם: {reason}',
   'settings.magicPrompts.page.error.projectInvalid': 'לא ניתן לקרוא את קובץ הפרויקט: {reason}. תקן את הקובץ ונסה שוב.',

@@ -1,5 +1,6 @@
 export const libraryBulkCatalogI18n = {
   en: {
+    'settings.skills.catalog.scoped.installOn': 'Install on {name}', 'settings.skills.catalog.scoped.notInstalled': 'Not installed', 'settings.skills.catalog.scoped.singleEnvironment': 'Select one environment to manage catalog sources.',
     'settings.skills.bulkCatalog.skill': 'Skill',
     'settings.skills.bulkCatalog.ready': 'Ready to install',
     'settings.skills.bulkCatalog.installed': 'Installed',
@@ -14,6 +15,7 @@ export const libraryBulkCatalogI18n = {
     'settings.skills.bulkCatalog.done': 'Done',
   },
   de: {
+    'settings.skills.catalog.scoped.installOn': 'Auf {name} installieren', 'settings.skills.catalog.scoped.notInstalled': 'Nicht installiert', 'settings.skills.catalog.scoped.singleEnvironment': 'Wähle eine Umgebung aus, um Katalogquellen zu verwalten.',
     'settings.skills.bulkCatalog.skill': 'Skill',
     'settings.skills.bulkCatalog.ready': 'Bereit zur Installation',
     'settings.skills.bulkCatalog.installed': 'Installiert',
@@ -28,6 +30,7 @@ export const libraryBulkCatalogI18n = {
     'settings.skills.bulkCatalog.done': 'Fertig',
   },
   fr: {
+    'settings.skills.catalog.scoped.installOn': 'Installer sur {name}', 'settings.skills.catalog.scoped.notInstalled': 'Non installé', 'settings.skills.catalog.scoped.singleEnvironment': 'Sélectionnez un environnement pour gérer les sources du catalogue.',
     'settings.skills.bulkCatalog.skill': 'Compétence',
     'settings.skills.bulkCatalog.ready': 'Prêt à installer',
     'settings.skills.bulkCatalog.installed': 'Installé',
@@ -42,6 +45,7 @@ export const libraryBulkCatalogI18n = {
     'settings.skills.bulkCatalog.done': 'Terminé',
   },
   nl: {
+    'settings.skills.catalog.scoped.installOn': 'Installeren op {name}', 'settings.skills.catalog.scoped.notInstalled': 'Niet geïnstalleerd', 'settings.skills.catalog.scoped.singleEnvironment': 'Kies één omgeving om catalogusbronnen te beheren.',
     'settings.skills.bulkCatalog.skill': 'Vaardigheid',
     'settings.skills.bulkCatalog.ready': 'Klaar voor installatie',
     'settings.skills.bulkCatalog.installed': 'Geïnstalleerd',
@@ -56,6 +60,7 @@ export const libraryBulkCatalogI18n = {
     'settings.skills.bulkCatalog.done': 'Klaar',
   },
   'zh-CN': {
+    'settings.skills.catalog.scoped.installOn': '在 {name} 上安装', 'settings.skills.catalog.scoped.notInstalled': '未安装', 'settings.skills.catalog.scoped.singleEnvironment': '请选择一个环境来管理目录来源。',
     'settings.skills.bulkCatalog.skill': '技能',
     'settings.skills.bulkCatalog.ready': '可以安装',
     'settings.skills.bulkCatalog.installed': '已安装',
@@ -70,6 +75,7 @@ export const libraryBulkCatalogI18n = {
     'settings.skills.bulkCatalog.done': '完成',
   },
   'zh-TW': {
+    'settings.skills.catalog.scoped.installOn': '在 {name} 上安裝', 'settings.skills.catalog.scoped.notInstalled': '未安裝', 'settings.skills.catalog.scoped.singleEnvironment': '請選擇一個環境來管理目錄來源。',
     'settings.skills.bulkCatalog.skill': '技能',
     'settings.skills.bulkCatalog.ready': '可安裝',
     'settings.skills.bulkCatalog.installed': '已安裝',
@@ -84,6 +90,7 @@ export const libraryBulkCatalogI18n = {
     'settings.skills.bulkCatalog.done': '完成',
   },
   uk: {
+    'settings.skills.catalog.scoped.installOn': 'Установити на {name}', 'settings.skills.catalog.scoped.notInstalled': 'Не встановлено', 'settings.skills.catalog.scoped.singleEnvironment': 'Виберіть одне середовище, щоб керувати джерелами каталогу.',
     'settings.skills.bulkCatalog.skill': 'Навичка',
     'settings.skills.bulkCatalog.ready': 'Готово до встановлення',
     'settings.skills.bulkCatalog.installed': 'Встановлено',
@@ -98,6 +105,7 @@ export const libraryBulkCatalogI18n = {
     'settings.skills.bulkCatalog.done': 'Готово',
   },
   es: {
+    'settings.skills.catalog.scoped.installOn': 'Instalar en {name}', 'settings.skills.catalog.scoped.notInstalled': 'Sin instalar', 'settings.skills.catalog.scoped.singleEnvironment': 'Selecciona un entorno para gestionar las fuentes del catálogo.',
     'settings.skills.bulkCatalog.skill': 'Habilidad',
     'settings.skills.bulkCatalog.ready': 'Lista para instalar',
     'settings.skills.bulkCatalog.installed': 'Instalada',
@@ -112,6 +120,7 @@ export const libraryBulkCatalogI18n = {
     'settings.skills.bulkCatalog.done': 'Listo',
   },
   'pt-BR': {
+    'settings.skills.catalog.scoped.installOn': 'Instalar em {name}', 'settings.skills.catalog.scoped.notInstalled': 'Não instalado', 'settings.skills.catalog.scoped.singleEnvironment': 'Selecione um ambiente para gerenciar as fontes do catálogo.',
     'settings.skills.bulkCatalog.skill': 'Habilidade',
     'settings.skills.bulkCatalog.ready': 'Pronta para instalar',
     'settings.skills.bulkCatalog.installed': 'Instalada',
@@ -126,6 +135,7 @@ export const libraryBulkCatalogI18n = {
     'settings.skills.bulkCatalog.done': 'Concluído',
   },
   ko: {
+    'settings.skills.catalog.scoped.installOn': '{name}에 설치', 'settings.skills.catalog.scoped.notInstalled': '설치되지 않음', 'settings.skills.catalog.scoped.singleEnvironment': '카탈로그 소스를 관리할 환경을 하나 선택하세요.',
     'settings.skills.bulkCatalog.skill': '스킬',
     'settings.skills.bulkCatalog.ready': '설치 준비 완료',
     'settings.skills.bulkCatalog.installed': '설치됨',
@@ -140,6 +150,7 @@ export const libraryBulkCatalogI18n = {
     'settings.skills.bulkCatalog.done': '완료',
   },
   pl: {
+    'settings.skills.catalog.scoped.installOn': 'Zainstaluj w środowisku {name}', 'settings.skills.catalog.scoped.notInstalled': 'Niezainstalowane', 'settings.skills.catalog.scoped.singleEnvironment': 'Wybierz jedno środowisko, aby zarządzać źródłami katalogu.',
     'settings.skills.bulkCatalog.skill': 'Umiejętność',
     'settings.skills.bulkCatalog.ready': 'Gotowa do instalacji',
     'settings.skills.bulkCatalog.installed': 'Zainstalowano',
@@ -154,6 +165,7 @@ export const libraryBulkCatalogI18n = {
     'settings.skills.bulkCatalog.done': 'Gotowe',
   },
   ja: {
+    'settings.skills.catalog.scoped.installOn': '{name} にインストール', 'settings.skills.catalog.scoped.notInstalled': '未インストール', 'settings.skills.catalog.scoped.singleEnvironment': 'カタログのソースを管理するには環境を 1 つ選択してください。',
     'settings.skills.bulkCatalog.skill': 'スキル',
     'settings.skills.bulkCatalog.ready': 'インストール可能',
     'settings.skills.bulkCatalog.installed': 'インストール済み',
@@ -168,6 +180,7 @@ export const libraryBulkCatalogI18n = {
     'settings.skills.bulkCatalog.done': '完了',
   },
   tr: {
+    'settings.skills.catalog.scoped.installOn': '{name} ortamına kur', 'settings.skills.catalog.scoped.notInstalled': 'Kurulu değil', 'settings.skills.catalog.scoped.singleEnvironment': 'Katalog kaynaklarını yönetmek için bir ortam seçin.',
     'settings.skills.bulkCatalog.skill': 'Beceri',
     'settings.skills.bulkCatalog.ready': 'Kuruluma hazır',
     'settings.skills.bulkCatalog.installed': 'Kuruldu',
@@ -182,6 +195,7 @@ export const libraryBulkCatalogI18n = {
     'settings.skills.bulkCatalog.done': 'Bitti',
   },
   ar: {
+    'settings.skills.catalog.scoped.installOn': 'تثبيت على {name}', 'settings.skills.catalog.scoped.notInstalled': 'غير مثبّت', 'settings.skills.catalog.scoped.singleEnvironment': 'اختر بيئة واحدة لإدارة مصادر الكتالوج.',
     'settings.skills.bulkCatalog.skill': 'المهارة',
     'settings.skills.bulkCatalog.ready': 'جاهزة للتثبيت',
     'settings.skills.bulkCatalog.installed': 'مثبّتة',
@@ -196,6 +210,7 @@ export const libraryBulkCatalogI18n = {
     'settings.skills.bulkCatalog.done': 'تم',
   },
   he: {
+    'settings.skills.catalog.scoped.installOn': 'התקנה ב-{name}', 'settings.skills.catalog.scoped.notInstalled': 'לא מותקן', 'settings.skills.catalog.scoped.singleEnvironment': 'יש לבחור סביבה אחת כדי לנהל את מקורות הקטלוג.',
     'settings.skills.bulkCatalog.skill': 'מיומנות',
     'settings.skills.bulkCatalog.ready': 'מוכנה להתקנה',
     'settings.skills.bulkCatalog.installed': 'מותקנת',
@@ -210,6 +225,7 @@ export const libraryBulkCatalogI18n = {
     'settings.skills.bulkCatalog.done': 'סיום',
   },
   it: {
+    'settings.skills.catalog.scoped.installOn': 'Installa su {name}', 'settings.skills.catalog.scoped.notInstalled': 'Non installato', 'settings.skills.catalog.scoped.singleEnvironment': 'Seleziona un ambiente per gestire le fonti del catalogo.',
     'settings.skills.bulkCatalog.skill': 'Competenza',
     'settings.skills.bulkCatalog.ready': 'Pronta per l’installazione',
     'settings.skills.bulkCatalog.installed': 'Installata',
@@ -224,6 +240,7 @@ export const libraryBulkCatalogI18n = {
     'settings.skills.bulkCatalog.done': 'Fine',
   },
   gl: {
+    'settings.skills.catalog.scoped.installOn': 'Instalar en {name}', 'settings.skills.catalog.scoped.notInstalled': 'Sen instalar', 'settings.skills.catalog.scoped.singleEnvironment': 'Selecciona un contorno para xestionar as fontes do catálogo.',
     'settings.skills.bulkCatalog.skill': 'Habilidade',
     'settings.skills.bulkCatalog.ready': 'Lista para instalar',
     'settings.skills.bulkCatalog.installed': 'Instalada',

@@ -12,7 +12,7 @@ export type MagicPromptRequest = {
   sessionDirectory: MagicPromptQueryValue[];
   text: string | null;
   bodyNamesSelector: boolean;
-  condition?: { expectedText: string | null; projectPath?: string };
+  condition?: { expectedText?: string | null; expectedEffectiveText?: string | null; expectedOverrides?: MagicPromptOverrides; projectPath?: string };
 };
 
 type ScopedView = {
@@ -167,7 +167,7 @@ export const createMagicPromptService = ({ path, runtime, projectRuntime, listPr
         await change.project(project);
         return { status: 200, body: await scopedViewOf(project) };
       }
-      if (request.condition && (selector.projectId || request.condition.projectPath !== undefined)) {
+      if (request.condition && (selector.projectId || request.condition.projectPath !== undefined || request.condition.expectedEffectiveText !== undefined)) {
         throw new SelectorError(400, 'A global edit cannot name a project', 'invalid_selector');
       }
       const project = selector.projectId ? await resolveProject(selector.projectId) : null;
@@ -189,20 +189,26 @@ export const createMagicPromptService = ({ path, runtime, projectRuntime, listPr
     }
     if (request.method === 'PUT') {
       if (text === null) return { status: 400, body: { error: 'text is required', code: 'invalid_prompt' } };
+      const { expectedText, expectedEffectiveText } = request.condition ?? {};
       return mutate(request, 'Failed to save magic prompt', {
-        global: () => runtime.setOverride(id, text, request.condition?.expectedText),
-        project: (project) => projectRuntime.setOverride(project, id, text, request.condition?.expectedText),
+        global: () => runtime.setOverride(id, text, expectedText),
+        project: (project) => {
+          if (expectedEffectiveText === undefined) return projectRuntime.setOverride(project, id, text, expectedText);
+          return runtime.withWriteLock(async () => projectRuntime.setOverride(project, id, text, null, {
+            expectedText: expectedEffectiveText, global: await globalScopeOf(),
+          }));
+        },
       });
     }
     if (id !== null) {
       return mutate(request, 'Failed to reset magic prompt', {
-        global: () => runtime.resetOverride(id),
-        project: (project) => projectRuntime.resetOverride(project, id),
+        global: () => runtime.resetOverride(id, request.condition?.expectedText),
+        project: (project) => projectRuntime.resetOverride(project, id, request.condition?.expectedText),
       });
     }
     return mutate(request, 'Failed to reset magic prompts', {
-      global: () => runtime.resetAllOverrides(),
-      project: (project) => projectRuntime.resetAllOverrides(project),
+      global: () => runtime.resetAllOverrides(request.condition?.expectedOverrides),
+      project: (project) => projectRuntime.resetAllOverrides(project, request.condition?.expectedOverrides),
     });
   };
 

@@ -14,6 +14,8 @@ import { thirdPartyIntegrationI18n } from './third-party-integrations.i18n';
 import { extensionCatalogI18n } from './extension-catalog.i18n';
 import { extensionPowersI18n } from './extension-powers.i18n';
 export const settingsDict = {
+  'settings.skills.scoped.singleEnvironment': 'Виберіть одне середовище, щоб керувати структурою навичок і допоміжних файлів.',
+  'settings.skills.scoped.inheritedDeny': 'Політика поза цією областю вимикає цю навичку. Перш ніж увімкнути навичку тут, змініть політику там, де її встановлено.',
   'settings.voice.call.title': 'Голосовий дзвінок',
   'settings.voice.call.accountVoice': 'Голос налаштовується у вашому обліковому записі.',
   'settings.voice.call.readOnly': 'Цей клієнт не може змінювати налаштування голосових дзвінків.',
@@ -2884,6 +2886,7 @@ export const settingsDict = {
   "settings.magicPrompts.page.status.inheritedFromGlobal": "Успадковано з глобального перевизначення",
   "settings.magicPrompts.page.actions.removeProjectOverride": "Видалити перевизначення проєкту",
   "settings.magicPrompts.page.actions.resetAllProjectOverrides": "Видалити всі перевизначення проєкту",
+  "settings.magicPrompts.page.resetReview": "Перевизначення змінилися. Перегляньте ці значення перед повторним скиданням.",
   "settings.magicPrompts.page.actions.retry": "Повторити",
   "settings.magicPrompts.page.error.loadFailed": "Не вдалося завантажити магічні промпти: {reason}",
   "settings.magicPrompts.page.error.projectInvalid": "Не вдається прочитати файл проєкту: {reason}. Виправте файл і повторіть спробу.",

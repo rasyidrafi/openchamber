@@ -32,6 +32,8 @@ import { SidebarGroup } from '@/components/sections/shared/SidebarGroup';
 import { Icon } from "@/components/icon/Icon";
 import { useI18n } from '@/lib/i18n';
 import { SETTINGS_SECTION_TITLE_CLASS, SettingsAnchorGate } from '@/components/sections/shared/SettingsSection';
+import { LibraryPageTargets } from '@/hooks/useLibraryBulkScope';
+import { ScopedSkillsSidebar } from './ScopedSkillsSidebar';
 
 interface SkillsSidebarProps {
   onItemSelect?: () => void;
@@ -45,6 +47,11 @@ const isRenamableSkill = (skill: DiscoveredSkill | null | undefined): boolean =>
 );
 
 export const SkillsSidebar: React.FC<SkillsSidebarProps> = ({ onItemSelect }) => {
+  const scope = React.useContext(LibraryPageTargets);
+  return scope ? <ScopedSkillsSidebar scope={scope} onItemSelect={onItemSelect} /> : <SingleSkillsSidebar onItemSelect={onItemSelect} />;
+};
+
+const SingleSkillsSidebar: React.FC<SkillsSidebarProps> = ({ onItemSelect }) => {
   const { t } = useI18n();
   const [query, setQuery] = React.useState('');
   const [renameDialogSkill, setRenameDialogSkill] = React.useState<DiscoveredSkill | null>(null);

@@ -280,10 +280,18 @@ export function listSnippets(workingDirectory?: string | null) {
   return listUniqueSnippets(loadSnippetRegistry(workingDirectory));
 }
 
+type SnippetFieldEdit = {
+  expectedRevision: string;
+  content?: string | undefined;
+  description?: string | undefined;
+  aliases?: { add: string[]; remove: string[] } | undefined;
+};
+
 export function editCanonicalSnippetBody(
   name: string,
   destination: { scope: 'global' } | { scope: 'project'; directory: string },
-  update?: { expectedRevision: string; content: string },
+  update?: SnippetFieldEdit,
+  compareEffectiveContent = false,
 ) {
   if (!SNIPPET_NAME_PATTERN.test(name)) return { status: 'invalid' } as const;
   const dirs = destination.scope === 'global' ? getGlobalSnippetDirs() : getProjectSnippetDirs(destination.directory);
@@ -304,20 +312,66 @@ export function editCanonicalSnippetBody(
     const raw = fs.readFileSync(filePath);
     const text = raw.toString('utf8');
     if (!Buffer.from(text).equals(raw)) return { status: 'invalid' } as const;
-    const body = SNIPPET_FRONTMATTER.exec(text)?.[2] ?? text;
+    const matchText = SNIPPET_FRONTMATTER.exec(text);
+    const body = matchText?.[2] ?? text;
     const prefix = text.slice(0, text.length - body.length);
     const revision = (value: string) => createHash('sha256').update(filePath).update('\0').update(value).digest('hex');
     const current = revision(text);
-    if (!update) return { status: 'ok', content: body.trim(), revision: current } as const;
+    const result = (value: string, parsed: RegExpExecArray | null) => {
+      const yamlData = parsed ? yaml.parseDocument(parsed[1] ?? '') : null;
+      let metadataWritable = !yamlData || (yamlData.errors.length === 0 && yaml.isMap(yamlData.contents));
+      let aliases: string[] = [];
+      let description = '';
+      if (yamlData && metadataWritable) {
+        try {
+          const metadata = Object(yamlData.toJS());
+          aliases = normalizeAliases(metadata);
+          const value: unknown = metadata.description;
+          if (isString(value)) description = value;
+        } catch {
+          metadataWritable = false;
+        }
+      }
+      return { status: 'ok', content: (parsed?.[2] ?? value).trim(), revision: revision(value), name: path.basename(filePath, SNIPPET_EXTENSION),
+        aliases, description, filePath, metadataWritable,
+      } as const;
+    };
+    if (!update) return result(text, matchText);
     if (current !== update.expectedRevision) return { status: 'changed' } as const;
-    if (prefix === '' && SNIPPET_FRONTMATTER.test(update.content)) return { status: 'invalid' } as const;
-    const separator = prefix && !prefix.endsWith('\n') && update.content ? '\n' : '';
-    const next = prefix + separator + update.content;
+    const baseline = result(text, matchText);
+    const nextBody = update.content === undefined || (compareEffectiveContent && update.content !== '' && update.content === baseline.content) ? body : update.content;
+    const descriptionChanged = update.description !== undefined && update.description !== baseline.description;
+    const remove = new Set(update.aliases?.remove.map((alias) => alias.toLowerCase()));
+    const nextAliases = baseline.aliases.filter((alias) => !remove.has(alias.toLowerCase()));
+    const seen = new Set(nextAliases.map((alias) => alias.toLowerCase()));
+    for (const alias of update.aliases?.add ?? []) {
+      if (seen.has(alias.toLowerCase())) continue;
+      nextAliases.push(alias);
+      seen.add(alias.toLowerCase());
+    }
+    const aliasesChanged = nextAliases.length !== baseline.aliases.length || nextAliases.some((alias, index) => alias !== baseline.aliases[index]);
+    let nextPrefix = prefix;
+    if ((update.description !== undefined || update.aliases) && !baseline.metadataWritable) return { status: 'invalid' } as const;
+    if (descriptionChanged || aliasesChanged) {
+      const doc = yaml.parseDocument(matchText?.[1] ?? '{}');
+      if (doc.errors.length || !yaml.isMap(doc.contents)) return { status: 'invalid' } as const;
+      if (descriptionChanged) doc.set('description', update.description);
+      if (aliasesChanged) {
+        doc.delete('alias');
+        doc.set('aliases', nextAliases);
+      }
+      nextPrefix = `---\n${doc.toString()}---\n`;
+    }
+    if (nextPrefix === '' && SNIPPET_FRONTMATTER.test(nextBody)) return { status: 'invalid' } as const;
+    const separator = nextPrefix && !nextPrefix.endsWith('\n') && nextBody ? '\n' : '';
+    const next = nextPrefix + separator + nextBody;
+    const saved = result(next, SNIPPET_FRONTMATTER.exec(next));
+    if ((update.description !== undefined || update.aliases) && !saved.metadataWritable) return { status: 'invalid' } as const;
     if (next !== text) {
       writeFileAtomic(filePath, next, { requireAtomic: true });
       if (destination.scope === 'global') notifySnippetChange(OPENCODE_CONFIG_DIR, true);
     }
-    return { status: 'ok', content: update.content.trim(), revision: revision(next) } as const;
+    return saved;
   }
   return { status: update ? 'changed' : 'missing' } as const;
 }

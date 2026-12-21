@@ -26,7 +26,9 @@ const valuesOf = (value: MagicPromptQueryValue | undefined) => (value === undefi
 const isRecord = (value: unknown): value is Record<string, unknown> => isRecordValue(value);
 const hasText = (value: unknown): value is { text: string } =>
   value !== null && typeof value === 'object' && 'text' in value && typeof value.text === 'string';
-const textConditionSchema = z.object({ expectedText: z.string().nullable(), projectPath: z.string().optional() });
+const textConditionSchema = z.object({ expectedText: z.string().nullable(), projectPath: z.string().optional(), reset: z.literal(true).optional() });
+const inheritedConditionSchema = z.object({ text: z.string(), expectedEffectiveText: z.string().nullable(), projectPath: z.string() }).strict();
+const scopeConditionSchema = z.object({ expectedOverrides: z.record(z.string(), z.string()), projectPath: z.string().optional() });
 
 const requestOf = (req: HttpRequest, method: MagicPromptRequest['method'], id: string | null): MagicPromptRequest => ({
   method,
@@ -86,16 +88,40 @@ export const registerMagicPromptRoutes = (app: RouteApp, dependencies: RouteDepe
     if (!parsed.success) {
       return res.status(400).json({ error: 'An expected text or null is required', code: 'invalid_prompt' });
     }
-    const { expectedText, projectPath } = parsed.data;
+    const { expectedText, projectPath, reset } = parsed.data;
+    if (reset && hasText(req.body)) return res.status(400).json({ error: 'Choose text or reset', code: 'invalid_prompt' });
     const condition: NonNullable<MagicPromptRequest['condition']> = { expectedText };
     if (projectPath !== undefined) condition.projectPath = projectPath;
     const request = await conditionalRequest(req, 'PUT');
     if (!request) return res.status(409).json({ error: 'The selected project checkout is unavailable', code: 'project_changed' });
     const { status, body: result } = await service.handle({
       ...request,
+      method: reset ? 'DELETE' : 'PUT',
       condition,
     });
     return res.status(status).json(result);
+  });
+  app.put('/api/magic-prompts/:id/inherited-text', async (req: HttpRequest, res: HttpResponse) => {
+    const parsed = inheritedConditionSchema.safeParse(req.body);
+    if (!parsed.success || req.query.scope !== 'project') {
+      return res.status(400).json({ error: 'A project checkout, text and expected effective text are required', code: 'invalid_prompt' });
+    }
+    const request = await conditionalRequest(req, 'PUT');
+    if (!request) return res.status(409).json({ error: 'The selected project checkout is unavailable', code: 'project_changed' });
+    const { text, expectedEffectiveText, projectPath } = parsed.data;
+    const { status, body } = await service.handle({ ...request, text, condition: { expectedEffectiveText, projectPath } });
+    return res.status(status).json(body);
+  });
+  app.put('/api/magic-prompts/scope/reset', async (req: HttpRequest, res: HttpResponse) => {
+    const parsed = scopeConditionSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: 'Expected overrides are required', code: 'invalid_prompt' });
+    const request = await conditionalRequest(req, 'PUT');
+    if (!request) return res.status(409).json({ error: 'The selected project checkout is unavailable', code: 'project_changed' });
+    const { expectedOverrides, projectPath } = parsed.data;
+    const condition: NonNullable<MagicPromptRequest['condition']> = { expectedOverrides };
+    if (projectPath !== undefined) condition.projectPath = projectPath;
+    const { status, body } = await service.handle({ ...request, method: 'DELETE', id: null, condition });
+    return res.status(status).json(body);
   });
   app.delete('/api/magic-prompts/:id', answer('DELETE', true));
   app.delete('/api/magic-prompts', answer('DELETE', false));

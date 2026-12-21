@@ -14,6 +14,8 @@ import { thirdPartyIntegrationI18n } from './third-party-integrations.i18n';
 import { extensionCatalogI18n } from './extension-catalog.i18n';
 import { extensionPowersI18n } from './extension-powers.i18n';
 export const settingsDict = {
+  'settings.skills.scoped.singleEnvironment': 'スキルと補助ファイルの構成を管理するには、環境を 1 つ選択してください。',
+  'settings.skills.scoped.inheritedDeny': 'このスコープ外のポリシーにより、このスキルは無効になっています。ここで有効にする前に、ポリシーの設定元で変更してください。',
   'settings.voice.call.title': '音声通話',
   'settings.voice.call.accountVoice': '音声はアカウントで管理されます。',
   'settings.voice.call.readOnly': 'このクライアントでは音声通話の設定を変更できません。',
@@ -2917,6 +2919,7 @@ export const settingsDict = {
   'settings.magicPrompts.page.status.inheritedFromGlobal': 'グローバルの上書きを継承',
   'settings.magicPrompts.page.actions.removeProjectOverride': 'プロジェクトの上書きを削除',
   'settings.magicPrompts.page.actions.resetAllProjectOverrides': 'プロジェクトの上書きをすべて削除',
+  'settings.magicPrompts.page.resetReview': '上書きの内容が変更されました。リセットをやり直す前に、これらの値を確認してください。',
   'settings.magicPrompts.page.actions.retry': '再試行',
   'settings.magicPrompts.page.error.loadFailed': 'Magic Prompts を読み込めませんでした: {reason}',
   'settings.magicPrompts.page.error.projectInvalid': 'プロジェクトファイルを読み取れません: {reason}。ファイルを修正してから再試行してください。',

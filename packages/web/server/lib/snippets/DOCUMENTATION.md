@@ -23,6 +23,15 @@ keeps the original frontmatter bytes, including keys the editor does not use.
 The revision binds the checkout-specific file path and full file bytes; a
 changed or removed file answers 409 without publishing a write.
 
+`GET` and `PUT /api/config/snippets/:name/fields` use the same lookup, checkout
+checks, and revision guard. GET also exposes description, aliases, and whether
+the frontmatter can be edited. PUT takes a nonempty patch: omitted fields stay
+unchanged, empty strings clear text fields, and alias `add` / `remove` lists
+match case-insensitively. Metadata edits require mapping frontmatter (or none)
+and preserve unrelated YAML keys. Neither endpoint creates a missing snippet.
+Explicit field values still require the expected revision when they already
+match the current fields. A matching patch leaves the file bytes unchanged.
+
 ### Sync imports preserve markdown bytes
 
 `createGlobalSnippetFiles` lists actual snippet files and exposes a conditional

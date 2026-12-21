@@ -8,6 +8,12 @@ import { applyExperimentalFlag } from './experimental-flag-apply.js';
 import { errorFields, isConfigObject, routeInputFields } from './route-inputs.js';
 import type { createSkillClientFactory } from './skill-body.js';
 import { getWebSearchSource, setCompactionSettings, setExperimentalFlag, setWarmingEnabled, setWebSearchSelection } from './websearch-config.js';
+import { namesCheckout } from '../projects/registered-checkout.js';
+
+const experimentalFlagEnabled = (flag: ExperimentalConfigFlag) => {
+  const config = readConfigLayers(null).mergedConfig;
+  return z.object({ [flag]: z.literal(true) }).safeParse(config.experimental).success;
+};
 
 export const registerBehaviorConfigRoutes = (
   app: Application,
@@ -75,18 +81,22 @@ export const registerBehaviorConfigRoutes = (
   for (const [route, flag] of experimentalFlagRoutes) {
     app.get(route, (_req, res) => {
       try {
-        const config = readConfigLayers(null).mergedConfig;
-        return res.json({ enabled: z.object({ [flag]: z.literal(true) }).safeParse(config.experimental).success });
+        return res.json({ enabled: experimentalFlagEnabled(flag) });
       } catch {
         return res.sendStatus(500);
       }
     });
     app.put(route, async (req, res) => {
-      const enabled = routeInputFields(req.body)?.enabled;
+      const input = routeInputFields(req.body);
+      const enabled = input?.enabled;
       if (!isBoolean(enabled)) {
         return res.status(400).json({ error: 'enabled must be a boolean' });
       }
       try {
+        if (flag === 'mcp_skills' && req.query.machineOnly === '1') {
+          const expected = z.object({ expected: z.boolean() }).safeParse(req.body);
+          if (namesCheckout(req) || !expected.success || experimentalFlagEnabled(flag) !== expected.data.expected) return res.sendStatus(409);
+        }
         const { changed, path: configPath } = setExperimentalFlag(flag, enabled);
         if (changed) await applyExperimentalFlag(clientFor, configPath, flag, enabled).catch((error) => console.warn(`OpenCode applies ${flag} on its next start:`, error));
         return res.json({ success: true, changed });

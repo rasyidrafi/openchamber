@@ -1,19 +1,16 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
-import { ScrollableOverlay } from '@/components/ui/ScrollableOverlay';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useConfirmSnippetReplacement } from '@/components/sections/snippets/useConfirmSnippetReplacement';
-import { LibraryBulkCatalog } from '@/components/sections/skills/catalog/LibraryBulkCatalog';
 import { useI18n } from '@/lib/i18n';
 import { locationOf } from '@/lib/locations/location';
 import { useNodesStore } from '@/lib/locations/nodes-store';
 import { captureRuntimeInstance } from '@/lib/runtime-switch';
-import type { LibraryPage, LibraryTarget } from '@/lib/settings/library-target';
+import type { LibraryBulkProps, LibraryPage } from '@/lib/settings/library-target';
 import { captureSettingsTarget, selectSettingsTarget, SettingsTargetAreaContext, SettingsTargetSelection, useSettingsTarget } from '@/lib/settings/machine-target';
 import { useProjectsStore } from '@/stores/useProjectsStore';
 import { SettingsProjectSelector } from './SettingsProjectSelector';
-import { LibraryBulkText } from './LibraryBulkText';
-import { useLibraryBulkEditorGuard, useLibraryBulkScope } from '@/hooks/useLibraryBulkScope';
+import { LibraryPageTargets, useLibraryBulkEditorGuard, useLibraryBulkScope } from '@/hooks/useLibraryBulkScope';
 
 const ALL = 'all';
 const LOCAL = 'local';
@@ -62,15 +59,14 @@ export function LibrarySettingsScope({ page, bulk, bulkProject, dirty, setBulk, 
   };
   const localLabel = t('settings.machines.thisComputer');
   const allProjectsLabel = t('sessions.sidebar.header.projectDisplay.all');
-  const machineLabel = bulk ? t('settings.library.scope.allMachines') : target.machine ? nodes.get(target.machine)?.name || target.machine : localLabel;
-  const projectScoped = Boolean(bulk ? bulkProject : target.directory);
+  const machineLabel = bulk ? t('settings.library.scope.allEnvironments') : target.machine ? nodes.get(target.machine)?.name || target.machine : localLabel;
   return (
     <div className="flex h-full w-full min-h-0 min-w-0 flex-1 flex-col">
       <div className="@container shrink-0 space-y-2 px-4 py-3">
         <div className="grid grid-cols-2 items-end gap-x-3 @md:flex @md:items-center">
         <div className="flex min-w-0 flex-col gap-1 @md:flex-row @md:items-center @md:gap-2">
           <span className="typography-meta text-muted-foreground @md:hidden">{t('settings.common.scope.project')}</span>
-          <span className="hidden shrink-0 typography-meta text-muted-foreground @md:inline">{t('settings.library.scope.settingsFor')}</span>
+          <span className="hidden shrink-0 typography-ui-label text-muted-foreground @md:inline">{t('settings.library.scope.applying')}</span>
           {bulk ? (
             <Select value={bulkProject ?? GLOBAL} onValueChange={(value) => { if (value && !dirty) setBulkProject(value === GLOBAL ? null : value); }}>
               <SelectTrigger disabled={dirty} aria-label={t('settings.common.scope.project')} className="w-full min-w-0 @md:w-fit @md:max-w-48 pointer-coarse:min-h-11">
@@ -89,36 +85,35 @@ export function LibrarySettingsScope({ page, bulk, bulkProject, dirty, setBulk, 
           )}
         </div>
         <div className="flex min-w-0 flex-col gap-1 @md:flex-row @md:items-center @md:gap-2">
-          <span className="typography-meta text-muted-foreground @md:hidden">{t('settings.library.scope.machine')}</span>
-          <span className="hidden shrink-0 typography-meta text-muted-foreground @md:inline">{t(bulk ? 'settings.library.scope.across' : 'settings.library.scope.on')}</span>
+          <span className="typography-meta text-muted-foreground @md:hidden">{t('settings.library.scope.environment')}</span>
+          <span className="hidden shrink-0 typography-ui-label text-muted-foreground @md:inline">{t('settings.library.scope.across')}</span>
           <Select value={bulk ? ALL : target.machine ?? LOCAL} onValueChange={(value) => { void changeMachine(value); }}>
-            <SelectTrigger aria-label={t('settings.library.scope.machine')} disabled={dirty} className="w-full min-w-0 @md:w-fit @md:max-w-48 pointer-coarse:min-h-11">
+            <SelectTrigger aria-label={t('settings.library.scope.environment')} disabled={dirty} className="w-full min-w-0 @md:w-fit @md:max-w-48 pointer-coarse:min-h-11">
               <SelectValue>{machineLabel}</SelectValue>
             </SelectTrigger>
             <SelectContent fitContent>
-              {nodes.size > 0 || bulk ? <SelectItem value={ALL}>{t('settings.library.scope.allMachines')}</SelectItem> : null}
+              {nodes.size > 0 || bulk ? <SelectItem value={ALL}>{t('settings.library.scope.allEnvironments')}</SelectItem> : null}
               <SelectItem value={LOCAL}>{localLabel}</SelectItem>
               {[...nodes.values()].map((node) => <SelectItem key={node.id} value={node.id} disabled={node.reach !== 'online'}><span dir="auto">{node.name || node.id}</span></SelectItem>)}
             </SelectContent>
           </Select>
         </div>
         </div>
-        <p className="typography-meta text-muted-foreground">{t(projectScoped ? 'settings.library.scope.projectOverrides' : 'settings.library.scope.globalDefaults')}</p>
       </div>
       <div className="min-h-0 flex-1 overflow-hidden">
-        {bulk ? <BulkScope key={JSON.stringify([page, bulkProject])} page={page} projectPath={bulkProject} projectId={selected?.id ?? null} dirty={dirty} setDirty={setDirty} /> : children}
+        {bulk ? <BulkScope key={JSON.stringify([page, bulkProject])} projectPath={bulkProject} projectId={selected?.id ?? null} dirty={dirty} setDirty={setDirty}>{children}</BulkScope> : children}
       </div>
       {dialog}
     </div>
   );
 }
 
-function BulkScope({ page, projectPath, projectId, dirty, setDirty }: {
-  page: LibraryPage;
+function BulkScope({ projectPath, projectId, dirty, setDirty, children }: {
   projectPath: string | null;
   projectId: string | null;
   dirty: boolean;
   setDirty: (dirty: boolean) => void;
+  children: React.ReactNode;
 }) {
   const { t } = useI18n();
   const { snapshot, blocked, missingProject, showUnknown, problems, retry, assertCurrent } = useLibraryBulkScope({
@@ -133,25 +128,18 @@ function BulkScope({ page, projectPath, projectId, dirty, setDirty }: {
         ))}
         <Button variant="outline" size="sm" onClick={retry}>{t('settings.machines.retry')}</Button>
       </div>}
-      {snapshot && <BulkEditor key={snapshot.key} page={page} snapshot={snapshot} blocked={blocked} setDirty={setDirty} assertCurrent={assertCurrent} />}
+      <InlineBulkEditor key={snapshot?.key} targets={snapshot?.targets ?? []} blocked={blocked} setDirty={setDirty} assertCurrent={assertCurrent}>{children}</InlineBulkEditor>
     </div>
   );
 }
 
-function BulkEditor({ page, snapshot, blocked, setDirty, assertCurrent }: {
-  page: LibraryPage;
-  snapshot: { targets: readonly LibraryTarget[] };
-  blocked: boolean;
-  setDirty: (dirty: boolean) => void;
-  assertCurrent: () => void;
-}) {
-  const guard = useLibraryBulkEditorGuard(setDirty, assertCurrent);
-  const props = { targets: snapshot.targets, blocked, ...guard };
-  return (
-    <ScrollableOverlay outerClassName="min-h-0 min-w-0 flex-1" disableHorizontal>
-      <div className="px-4 py-3">
-        {page === 'skills.catalog' ? <LibraryBulkCatalog {...props} /> : <LibraryBulkText {...props} kind={page === 'skills.installed' ? 'skills' : page} />}
-      </div>
-    </ScrollableOverlay>
-  );
+function InlineBulkEditor({ targets, blocked, setDirty, assertCurrent, children }: LibraryBulkProps & { children: React.ReactNode }) {
+  const { setDirty: setMountedDirty, assertCurrent: assertMounted } = useLibraryBulkEditorGuard(setDirty, assertCurrent);
+  const editing = React.useRef(new Set<string>());
+  const setFieldDirty = React.useCallback((field: string, dirty: boolean) => {
+    if (dirty) editing.current.add(field);
+    else editing.current.delete(field);
+    setMountedDirty(editing.current.size > 0);
+  }, [setMountedDirty]);
+  return <LibraryPageTargets.Provider value={{ targets, blocked, assertCurrent: assertMounted, setFieldDirty }}>{children}</LibraryPageTargets.Provider>;
 }

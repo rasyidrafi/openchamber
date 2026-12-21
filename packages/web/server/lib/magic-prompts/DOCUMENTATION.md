@@ -31,11 +31,23 @@ server needs none.
 `GET /api/magic-prompts/:id/text` reads the selected scope for a conditional
 edit. `PUT` on the same route takes `text` and `expectedText`. A null
 expectation means the exact key is absent; an empty string is an explicit
-override. Project requests name an explicit registered checkout. The write
+override. To remove the exact key it accepts `reset: true` in place of `text`
+and checks the same expectation. Project requests name an explicit registered checkout. The write
 also sends the `project.path` from the scope read.
-The target key is compared under the existing write lock. A different key
-changing does not block the edit. The separate route keeps older servers
+The target key is compared under the existing write lock. The Library creates
+missing project overrides through `PUT /api/magic-prompts/:id/inherited-text`,
+which requires `expectedEffectiveText`, with null for the built-in fallback.
+It never falls back to `/text` on an older server, since that route only checks
+the exact key. The environment write queue stays held through publication
+of the project file. The project mutation compares the effective override
+under the project file lock, including legacy combined keys in both scopes.
+A change that leaves the effective prompt unchanged does not block the edit.
+The separate route keeps older servers
 from treating a conditional request as an unconditional save.
+Reset all uses `PUT /api/magic-prompts/scope/reset`, with the entire selected
+scope's `expectedOverrides`. A new or changed key blocks clearing that scope.
+The Library re-reads failed scopes only. A changed nonempty map is shown for
+review before the next confirmation, and that map becomes the next write's condition.
 
 ### Why the server resolves the owner and not the client
 

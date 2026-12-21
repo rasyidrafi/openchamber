@@ -13,12 +13,69 @@ import { Icon } from '@/components/icon/Icon';
 import { useI18n } from '@/lib/i18n';
 import { SETTINGS_SECTION_TITLE_CLASS } from '@/components/sections/shared/SettingsSection';
 import { uniqueSnippetName } from '@/lib/snippetNames';
+import { LibraryPageTargets } from '@/hooks/useLibraryBulkScope';
+import { listEnvironmentSnippets } from '@/lib/settings/library-snippet-fields';
+import { useLibraryRead } from '@/hooks/useLibraryRead';
+import { useUIStore } from '@/stores/useUIStore';
+import { selectScopedSnippet, useScopedSnippetSelection } from './scopedSnippetSelection';
 
 interface SnippetsSidebarProps {
   onItemSelect?: () => void;
 }
 
 export const SnippetsSidebar: React.FC<SnippetsSidebarProps> = ({ onItemSelect }) => {
+  const scope = React.useContext(LibraryPageTargets);
+  return scope ? <ScopedSnippetsSidebar scope={scope} onItemSelect={onItemSelect} /> : <SingleSnippetsSidebar onItemSelect={onItemSelect} />;
+};
+
+function ScopedSnippetsSidebar({ scope, onItemSelect }: SnippetsSidebarProps & { scope: NonNullable<React.ContextType<typeof LibraryPageTargets>> }) {
+  const { t } = useI18n();
+  const selection = useScopedSnippetSelection(scope.setFieldDirty);
+  const dirty = useUIStore((s) => s.libraryDraftDirty);
+  const { targets } = scope;
+  const read = React.useCallback((signal: AbortSignal) => Promise.all(targets.map(async (target) => {
+    try { return { target, items: await listEnvironmentSnippets(target, signal) }; }
+    catch { return { target, items: null }; }
+  })), [targets]);
+  const { value, reload } = useLibraryRead(targets.length ? read : null);
+  const items = new Map<string, { name: string; source: 'project' | 'global' }>();
+  for (const result of value ?? []) {
+    for (const item of result.items ?? []) {
+      const key = item.name.toLowerCase();
+      if (!items.has(key) || item.source === 'project') items.set(key, item);
+    }
+  }
+  const sorted = [...items.values()].sort((a, b) => a.name.localeCompare(b.name));
+  return <div className="flex h-full flex-col bg-background">
+    <div className="border-b px-3 pt-4 pb-3">
+      <h2 className={`${SETTINGS_SECTION_TITLE_CLASS} mb-3`}>{t('settings.snippets.sidebar.title')}</h2>
+      <div className="flex items-center justify-between gap-2">
+        <span className="typography-meta text-muted-foreground">{t('settings.snippets.sidebar.total', { count: items.size })}</span>
+        <Button disabled size="sm" variant="ghost" data-settings-item="snippets.create" aria-label={t('settings.snippets.sidebar.actions.create')}><Icon name="add" className="size-3.5" /></Button>
+      </div>
+      <p className="typography-meta text-muted-foreground">{t('settings.snippets.scope.identityLocked')}</p>
+    </div>
+    <ScrollableOverlay outerClassName="flex-1 min-h-0" className="space-y-3 px-3 py-2">
+      {(['project', 'global'] as const).map((source) => {
+        const group = sorted.filter((item) => item.source === source);
+        return group.length > 0 && <div key={source} className="space-y-1">
+          <div className="oc-group-label px-1.5 pt-1 typography-micro">{t(source === 'project' ? 'settings.common.scope.project' : 'settings.common.scope.global')}</div>
+          {group.map(({ name }) => <button key={name} type="button" disabled={dirty && selection !== name.toLowerCase()} onClick={() => {
+            if (useUIStore.getState().libraryDraftDirty && selection !== name.toLowerCase()) return;
+            selectScopedSnippet(scope.setFieldDirty, name.toLowerCase());
+            onItemSelect?.();
+          }} className={cn('flex w-full items-center rounded-md px-1.5 py-1 text-start typography-ui-label', selection === name.toLowerCase() ? 'bg-interactive-selection' : 'hover:bg-interactive-hover')}><bdi>#{name}</bdi></button>)}
+        </div>;
+      })}
+      {value?.some(({ items }) => items === null) && <div role="status" className="space-y-1 typography-meta text-muted-foreground">
+        {value.filter(({ items }) => items === null).map(({ target }) => <p key={target.machine ?? 'local'}><bdi>{target.label}</bdi>: {t('common.unavailable')}</p>)}
+        <Button size="sm" variant="outline" onClick={reload}>{t('settings.machines.retry')}</Button>
+      </div>}
+    </ScrollableOverlay>
+  </div>;
+}
+
+const SingleSnippetsSidebar: React.FC<SnippetsSidebarProps> = ({ onItemSelect }) => {
   const useSnippetsStore = useSettingsSnippetsStore();
   const { t } = useI18n();
   const [confirmDeleteSnippet, setConfirmDeleteSnippet] = React.useState<Snippet | null>(null);

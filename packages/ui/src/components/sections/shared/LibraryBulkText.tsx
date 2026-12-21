@@ -3,30 +3,22 @@ import { useLatestRef } from '@/hooks/useLatestRef';
 import { useLibraryEditorLifetime, useLibraryRead } from '@/hooks/useLibraryRead';
 import { Button } from '@/components/ui/button';
 import { useConfirmDialog } from '@/components/ui/confirm-dialog';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useI18n } from '@/lib/i18n';
 import { promptAdapter } from '@/lib/settings/library-bulk-prompts';
-import { skillAdapter } from '@/lib/settings/library-bulk-skills';
-import { snippetAdapter } from '@/lib/settings/library-bulk-snippets';
 import { listLibraryText, readLibraryText, reviewFailedLibraryText, summarizeLibraryText, writeLibraryText } from '@/lib/settings/library-bulk-text';
 import { libraryTargetKey, type LibraryBulkProps } from '@/lib/settings/library-target';
-import { SETTINGS_SELECT_ROW_TRIGGER_CLASS, SettingsFieldRow } from './SettingsSection';
+import { resolveScopedField } from '@/lib/settings/scoped-field';
+import { SettingsSection } from './SettingsSection';
+import { ScopedFieldLayers } from './ScopedFieldLayers';
 
-const adapters = { 'magic-prompts': promptAdapter, snippets: snippetAdapter, skills: skillAdapter };
-
-type Props = LibraryBulkProps & { kind: keyof typeof adapters };
+type Props = LibraryBulkProps & { kind: 'magic-prompts'; field: { id: string; title: string; info: string; description?: string; settingsItem: string; required?: boolean } };
 type Rows = Awaited<ReturnType<typeof readLibraryText>>;
 type Writes = Awaited<ReturnType<typeof writeLibraryText>>;
 type Outcome = Writes & { matching: Writes['saved']; review?: Rows };
 
 export function LibraryBulkText(props: Props) {
-  return <BulkTextEditor key={props.kind} {...props} />;
-}
-
-function BulkTextEditor(props: Props) {
-  const { kind, targets, blocked } = props;
-  const adapter = adapters[kind];
+  const { targets, blocked, field } = props;
   const { t } = useI18n();
   const { confirm, dialog } = useConfirmDialog();
   const scope = libraryTargetKey(targets);
@@ -34,30 +26,35 @@ function BulkTextEditor(props: Props) {
   const clearDirtyOnClose = React.useCallback(() => live.current.props.setDirty(false), [live]);
   const mounted = useLibraryEditorLifetime(clearDirtyOnClose);
 
-  const [selection, setSelection] = React.useState('');
-  const [inspect, setInspect] = React.useState(false);
-  const [draft, setDraft] = React.useState<{ scope: string; text: string; chosen: boolean }>();
+  const selection = field.id;
+  const [draft, setDraft] = React.useState<{ scope: string; text: string | null }>();
   const editing = draft !== undefined;
   const [busy, setBusy] = React.useState(false);
   const applying = React.useRef(false);
   const [outcome, setOutcome] = React.useState<Outcome>();
   const stale = draft !== undefined && draft.scope !== scope;
-  const readCatalog = React.useCallback(async () => ({ scope, data: await listLibraryText(adapter, live.current.props.targets) }), [adapter, scope, live]);
-  const { value: catalog, reload } = useLibraryRead(editing ? null : readCatalog);
+  const readCatalog = React.useCallback(async () => ({ scope, data: await listLibraryText(promptAdapter, live.current.props.targets) }), [scope, live]);
+  const { value: catalog, reload } = useLibraryRead(editing || targets.length === 0 ? null : readCatalog);
   const data = catalog?.scope === scope ? catalog.data : undefined;
-  const readSnapshot = React.useCallback(async () => ({ catalog: data, id: selection, rows: await readLibraryText(adapter, data?.listed ?? [], selection) }), [adapter, data, selection]);
+  const readSnapshot = React.useCallback(async () => ({ catalog: data, id: selection, rows: await readLibraryText(promptAdapter, data?.listed ?? [], selection) }), [data, selection]);
   const { value: snapshot } = useLibraryRead(data?.items.has(selection) ? readSnapshot : null);
   const rows = snapshot?.catalog === data && snapshot?.id === selection ? snapshot.rows : undefined;
   const summary = rows && summarizeLibraryText(rows);
+  const resolution = rows && resolveScopedField(rows.map((row) => {
+    const owner = { id: row.target.machine ?? 'local', label: row.target.label };
+    return row.status === 'ready' ? { ...owner, status: row.status, value: row.text, source: row.source ?? 'environment' } : { ...owner, status: row.status };
+  }));
   const reviewed = outcome?.review && summarizeLibraryText(outcome.review);
-  const destinations = outcome?.failed.length ? (reviewed && reviewed.status !== 'unavailable' ? reviewed.readable : []) : (summary && summary.status !== 'unavailable' && draft?.chosen
-    ? summary.readable.filter((row) => row.text !== draft.text)
+  const destinations = outcome?.failed.length ? (reviewed && reviewed.status !== 'unavailable' ? reviewed.readable : []) : (summary && summary.status !== 'unavailable' && draft
+    ? summary.readable.filter((row) => draft.text === null ? row.canReset : row.text !== draft.text)
     : []);
+  const resetDestinations = summary && summary.status !== 'unavailable' ? summary.readable.filter((row) => row.canReset) : [];
+  const resetLabel = t(targets[0]?.directory ? 'settings.magicPrompts.page.actions.removeProjectOverride' : 'settings.magicPrompts.page.actions.resetToDefault');
 
-  const changeDraft = (text: string, chosen = true) => {
+  const changeDraft = (text: string) => {
     props.setDirty(true);
     setOutcome(undefined);
-    setDraft({ scope, text, chosen });
+    setDraft({ scope, text });
   };
 
   const discard = () => {
@@ -94,12 +91,23 @@ function BulkTextEditor(props: Props) {
     }
   };
 
-  const apply = async () => {
-    if (!draft || destinations.length === 0) return;
+  const apply = async (reset = false) => {
+    const rows = reset ? resetDestinations : destinations;
+    if ((!reset && !draft) || blocked || rows.length === 0) return;
+    const text = reset ? null : draft?.text ?? null;
+    if (reset) {
+      props.setDirty(true);
+      setDraft({ scope, text });
+      setOutcome(undefined);
+    }
     await run(async (assertCurrent) => {
-      const action = t('settings.libraryText.apply', { count: destinations.length });
-      if (!await confirm({ title: action, message: t('settings.libraryText.confirm'), action })) return;
-      const result = await writeLibraryText(adapter, selection, draft.text, destinations, assertCurrent);
+      const action = text === null ? resetLabel : t('settings.libraryText.apply', { count: rows.length });
+      const message = [...(text === null ? [] : [t('settings.libraryText.confirm'), '']), ...rows.map(({ target }) => target.label)].join('\n');
+      if (!await confirm({ title: action, message, action, destructive: text === null })) {
+        if (reset && mounted.current) discard();
+        return;
+      }
+      const result = await writeLibraryText(promptAdapter, selection, text, rows, assertCurrent);
       finish({ saved: [...(outcome?.saved ?? []), ...result.saved], failed: result.failed, matching: outcome?.matching ?? [] });
     });
   };
@@ -107,7 +115,7 @@ function BulkTextEditor(props: Props) {
   const reviewFailed = async () => {
     if (!draft || !outcome?.failed.length) return;
     await run(async (assertCurrent) => {
-      const { matching, remaining } = await reviewFailedLibraryText(adapter, selection, draft.text, outcome.failed, assertCurrent);
+      const { matching, remaining } = await reviewFailedLibraryText(promptAdapter, selection, draft.text, outcome.failed, assertCurrent);
       const matched = new Set(matching.map(({ target }) => target.machine));
       finish({
         saved: outcome.saved,
@@ -120,50 +128,26 @@ function BulkTextEditor(props: Props) {
 
   const listFailures = data?.listed.filter(({ items }) => items === null) ?? [];
   const errorClass = 'rounded-md bg-[var(--status-error-background)] p-3 text-[var(--status-error-text)]';
-  const selectedLabel = data?.items.get(selection);
-  const hasSelection = selectedLabel !== undefined;
+  const hasSelection = data?.items.has(selection);
+  const requiredError = field.required && typeof draft?.text === 'string' && !draft.text.trim();
 
-  return (
+  const body = (
     <div className="space-y-3">
-      <SettingsFieldRow label={t('settings.libraryText.item')}>
-        <Select value={hasSelection ? selection : ''} disabled={busy || !!draft || !data?.items.size} onValueChange={(value) => {
-          setSelection(value);
-          setOutcome(undefined);
-          setInspect(false);
-        }}>
-          <SelectTrigger className={SETTINGS_SELECT_ROW_TRIGGER_CLASS} aria-label={t('settings.libraryText.item')}>
-            <SelectValue placeholder={t('settings.libraryText.choose')}>
-              {hasSelection ? <span dir="auto" className="truncate">{selectedLabel}</span> : t('settings.libraryText.choose')}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>{Array.from(data?.items ?? [], ([id, label]) => <SelectItem key={id} value={id}><span dir="auto">{label}</span></SelectItem>)}</SelectContent>
-        </Select>
-      </SettingsFieldRow>
-      {!data || (hasSelection && !rows) ? <p role="status" className="text-muted-foreground">{t('common.loading')}</p> : null}
+      {!blocked && (!data || (hasSelection && !rows)) ? <p role="status" className="text-muted-foreground">{t('common.loading')}</p> : null}
       {data && data.items.size === 0 && listFailures.length === 0 && <p>{t('settings.libraryText.none')}</p>}
       {listFailures.length > 0 && (
         <div role="status" className={errorClass}>
           {listFailures.map(({ target }) => <p key={target.machine}><bdi>{target.label}</bdi>: {t('common.unavailable')}</p>)}
         </div>
       )}
-      {summary && !outcome?.failed.length && (
-        <SettingsFieldRow label={t(summary.status === 'same' ? 'settings.libraryText.same' : summary.status === 'mixed' ? 'settings.libraryText.mixed' : 'common.unavailable')}>
-          <Button variant="outline" aria-expanded={inspect} onClick={() => setInspect(!inspect)}>{t('settings.libraryText.compare')}</Button>
-        </SettingsFieldRow>
-      )}
-      {rows && !outcome?.failed.length && (inspect || summary?.status === 'unavailable') && (
+      {rows && !outcome?.failed.length && summary?.status === 'unavailable' && (
         <ul className="oc-tile space-y-3 rounded-lg p-3">
-          {rows.filter((row) => inspect || row.status !== 'ready').map((row) => (
+          {rows.filter((row) => row.status !== 'ready').map((row) => (
             <li key={row.target.machine} className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span dir="auto" className="font-medium">{row.target.label}</span>
-                {row.status === 'ready' && summary?.status !== 'unavailable' && (
-                  <Button size="sm" variant="outline" disabled={!!outcome?.failed.length || busy} onClick={() => changeDraft(row.text)}>{t('settings.libraryText.use')}</Button>
-                )}
               </div>
-              {row.status === 'ready' ? (
-                <div dir="auto" className="oc-ui-start-align max-h-32 overflow-y-auto whitespace-pre-wrap break-words typography-meta">{row.text || t('settings.libraryText.empty')}</div>
-              ) : <p className="typography-meta text-muted-foreground">{t(row.status === 'missing' ? 'settings.libraryText.missing' : 'common.unavailable')}</p>}
+              <p className="typography-meta text-muted-foreground">{t(row.status === 'missing' ? 'settings.libraryText.missing' : 'common.unavailable')}</p>
             </li>
           ))}
         </ul>
@@ -171,12 +155,11 @@ function BulkTextEditor(props: Props) {
       {!draft && (listFailures.length > 0 || summary?.status === 'unavailable') && (
         <Button variant="outline" onClick={reload}>{t('common.image.retry')}</Button>
       )}
-      {!draft && summary && summary.status !== 'unavailable' && (
-        <Button variant="outline" onClick={() => changeDraft(summary.status === 'same' ? summary.text : '', summary.status === 'same')}>{t('settings.libraryText.edit')}</Button>
-      )}
-      {draft && (
-        <Textarea className="min-h-32" value={draft.text} readOnly={busy || stale || !!outcome?.failed.length} aria-label={t('settings.libraryText.edit')} onChange={(event) => changeDraft(event.target.value)} />
-      )}
+      <Textarea className="min-h-[220px] font-mono text-sm" value={draft?.text ?? (summary?.status === 'same' ? summary.text : '')}
+        placeholder={summary?.status === 'mixed' ? t('settings.library.scope.mixed') : (blocked || summary?.status === 'unavailable') && draft === undefined ? t('common.unavailable') : undefined}
+        readOnly={blocked || busy || stale || draft?.text === null || !!outcome?.failed.length || !resolution?.writable} aria-label={field.title}
+        onChange={(event) => changeDraft(event.target.value)} />
+      {requiredError && <p className="typography-micro text-[var(--status-error)]">{t('settings.magicPrompts.page.validation.visiblePromptRequired')}</p>}
       {stale && <p role="status" className={errorClass}>{t('settings.libraryText.scopeChanged')}</p>}
       {outcome && (
         <div role="status" className={outcome.failed.length ? errorClass : 'text-muted-foreground'}>
@@ -200,17 +183,21 @@ function BulkTextEditor(props: Props) {
           </ul>
         </div>
       )}
-      {draft && (
-        <div className="flex flex-wrap justify-end gap-2">
-          <Button variant="outline" disabled={busy} onClick={discard}>{t(outcome?.failed.length ? 'settings.libraryText.keep' : 'dialog.common.actions.cancel')}</Button>
-          {outcome?.failed.length && destinations.length === 0 ? (
-            <Button disabled={busy || stale || blocked} onClick={() => void reviewFailed()}>{t('settings.libraryText.retryFailed')}</Button>
-          ) : (
-            <Button disabled={busy || stale || blocked || destinations.length === 0} onClick={() => void apply()}>{t('settings.libraryText.apply', { count: destinations.length })}</Button>
-          )}
-        </div>
-      )}
+      <div className="flex flex-wrap justify-end gap-2">
+        {draft ? <Button variant="outline" disabled={busy} onClick={discard}>{t(outcome?.failed.length ? 'settings.libraryText.keep' : 'dialog.common.actions.cancel')}</Button> : (
+          <Button size="sm" variant="outline" disabled={busy || blocked || resetDestinations.length === 0} onClick={() => void apply(true)}>{resetLabel}</Button>
+        )}
+        {outcome?.failed.length && destinations.length === 0 ? (
+          <Button disabled={busy || stale || blocked} onClick={() => void reviewFailed()}>{t('settings.libraryText.retryFailed')}</Button>
+        ) : (
+          <Button size="sm" disabled={busy || stale || blocked || destinations.length === 0 || !!requiredError} onClick={() => void apply()}>{draft?.text === null ? resetLabel : t('settings.magicPrompts.page.actions.save')}</Button>
+        )}
+      </div>
       {dialog}
     </div>
   );
+  return <SettingsSection title={field.title} info={field.info} description={field.description} settingsItem={field.settingsItem}
+    className="group/scoped-field" titleAccessory={resolution && <ScopedFieldLayers field={resolution} format={(text) => text} />}>
+    {body}
+  </SettingsSection>;
 }

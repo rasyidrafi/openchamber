@@ -19,6 +19,7 @@ import { SKILL_DIR, SKILL_SCOPE } from './config-files.js';
 import { deleteSkillSupportingFile, readSkillSupportingFile, writeSkillSupportingFile } from './skill-files.js';
 import { createProjectDirectoryRuntime } from '../projects/project-directory-runtime.js';
 import { createRegisteredCheckoutResolver } from '../projects/registered-checkout.js';
+import { installedSkillDigest, markSkillInstallation } from '../skills-catalog/installed-skill-files.js';
 
 const createTempProject = () => {
   const projectRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'oc-skill-routes-'));
@@ -876,6 +877,55 @@ describe('skill-routes delete location', () => {
     expect(fs.readFileSync(path.join(other, 'SKILL.md'), 'utf8')).toContain('\nBody\n');
   });
 
+  it('changes only the selected frontmatter field or existing supporting file', async () => {
+    projectRoot = createTempProject();
+    appHandle = await startSkillsApp({ projectRoot });
+    const root = writeProjectSkill(projectRoot, '.agents', 'located-skill');
+    const targetPath = path.join(root, 'SKILL.md');
+    fs.writeFileSync(targetPath, '---\nname: located-skill\n# Retain this comment\ndescription: Original\nmetadata:\n  owner: handwritten\n  opencode/autoinvoke: "off"\n---\n\nOriginal body\n');
+    const notes = path.join(root, 'notes.md');
+    fs.writeFileSync(notes, 'Original notes');
+    fs.mkdirSync(path.join(root, 'references'));
+    fs.writeFileSync(path.join(root, 'references', '100%20.md'), 'Literal filename');
+    const query = new URLSearchParams({ directory: projectRoot, targetPath });
+    const supporting = await fetch(`${appHandle.baseUrl}/api/config/skills/located-skill/files/references/100%2520.md?${query}`);
+    expect(supporting.status).toBe(200);
+    expect(await supporting.json()).toMatchObject({ content: 'Literal filename' });
+    const url = `${appHandle.baseUrl}/api/config/skills/located-skill/instructions?directory=${encodeURIComponent(projectRoot)}`;
+    const patch = (change) => fetch(url, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ scope: 'project', targetPath, ...change }),
+    });
+    expect((await patch({ field: 'description', expected: 'Wrong', value: 'New description' })).status).toBe(409);
+    expect((await patch({ field: 'description', expected: 'Original', value: 'New description' })).status).toBe(200);
+    expect((await patch({ field: 'manual', expected: true, value: false })).status).toBe(200);
+    expect(fs.readFileSync(targetPath, 'utf8')).toBe('---\nname: located-skill\n# Retain this comment\ndescription: New description\nmetadata:\n  owner: handwritten\n---\n\nOriginal body\n');
+    expect((await patch({ field: 'supporting', path: 'notes.md', expected: 'Original notes', value: 'New notes' })).status).toBe(200);
+    expect((await patch({ field: 'supporting', path: 'notes.md', expected: 'Original notes', value: 'Stale update' })).status).toBe(409);
+    expect((await patch({ field: 'supporting', path: 'new.md', expected: '', value: 'No implicit creation' })).status).toBe(409);
+    expect((await patch({ field: 'supporting', path: 'SKILL.md', expected: fs.readFileSync(targetPath, 'utf8'), value: 'No replacement' })).status).toBe(409);
+    expect(fs.readFileSync(notes, 'utf8')).toBe('New notes');
+    expect(fs.existsSync(path.join(root, 'new.md'))).toBe(false);
+  });
+
+  it('preflights an exact checkout policy without writing and refuses mismatched checkouts and inherited denies', async () => {
+    projectRoot = createTempProject();
+    appHandle = await startSkillsApp({ projectRoot });
+    const projectConfig = path.join(projectRoot, 'opencode.json');
+    const initial = JSON.stringify({ policies: [{ action: 'integration.use', resource: 'skill:review', effect: 'deny' }] });
+    fs.writeFileSync(projectConfig, initial);
+    const put = (pathname, projectId, change) => fetch(`${appHandle.baseUrl}/api/config/${pathname}?${new URLSearchParams({ directory: projectRoot, projectId })}`, {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: 'review', enabled: true, scope: 'project', expectedDenyPath: projectConfig, ...change }),
+    });
+    expect((await put('skill-switch/scoped', 'fixture', { validateOnly: true })).status).toBe(200);
+    expect((await put('skill-switch/scoped', 'incorrect', {})).status).toBe(409);
+    expect((await put('skill-switch/scoped', 'fixture', { expectedDenyPath: '/inherited/opencode.json' })).status).toBe(409);
+    expect(fs.readFileSync(projectConfig, 'utf8')).toBe(initial);
+    expect((await put('skill-switch/scoped', 'fixture', {})).status).toBe(200);
+    expect(JSON.parse(fs.readFileSync(projectConfig, 'utf8')).policies ?? []).toEqual([]);
+  });
+
   it('returns the scan revision and makes a pinned install reject overwrite decisions', async () => {
     projectRoot = createTempProject();
     const commit = 'a'.repeat(40);
@@ -896,6 +946,58 @@ describe('skill-routes delete location', () => {
     expect(installSkillsFromRepository).not.toHaveBeenCalled();
     expect((await post('install-pinned', install)).status).toBe(200);
     expect(installSkillsFromRepository).toHaveBeenCalledWith(expect.objectContaining({ commit, scope: 'project', targetSource: 'agents', workingDirectory: projectRoot, conflictPolicy: 'skipAll' }));
+  });
+
+  it('binds a scoped install and source removal to the confirmed catalog on the receiving machine', async () => {
+    projectRoot = createTempProject();
+    const selected = { id: 'custom:catalog', source: 'example/skills', label: 'Skills', subpath: 'catalog' };
+    const other = { id: 'custom:other', source: 'another/skills', label: 'Other' };
+    let settings = { skillCatalogs: [selected, other] };
+    const installSkillsFromRepository = vi.fn(async () => ({ ok: true, installed: [], skipped: [] }));
+    appHandle = await startSkillsApp({ projectRoot, overrides: {
+      readSettingsFromDisk: async () => settings,
+      updateCatalogSettings: async (update) => (settings = await update(settings)),
+      installSkillsFromRepository,
+    } });
+    const post = (body) => fetch(`${appHandle.baseUrl}/api/config/skills/catalog/install-pinned?machineOnly=1`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    });
+    const selection = { source: selected.source, subpath: selected.subpath, sourceId: selected.id, commit: 'a'.repeat(40),
+      scope: 'user', targetSource: 'agents', selections: [{ skillDir: 'located-skill' }] };
+    expect((await post({ ...selection, subpath: 'changed' })).status).toBe(409);
+    expect(installSkillsFromRepository).not.toHaveBeenCalled();
+    expect((await post(selection)).status).toBe(200);
+    const remove = (body) => fetch(`${appHandle.baseUrl}/api/config/skills/catalog/source?machineOnly=1`, {
+      method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    });
+    expect((await remove({ ...selected, label: 'Old label' })).status).toBe(409);
+    expect(settings.skillCatalogs).toEqual([selected, other]);
+    expect((await remove(selected)).status).toBe(204);
+    expect(settings.skillCatalogs).toEqual([other]);
+    expect((await post(selection)).status).toBe(409);
+    expect(installSkillsFromRepository).toHaveBeenCalledTimes(1);
+  });
+
+  it('requires the registered checkout and preserves a replaced catalog installation', async () => {
+    projectRoot = createTempProject();
+    const home = path.join(projectRoot, 'fixture-home');
+    vi.spyOn(os, 'homedir').mockReturnValue(home);
+    appHandle = await startSkillsApp({ projectRoot });
+    const selected = writeProjectSkill(projectRoot, '.agents', 'located-skill');
+    const environmentCopy = writeProjectSkill(home, '.agents', 'located-skill');
+    const environmentReceipt = markSkillInstallation(environmentCopy);
+    const file = path.join(selected, 'SKILL.md');
+    const { installationId, contentDigest } = markSkillInstallation(selected);
+    const remove = (checkout, digest) => fetch(`${appHandle.baseUrl}/api/config/skills/catalog/installed/located-skill?${new URLSearchParams({
+      scope: 'project', source: 'agents', projectId: checkout, directory: projectRoot, installationId, contentDigest: digest,
+    })}`, { method: 'DELETE' });
+    expect((await remove('stale', contentDigest)).status).toBe(400);
+    fs.appendFileSync(file, '\nReplacement content');
+    expect((await remove('fixture', contentDigest)).ok).toBe(false);
+    expect(fs.readFileSync(file, 'utf8')).toContain('Replacement content');
+    expect((await remove('fixture', installedSkillDigest(selected))).ok).toBe(true);
+    expect(fs.existsSync(selected)).toBe(false);
+    expect(installedSkillDigest(environmentCopy)).toBe(environmentReceipt.contentDigest);
   });
 
   it('deletes only the copy at the given scope and source', async () => {

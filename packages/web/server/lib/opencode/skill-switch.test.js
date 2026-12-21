@@ -48,6 +48,19 @@ afterEach(() => {
 });
 
 describe('setSkillEnabled', () => {
+  it('does not remove an inherited deny in a project-scoped edit', async () => {
+    write(globalConfig, { policies: [deny('deploy')] });
+    const local = write(path.join(projectDir, '.opencode', 'opencode.json'), { policies: [deny('deploy'), deny('other')] });
+    const { setScopedSkillEnabled } = await loadSkillSwitch();
+    const input = { id: 'deploy', enabled: true, scope: 'project', directory: projectDir };
+    expect(setScopedSkillEnabled({ ...input, expectedDenyPath: globalConfig })).toEqual({ changed: [] });
+    expect(setScopedSkillEnabled({ ...input, expectedDenyPath: local, validateOnly: true })).toEqual({ changed: [local] });
+    expect(read(local).policies).toEqual([deny('deploy'), deny('other')]);
+    expect(setScopedSkillEnabled({ ...input, expectedDenyPath: local })).toEqual({ changed: [local] });
+    expect(read(globalConfig).policies).toEqual([deny('deploy')]);
+    expect(read(local).policies).toEqual([deny('other')]);
+  });
+
   it('turns a user skill off in the global config and a project skill off in the project config', async () => {
     write(globalConfig, { model: 'openai/gpt-5' });
     const { setSkillEnabled } = await loadSkillSwitch();

@@ -14,6 +14,8 @@ import { thirdPartyIntegrationI18n } from './third-party-integrations.i18n';
 import { extensionCatalogI18n } from './extension-catalog.i18n';
 import { extensionPowersI18n } from './extension-powers.i18n';
 export const settingsDict = {
+  'settings.skills.scoped.singleEnvironment': 'Kies één omgeving om de structuur van vaardigheden en ondersteunende bestanden te beheren.',
+  'settings.skills.scoped.inheritedDeny': 'Een beleidsregel buiten dit bereik schakelt deze vaardigheid uit. Wijzig de regel waar die is ingesteld voordat je de vaardigheid hier inschakelt.',
   'settings.voice.call.title': 'Spraakoproep',
   'settings.voice.call.accountVoice': 'De stem wordt beheerd via je account.',
   'settings.voice.call.readOnly': 'Deze client kan de instellingen voor spraakoproepen niet wijzigen.',
@@ -2914,6 +2916,7 @@ export const settingsDict = {
   'settings.magicPrompts.page.status.inheritedFromGlobal': 'Overgenomen van globale overschrijving',
   'settings.magicPrompts.page.actions.removeProjectOverride': 'Projectoverschrijving verwijderen',
   'settings.magicPrompts.page.actions.resetAllProjectOverrides': 'Alle projectoverschrijvingen verwijderen',
+  'settings.magicPrompts.page.resetReview': 'De overschrijvingen zijn gewijzigd. Controleer deze waarden voordat je opnieuw herstelt.',
   'settings.magicPrompts.page.actions.retry': 'Opnieuw proberen',
   'settings.magicPrompts.page.error.loadFailed': 'Kan Magic Prompts niet laden: {reason}',
   'settings.magicPrompts.page.error.projectInvalid': 'Het projectbestand kan niet worden gelezen: {reason}. Herstel het bestand en probeer het opnieuw.',

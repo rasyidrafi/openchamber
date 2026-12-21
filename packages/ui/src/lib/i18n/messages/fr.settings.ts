@@ -14,6 +14,8 @@ import { thirdPartyIntegrationI18n } from './third-party-integrations.i18n';
 import { extensionCatalogI18n } from './extension-catalog.i18n';
 import { extensionPowersI18n } from './extension-powers.i18n';
 export const settingsDict = {
+  'settings.skills.scoped.singleEnvironment': 'Choisissez un environnement pour gérer la structure des compétences et de leurs fichiers annexes.',
+  'settings.skills.scoped.inheritedDeny': 'Une règle définie hors de ce périmètre désactive cette compétence. Modifiez la règle là où elle a été définie avant d’activer la compétence ici.',
   'settings.voice.call.title': 'Appel vocal',
   'settings.voice.call.accountVoice': 'La voix est contrôlée par votre compte.',
   'settings.voice.call.readOnly': 'Ce client ne peut pas modifier les réglages des appels vocaux.',
@@ -2917,6 +2919,7 @@ export const settingsDict = {
   'settings.magicPrompts.page.status.inheritedFromGlobal': 'Hérité du remplacement global',
   'settings.magicPrompts.page.actions.removeProjectOverride': 'Supprimer le remplacement du projet',
   'settings.magicPrompts.page.actions.resetAllProjectOverrides': 'Supprimer tous les remplacements du projet',
+  'settings.magicPrompts.page.resetReview': 'Les remplacements ont changé. Vérifiez ces valeurs avant de réessayer la réinitialisation.',
   'settings.magicPrompts.page.actions.retry': 'Réessayer',
   'settings.magicPrompts.page.error.loadFailed': 'Impossible de charger les prompts magiques : {reason}',
   'settings.magicPrompts.page.error.projectInvalid': 'Le fichier de projet est illisible : {reason}. Corrigez le fichier, puis réessayez.',

@@ -14,6 +14,8 @@ import { thirdPartyIntegrationI18n } from './third-party-integrations.i18n';
 import { extensionCatalogI18n } from './extension-catalog.i18n';
 import { extensionPowersI18n } from './extension-powers.i18n';
 export const settingsDict = {
+  'settings.skills.scoped.singleEnvironment': 'Escolle un contorno para xestionar a estrutura das habilidades e dos ficheiros auxiliares.',
+  'settings.skills.scoped.inheritedDeny': 'Unha política fóra deste ámbito desactiva esta habilidade. Cambia a política no lugar onde se definiu antes de activar a habilidade aquí.',
   'settings.voice.call.title': 'Chamada de voz',
   'settings.voice.call.accountVoice': 'A voz contrólase desde a túa conta.',
   'settings.voice.call.readOnly': 'Este cliente non pode cambiar a configuración das chamadas de voz.',
@@ -2868,6 +2870,7 @@ export const settingsDict = {
   "settings.magicPrompts.page.status.inheritedFromGlobal": "Herdado da substitución global",
   "settings.magicPrompts.page.actions.removeProjectOverride": "Quitar a substitución do proxecto",
   "settings.magicPrompts.page.actions.resetAllProjectOverrides": "Quitar todas as substitucións do proxecto",
+  "settings.magicPrompts.page.resetReview": "As substitucións cambiaron. Revisa estes valores antes de volver intentar o restablecemento.",
   "settings.magicPrompts.page.actions.retry": "Tentar de novo",
   "settings.magicPrompts.page.error.loadFailed": "Non se puideron cargar os prompts máxicos: {reason}",
   "settings.magicPrompts.page.error.projectInvalid": "Non se pode ler o ficheiro do proxecto: {reason}. Corrixe o ficheiro e téntao de novo.",

@@ -118,6 +118,27 @@ describe('Library bulk text', () => {
     expect(result.failed.map(({ target }) => target)).toEqual([remote]);
   });
 
+  test('resets explicit empty text and recognizes a reset whose response was lost', async () => {
+    let override: string | null = '';
+    const adapter: LibraryTextAdapter = {
+      ...fixture(),
+      read: async () => ({ text: override ?? 'Inherited text', baseline: override, canReset: override !== null }),
+      reset: async (_target, _id, baseline) => {
+        expect(baseline).toBe('');
+        override = null;
+        throw new Error('Response lost');
+      },
+    };
+    const { listed } = await listLibraryText(adapter, [local]);
+    const summary = summarizeLibraryText(await readLibraryText(adapter, listed, item.id));
+    if (summary.status !== 'same') throw new Error('Expected an explicit empty value');
+    const first = await writeLibraryText(adapter, item.id, null, summary.readable, () => {});
+    expect(first.failed).toHaveLength(1);
+    const reviewed = await reviewFailedLibraryText(adapter, item.id, null, first.failed, () => {});
+    expect(reviewed.matching).toMatchObject([{ target: local, text: 'Inherited text' }]);
+    expect(reviewed.remaining).toHaveLength(0);
+  });
+
   test('all locales include the confirmation count and the same editor messages', () => {
     const keys = Object.keys(libraryBulkTextI18n.en).sort();
     for (const locale of LOCALES) {

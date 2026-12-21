@@ -7,6 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { CodeMirrorEditor } from '@/components/ui/CodeMirrorEditor';
 import { toast } from '@/components/ui';
 import { hasSettingsCheckout, useSettingsDirectory } from '@/hooks/useSettingsDirectory';
+import { LibraryPageTargets } from '@/hooks/useLibraryBulkScope';
 import { selectSkillsForDirectory, selectSkillsLoadedForDirectory, useSkillsStore, type SkillScope, type SupportingFile, type PendingFile } from '@/stores/useSkillsStore';
 import { useShallow } from 'zustand/react/shallow';
 import { ScrollableOverlay } from '@/components/ui/ScrollableOverlay';
@@ -44,6 +45,7 @@ import { SimpleMarkdownRenderer } from '@/components/chat/MarkdownRenderer';
 import { ToolbarTooltipButton } from '@/components/ui/action-toolbar';
 import { SkillsCatalogPage } from './catalog/SkillsCatalogPage';
 import { SkillUseField } from './SkillUseField';
+import { ScopedSkillsPage } from './ScopedSkillsPage';
 import { useDraftFill } from './useDraftFill';
 import { useSupportingFileDialog } from './useSupportingFileDialog';
 import {
@@ -899,5 +901,6 @@ const SkillsInstalledPage: React.FC = () => {
 };
 
 export const SkillsPage: React.FC<SkillsPageProps> = ({ view = 'installed' }) => {
-  return view === 'catalog' ? <SkillsCatalogStandalone /> : <SkillsInstalledPage />;
+  const scope = React.useContext(LibraryPageTargets);
+  return view === 'catalog' ? <SkillsCatalogStandalone /> : scope ? <ScopedSkillsPage scope={scope} /> : <SkillsInstalledPage />;
 };

@@ -38,7 +38,7 @@ const queryOf = (target: LibraryTarget) => ({
   directory: locationOf(target.directory).kind === 'local' ? target.directory : null,
 });
 const baselines = new WeakMap<object, {
-  key: string; isCurrentVisit: () => boolean; expectedText: string | null; projectPath?: string; projectId?: string;
+  key: string; isCurrentVisit: () => boolean; expectedText: string | null; expectedEffectiveText?: string | null; projectPath?: string; projectId?: string;
 }>();
 
 const targetKey = (target: LibraryTarget, id: string) => {
@@ -61,6 +61,55 @@ const effectiveText = (map: Record<string, string>, id: string) => {
   return (legacy[2] === 'visible' ? visible?.trim() : instructions.join('\n').trim()) || null;
 };
 
+async function updatePrompt(target: LibraryTarget, id: string, baseline: unknown, change: { text: string } | { reset: true }) {
+  const current = typeof baseline === 'object' && baseline !== null ? baselines.get(baseline) : undefined;
+  if (!current || current.key !== targetKey(target, id) || !current.isCurrentVisit()) throw new Error('stale_baseline');
+  const inherited = 'text' in change && current.expectedEffectiveText !== undefined;
+  const response = await runtimeFetch(`${path}/${encodeURIComponent(id)}/${inherited ? 'inherited-text' : 'text'}`, {
+    method: 'PUT', directory: target.directory, query: { ...queryOf(target), projectId: current.projectId ?? target.projectId },
+    headers: { 'Content-Type': 'application/json' }, cache: 'no-store', isCurrentVisit: current.isCurrentVisit,
+    body: JSON.stringify(inherited
+      ? { ...change, expectedEffectiveText: current.expectedEffectiveText, projectPath: current.projectPath }
+      : { ...change, expectedText: current.expectedText, projectPath: current.projectPath }),
+  });
+  if (!response.ok || !current.isCurrentVisit()) throw new Error(`prompt_write_${response.status}`);
+  (isProject(target) ? projectView : globalView).parse(await response.json());
+}
+
+async function readPromptPayload(target: LibraryTarget, id: string, isCurrentVisit: () => boolean): Promise<unknown> {
+  const response = await runtimeFetch(`${path}/${encodeURIComponent(id)}/text`, { directory: target.directory, query: queryOf(target), cache: 'no-store', isCurrentVisit });
+  if (!response.ok || !isCurrentVisit()) throw new Error(`prompt_read_${response.status}`);
+  return response.json();
+}
+
+function readProjectPayload(payload: unknown, target: LibraryTarget) {
+  const { project, scopes } = projectView.parse(payload);
+  if ((target.projectId !== null && project.id !== target.projectId) || normalizePath(project.path) !== normalizePath(locationOf(target.directory).path)) {
+    throw new Error('project_changed');
+  }
+  if (scopes.project.status === 'invalid') throw new Error('project_prompts_invalid');
+  return { project, globalScope: scopes.global, overrides: scopes.project.overrides };
+}
+
+export async function preparePromptScopeReset(target: LibraryTarget, assertCurrent: () => void) {
+  targetKey(target, 'scope/reset');
+  assertCurrent();
+  const isCurrentVisit = captureRuntimeInstance();
+  const payload = await readPromptPayload(target, 'git.commit.generate.visible', isCurrentVisit);
+  const view = isProject(target) ? readProjectPayload(payload, target) : { overrides: globalView.parse(payload).overrides, project: null };
+  const apply = async () => {
+    assertCurrent();
+    const response = await runtimeFetch(`${path}/scope/reset`, {
+      method: 'PUT', directory: target.directory, query: { ...queryOf(target), projectId: view.project?.id ?? target.projectId },
+      headers: { 'Content-Type': 'application/json' }, cache: 'no-store', isCurrentVisit,
+      body: JSON.stringify({ expectedOverrides: view.overrides, projectPath: view.project?.path }),
+    });
+    if (!response.ok || !isCurrentVisit()) throw new Error(`prompt_reset_${response.status}`);
+    (isProject(target) ? projectView : globalView).parse(await response.json());
+  };
+  return { overrides: view.overrides, apply };
+}
+
 export const promptAdapter: LibraryTextAdapter = {
   list: async () => list,
   async read(target, id) {
@@ -69,36 +118,24 @@ export const promptAdapter: LibraryTextAdapter = {
     if (!definition) throw new Error('invalid_prompt');
     const fallback = getMagicPromptDefinition(definition.id).template;
     const isCurrentVisit = captureRuntimeInstance();
-    const response = await runtimeFetch(`${path}/${encodeURIComponent(id)}/text`, { directory: target.directory, query: queryOf(target), cache: 'no-store', isCurrentVisit });
-    if (!response.ok || !isCurrentVisit()) throw new Error(`prompt_read_${response.status}`);
-    const payload: unknown = await response.json();
+    const payload = await readPromptPayload(target, id, isCurrentVisit);
     const baseline = {};
     if (isProject(target)) {
-      const { project, scopes } = projectView.parse(payload);
-      if ((target.projectId !== null && project.id !== target.projectId) || normalizePath(project.path) !== normalizePath(locationOf(target.directory).path)) {
-        throw new Error('project_changed');
-      }
-      if (scopes.project.status === 'invalid') throw new Error('project_prompts_invalid');
-      const expectedText = ownText(scopes.project.overrides, id);
-      const text = effectiveText(scopes.project.overrides, id);
-      if (text === null && scopes.global.status === 'invalid') throw new Error('global_prompts_invalid');
-      baselines.set(baseline, { key, isCurrentVisit, expectedText, projectPath: project.path, projectId: project.id });
-      return { text: text ?? (scopes.global.status === 'invalid' ? null : effectiveText(scopes.global.overrides, id)) ?? fallback, baseline };
+      const { project, globalScope, overrides } = readProjectPayload(payload, target);
+      const expectedText = ownText(overrides, id);
+      const text = effectiveText(overrides, id);
+      if (text === null && globalScope.status === 'invalid') throw new Error('global_prompts_invalid');
+      const global = globalScope.status === 'invalid' ? null : effectiveText(globalScope.overrides, id);
+      baselines.set(baseline, { key, isCurrentVisit, expectedText, ...(expectedText === null ? { expectedEffectiveText: text ?? global } : {}),
+        projectPath: project.path, projectId: project.id });
+      return { text: text ?? global ?? fallback, baseline, canReset: expectedText !== null, source: text !== null ? 'project' : global !== null ? 'environment' : 'default' };
     }
     const { overrides } = globalView.parse(payload);
     const expectedText = ownText(overrides, id);
     baselines.set(baseline, { key, isCurrentVisit, expectedText });
-    return { text: effectiveText(overrides, id) ?? fallback, baseline };
+    const text = effectiveText(overrides, id);
+    return { text: text ?? fallback, baseline, canReset: expectedText !== null, source: text !== null ? 'environment' : 'default' };
   },
-  async write(target, id, baseline, text) {
-    const current = typeof baseline === 'object' && baseline !== null ? baselines.get(baseline) : undefined;
-    if (!current || current.key !== targetKey(target, id) || !current.isCurrentVisit()) throw new Error('stale_baseline');
-    const response = await runtimeFetch(`${path}/${encodeURIComponent(id)}/text`, {
-      method: 'PUT', directory: target.directory, query: { ...queryOf(target), projectId: current.projectId ?? target.projectId },
-      headers: { 'Content-Type': 'application/json' }, cache: 'no-store', isCurrentVisit: current.isCurrentVisit,
-      body: JSON.stringify({ text, expectedText: current.expectedText, projectPath: current.projectPath }),
-    });
-    if (!response.ok || !current.isCurrentVisit()) throw new Error(`prompt_write_${response.status}`);
-    (isProject(target) ? projectView : globalView).parse(await response.json());
-  },
+  write: (target, id, baseline, text) => updatePrompt(target, id, baseline, { text }),
+  reset: (target, id, baseline) => updatePrompt(target, id, baseline, { reset: true }),
 };

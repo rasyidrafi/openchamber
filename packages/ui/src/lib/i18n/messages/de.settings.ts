@@ -14,6 +14,8 @@ import { thirdPartyIntegrationI18n } from './third-party-integrations.i18n';
 import { extensionCatalogI18n } from './extension-catalog.i18n';
 import { extensionPowersI18n } from './extension-powers.i18n';
 export const settingsDict = {
+  'settings.skills.scoped.singleEnvironment': 'Wähle eine Umgebung aus, um die Struktur von Skills und Begleitdateien zu verwalten.',
+  'settings.skills.scoped.inheritedDeny': 'Eine Richtlinie außerhalb dieses Bereichs deaktiviert diesen Skill. Ändere die Richtlinie dort, wo sie festgelegt wurde, bevor du den Skill hier aktivierst.',
   'settings.voice.call.title': 'Sprachanruf',
   'settings.voice.call.accountVoice': 'Die Stimme wird über dein Konto gesteuert.',
   'settings.voice.call.readOnly': 'Dieser Client kann die Einstellungen für Sprachanrufe nicht ändern.',
@@ -2816,6 +2818,7 @@ export const settingsDict = {
   'settings.magicPrompts.page.status.inheritedFromGlobal': 'Von globaler Überschreibung übernommen',
   'settings.magicPrompts.page.actions.removeProjectOverride': 'Projektüberschreibung entfernen',
   'settings.magicPrompts.page.actions.resetAllProjectOverrides': 'Alle Projektüberschreibungen entfernen',
+  'settings.magicPrompts.page.resetReview': 'Überschreibungen haben sich geändert. Prüfe diese Werte, bevor du erneut zurücksetzt.',
   'settings.magicPrompts.page.actions.retry': 'Erneut versuchen',
   'settings.magicPrompts.page.error.loadFailed': 'Magic Prompts konnten nicht geladen werden: {reason}',
   'settings.magicPrompts.page.error.projectInvalid': 'Die Projektdatei kann nicht gelesen werden: {reason}. Korrigieren Sie die Datei und versuchen Sie es erneut.',

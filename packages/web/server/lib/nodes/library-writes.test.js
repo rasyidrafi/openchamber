@@ -42,7 +42,7 @@ const close = (server) => new Promise((resolve) => {
   server.close(resolve);
 });
 
-function registerLibrary(app, { directory, id, data }) {
+function registerLibrary(app, { directory, id, data }, source) {
   const projects = [{ id, path: directory }];
   const readSettingsFromDisk = async () => ({ projects });
   const paths = createProjectDirectoryRuntime({
@@ -60,6 +60,8 @@ function registerLibrary(app, { directory, id, data }) {
   registerSkillRoutes(app, {
     ...paths, ...skills, fs, path, os, readSettingsFromDisk, resolveRegisteredCheckout,
     SKILL_DIR: path.join(data, 'skills'), installSkillsFromRepository, parseSkillRepoSource,
+    getCuratedSkillsSources: () => [{ id: 'fixture-catalog', label: 'Fixture catalog', source }],
+    sanitizeSkillCatalogs: () => [],
   });
 }
 
@@ -88,9 +90,11 @@ it('routes all four Library writes to the paired checkout and preserves the hub 
     const unchangedFiles = [path.join(hub.data, globalFile), path.join(peer.data, globalFile), ...[promptFile, snippetFile, skillFile].map((file) => path.join(hub.directory, file))];
     const originals = await Promise.all(unchangedFiles.map((file) => fs.promises.readFile(file)));
     const peerApp = express();
+    let acceptsInheritedPromptWrites = false;
     peerApp.use((req, res, next) => req.headers.authorization === `Bearer ${token}` ? next() : res.sendStatus(401));
     peerApp.use(createNoTransitGuard({ hubOfToken: async () => ({ hubServerId: 'fixture-hub' }) }).middleware);
-    registerLibrary(peerApp, peer);
+    peerApp.put('/api/magic-prompts/:id/inherited-text', (_req, res, next) => acceptsInheritedPromptWrites ? next() : res.sendStatus(404));
+    registerLibrary(peerApp, peer, source);
     const peerServer = await listen(peerApp);
     servers.push(peerServer);
     const dispatcher = createNodeDispatcher({
@@ -114,7 +118,7 @@ it('routes all four Library writes to the paired checkout and preserves the hub 
     });
     const hubApp = express();
     hubApp.use(dispatcher.middleware);
-    registerLibrary(hubApp, hub);
+    registerLibrary(hubApp, hub, source);
     const hubServer = await listen(hubApp);
     servers.push(hubServer);
     configureRuntimeUrlResolver({ apiBaseUrl: `http://127.0.0.1:${hubServer.address().port}` });
@@ -131,6 +135,21 @@ it('routes all four Library writes to the paired checkout and preserves the hub 
     await promptAdapter.write(target, promptId, prompt.baseline, 'new prompt');
     expect(JSON.parse(await fs.promises.readFile(path.join(peer.directory, promptFile), 'utf8')).magicPrompts).toEqual({ [promptId]: 'new prompt', other: 'preserved' });
 
+    const inheritedId = 'git.commit.generate.instructions';
+    const readProjectPrompts = async () => JSON.parse(await fs.promises.readFile(path.join(peer.directory, promptFile), 'utf8')).magicPrompts;
+    const stalePrompt = await promptAdapter.read(target, inheritedId);
+    await write(peer.data, globalFile, JSON.stringify({ version: 1, overrides: { [inheritedId]: 'Updated environment text' } }));
+    await expect(promptAdapter.write(target, inheritedId, stalePrompt.baseline, 'Draft')).rejects.toThrow('prompt_write_404');
+    expect(await readProjectPrompts()).not.toHaveProperty(inheritedId);
+    acceptsInheritedPromptWrites = true;
+    await expect(promptAdapter.write(target, inheritedId, stalePrompt.baseline, 'Draft')).rejects.toThrow('prompt_write_409');
+    expect(await readProjectPrompts()).not.toHaveProperty(inheritedId);
+    const freshPrompt = await promptAdapter.read(target, inheritedId);
+    expect(freshPrompt.text).toBe('Updated environment text');
+    await promptAdapter.write(target, inheritedId, freshPrompt.baseline, 'Draft');
+    expect((await readProjectPrompts())[inheritedId]).toBe('Draft');
+    await fs.promises.writeFile(path.join(peer.data, globalFile), originals[1]);
+
     const snippetPath = '/api/config/snippets/fixture/body?scope=project';
     const snippet = await snippetAdapter.read(target, 'fixture');
     expect(snippet.text).toBe(peer.id);
@@ -143,8 +162,8 @@ it('routes all four Library writes to the paired checkout and preserves the hub 
       scope: 'project', targetPath: path.join(peer.directory, skillFile), expectedInstructions: peer.id, instructions: 'new skill',
     }) });
     expect(skillEdit).toMatchObject({ status: 200 });
-    const install = await scopedSkillFetch(target, '/api/config/skills/install-pinned', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
-      source, commit, scope: 'project', targetSource: 'opencode', selections: [{ skillDir: payload }],
+    const install = await scopedSkillFetch(target, '/api/config/skills/catalog/install-pinned', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({
+      source, sourceId: 'fixture-catalog', commit, scope: 'project', targetSource: 'opencode', selections: [{ skillDir: payload }],
     }) });
     expect(install.status).toBe(200);
     expect(await install.json()).toMatchObject({ installed: [{ skillName: 'catalog-skill', scope: 'project', commit }] });
@@ -163,7 +182,7 @@ it('routes all four Library writes to the paired checkout and preserves the hub 
       [`/api/magic-prompts/${promptId}/text?scope=project`, 'PUT', { text: 'wrong checkout', expectedText: 'new prompt', projectPath: peer.directory }],
       [snippetPath, 'PUT', { content: 'wrong checkout', expectedRevision: latestSnippet.body.revision }],
       ['/api/config/skills/fixture/instructions?', 'PATCH', { scope: 'project', targetPath: path.join(unregistered, skillFile), expectedInstructions: 'unregistered instructions', instructions: 'wrong checkout' }],
-      ['/api/config/skills/install-pinned?', 'POST', { source, commit, scope: 'project', targetSource: 'opencode', selections: [{ skillDir: payload }] }],
+      ['/api/config/skills/catalog/install-pinned?', 'POST', { source, sourceId: 'fixture-catalog', commit, scope: 'project', targetSource: 'opencode', selections: [{ skillDir: payload }] }],
     ];
     for (const [route, method, body] of edits) {
       const withProject = (id) => `${route}${route.endsWith('?') ? '' : '&'}projectId=${id}`;

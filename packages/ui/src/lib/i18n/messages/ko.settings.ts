@@ -14,6 +14,8 @@ import { thirdPartyIntegrationI18n } from './third-party-integrations.i18n';
 import { extensionCatalogI18n } from './extension-catalog.i18n';
 import { extensionPowersI18n } from './extension-powers.i18n';
 export const settingsDict = {
+  'settings.skills.scoped.singleEnvironment': '스킬과 보조 파일의 구조를 관리하려면 환경을 하나 선택하세요.',
+  'settings.skills.scoped.inheritedDeny': '이 범위 밖의 정책이 이 스킬을 끕니다. 여기서 스킬을 켜기 전에 정책이 설정된 곳에서 변경하세요.',
   'settings.voice.call.title': '음성 통화',
   'settings.voice.call.accountVoice': '음성은 계정에서 관리합니다.',
   'settings.voice.call.readOnly': '이 클라이언트에서는 음성 통화 설정을 변경할 수 없습니다.',
@@ -2884,6 +2886,7 @@ export const settingsDict = {
   'settings.magicPrompts.page.status.inheritedFromGlobal': '전역 오버라이드에서 상속됨',
   'settings.magicPrompts.page.actions.removeProjectOverride': '프로젝트 오버라이드 제거',
   'settings.magicPrompts.page.actions.resetAllProjectOverrides': '모든 프로젝트 오버라이드 제거',
+  'settings.magicPrompts.page.resetReview': '오버라이드가 변경되었습니다. 다시 초기화하기 전에 이 값을 확인하세요.',
   'settings.magicPrompts.page.actions.retry': '다시 시도',
   'settings.magicPrompts.page.error.loadFailed': '매직 프롬프트를 불러오지 못했습니다: {reason}',
   'settings.magicPrompts.page.error.projectInvalid': '프로젝트 파일을 읽을 수 없습니다: {reason}. 파일을 고친 다음 다시 시도하세요.',

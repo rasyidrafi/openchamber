@@ -3,9 +3,11 @@ import { retryMachine } from '@/lib/locations/nodes-api';
 import { useNodesStore } from '@/lib/locations/nodes-store';
 import { fetchProjectIdentity } from '@/lib/projectIdentityApi';
 import { captureRuntimeInstance } from '@/lib/runtime-switch';
-import { libraryTargetKey, resolveLibraryTargets, type LibraryProject, type LibraryTarget } from '@/lib/settings/library-target';
+import { libraryTargetKey, resolveLibraryTargets, type LibraryBulkProps, type LibraryProject, type LibraryTarget } from '@/lib/settings/library-target';
 import { refreshRecentGlobalSessions } from '@/stores/useGlobalSessionsStore';
 import { useProjectsStore } from '@/stores/useProjectsStore';
+
+export const LibraryPageTargets = React.createContext<(Omit<LibraryBulkProps, 'setDirty'> & { setFieldDirty: (field: string, dirty: boolean) => void }) | null>(null);
 
 export function useLibraryBulkScope({ projectPath, projectId, dirty, localLabel }: {
   projectPath: string | null;
@@ -31,7 +33,7 @@ export function useLibraryBulkScope({ projectPath, projectId, dirty, localLabel 
     return () => { active = false; };
   }, [projectPath, projectId, revision]);
 
-  const missingProject = !!projectPath && (!projectId || project?.id !== projectId || !project.repository);
+  const missingProject = !!projectPath && (!projectId || project?.id !== projectId || project.path !== projectPath || !project.repository);
   const resolution = resolveLibraryTargets({ label: localLabel, project, nodes, reported });
   const hasMachines = loaded && nodes.size > 0;
   const ready = !missingProject && hasMachines && resolution.problems.length === 0;
@@ -50,7 +52,7 @@ export function useLibraryBulkScope({ projectPath, projectId, dirty, localLabel 
       const current = useNodesStore.getState();
       const currentProject = projectPath ? useProjectsStore.getState().projects.find((item) => item.path === projectPath) : null;
       if (!runtimeActive() || !expectedKey || !current.loaded || !current.nodes.size ||
-        (projectPath && (!project?.repository || currentProject?.id !== project.id))) throw new Error('Library targets changed.');
+        (projectPath && (!project?.repository || project.path !== projectPath || currentProject?.id !== project.id))) throw new Error('Library targets changed.');
       const result = resolveLibraryTargets({ label: '', project, nodes: current.nodes, reported: current.reportedCheckouts });
       if (result.problems.length || expectedKey !== libraryTargetKey(result.targets)) throw new Error('Library targets changed.');
     };

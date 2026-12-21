@@ -6,12 +6,13 @@ import { waitForLocationPlugins } from './location-plugins.js';
 import { buildAppliedResponse } from './config-mutation-response.js';
 import { OPENCODE_CONFIG_DIR } from './config-files.js';
 import { skillSwitchRequestSchema } from './config-v2.js';
-import { setSkillEnabled } from './skill-switch.js';
+import { setScopedSkillEnabled, setSkillEnabled } from './skill-switch.js';
 import { buildSkillListResponse } from './external-skill-switches.js';
-import { asNonEmptyString, isRecord, isString } from '../shared/guards.js';
+import { asNonEmptyString, isBoolean, isRecord, isString } from '../shared/guards.js';
 import { isPortableRepoSource } from '../account-sync/adapters/library-source.js';
 import { appendInstalledSources, readInstalledSources, removeInstalledSources } from '../skills-catalog/installed-sources.js';
-import { getSkillDirAt, serializeSkillWrite, updateExactSkillInstructions } from './skills.js';
+import { getSkillDirAt, serializeSkillWrite, updateExactSkillField } from './skills.js';
+import { readExactSkillSupportingFile, type SkillFieldChange } from './skill-instructions.js';
 import { catalogInstallation, checkedInstallationId, validSkillFolder } from './catalog-installation.js';
 import { retainedSkillSources } from './skill-deletion.js';
 import { listMcpConfigs } from './mcp.js';
@@ -24,6 +25,7 @@ import type { CatalogGitOptions } from '../skills-catalog/git.js';
 import type { fetchGitHubRepoMetas } from '../skills-catalog/github-meta.js';
 import type { installSkillsFromRepository } from '../skills-catalog/install.js';
 import { namesCheckout, type ResolveRegisteredCheckout } from '../projects/registered-checkout.js';
+import { installedSkillDigest } from '../skills-catalog/installed-skill-files.js';
 import type { scanSkillsRepository } from '../skills-catalog/scan.js';
 import type { SKILL_SCOPE } from './config-files.js';
 import type { createOpenCodeLifecycleRuntime } from './lifecycle.js';
@@ -31,6 +33,7 @@ import type { readSkillSupportingFile, writeSkillSupportingFile, deleteSkillSupp
 import type { ListedSkill, createSkill, deleteSkill, discoverSkills, getSkillSources, isManagedSkillPath, mergeDiscoveredSkills, renameSkill, updateSkill } from './skills.js';
 
 type Directory = string | null;
+type CatalogSettings = { skillCatalogs?: unknown };
 type SkillSource = ListedSkill['source'];
 interface SkillParams { name: string }
 interface SkillFileParams extends SkillParams { filePath: string | string[] }
@@ -56,6 +59,7 @@ const catalogBody = z.object({
   conflictDecisions: z.record(z.string(), z.json()).nullish(),
 });
 const catalogCommit = z.string().regex(/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/);
+const routeExactDenyPath = z.object({ expectedDenyPath: z.string().optional(), validateOnly: z.boolean().optional() });
 interface MutationFields { content?: JsonValue; scope?: JsonValue; source?: JsonValue; renameTo?: JsonValue; targetPath?: JsonValue }
 interface WireSkill {
   id?: unknown;
@@ -92,6 +96,7 @@ type SkillRouteOptions =
     getOpenCodePort: () => number | null | undefined;
     getManagedOpenCodeProcessEnv: ReturnType<typeof createOpenCodeLifecycleRuntime>['getManagedOpenCodeProcessEnv'];
     readSettingsFromDisk: () => Promise<SkillSettings>;
+    updateCatalogSettings?: (mutate: (current: CatalogSettings) => CatalogSettings) => Promise<CatalogSettings>;
     sanitizeSkillCatalogs: (value: SkillSettings['skillCatalogs']) => CustomCatalogSetting[] | undefined;
     isUnsafeSkillRelativePath: (value: string) => boolean;
     getSkillSources: typeof getSkillSources;
@@ -346,6 +351,7 @@ export const registerSkillRoutes = (app: Application, dependencies: SkillRouteOp
         return res.status(400).json({ error: 'id must be a skill id, enabled a boolean and scope user or project' });
       }
       const { id, enabled, scope } = parsed.data;
+      if (req.query.exact !== undefined) return res.sendStatus(400);
       const { directory, error } = await resolveSkillsDirectory(req);
       if (error || (scope === 'project' && !directory)) {
         return res.status(400).json({ error: error || 'A project skill needs a directory' });
@@ -357,7 +363,25 @@ export const registerSkillRoutes = (app: Application, dependencies: SkillRouteOp
     }
   });
 
-  app.get('/api/config/skills/catalog', async (req, res) => {
+  app.put('/api/config/skill-switch/scoped', async (req, res) => {
+    try {
+      const parsed = skillSwitchRequestSchema.safeParse(req.body);
+      const raw = routeExactDenyPath.safeParse(req.body);
+      if (!parsed.success || !raw.success) return res.sendStatus(400);
+      const { id, enabled, scope } = parsed.data;
+      if (scope === 'user' && (namesCheckout(req) || req.query.machineOnly !== '1')) return res.sendStatus(409);
+      const checkout = scope === 'project' ? await dependencies.resolveRegisteredCheckout(req) : null;
+      if (scope === 'project' && !checkout) return res.sendStatus(409);
+      const result = setScopedSkillEnabled({ id, enabled, scope, directory: checkout?.directory ?? null, ...raw.data });
+      if (!result.changed.length) return res.sendStatus(409);
+      return res.json(result);
+    } catch (error) {
+      console.error('Failed to switch scoped skill:', error);
+      return res.sendStatus(500);
+    }
+  });
+
+  const readCatalog = (scoped: boolean): RequestHandler => async (req, res) => {
     try {
       const { error } = await resolveOptionalProjectDirectory(req);
       if (error) {
@@ -377,7 +401,7 @@ export const registerSkillRoutes = (app: Application, dependencies: SkillRouteOp
         gitIdentityId: entry.gitIdentityId,
       }));
 
-      const sources: CatalogSource[] = [...curatedSources, ...customSources];
+      const sources: CatalogSource[] = [...curatedSources, ...customSources].filter((entry) => !scoped || isPortableRepoSource(entry.source));
 
       const githubRepos = sources
         .map((src) => parseSkillRepoSource(src.source))
@@ -396,12 +420,16 @@ export const registerSkillRoutes = (app: Application, dependencies: SkillRouteOp
         };
       });
 
-      res.json({ ok: true, sources: sourcesForUi, itemsBySource: {} });
+      const response = { ok: true, sources: sourcesForUi, itemsBySource: {} };
+      if (scoped) Object.assign(response, { scopedWrites: !!dependencies.updateCatalogSettings });
+      res.json(response);
     } catch (error) {
       console.error('Failed to load skills catalog:', error);
       res.status(500).json({ ok: false, error: { kind: 'unknown', message: errorMessage(error) || 'Failed to load catalog' } });
     }
-  });
+  };
+  app.get('/api/config/skills/catalog', readCatalog(false));
+  app.get('/api/config/skills/catalog/scoped', readCatalog(true));
 
   registerCatalogIdentityRoute(app, getProfiles);
 
@@ -438,12 +466,18 @@ export const registerSkillRoutes = (app: Application, dependencies: SkillRouteOp
       if (!src) {
         return res.status(404).json({ ok: false, error: { kind: 'invalidSource', message: 'Unknown source' } });
       }
+      if (req.query.scopedCatalog === '1' && !isPortableRepoSource(src.source)) {
+        return res.status(400).json({ ok: false, error: { kind: 'invalidSource', message: 'Catalog source cannot be used across environments' } });
+      }
 
-      const resolvedDiscovered = mergeDiscoveredSkills(
-        (await fetchOpenCodeDiscoveredSkills(directory, req)) ?? [],
-        await discoverSkills(directory),
-      );
-      const installedByName = new Map(resolvedDiscovered.map((s) => [s.name, s]));
+      const scopedCatalog = req.query.scopedCatalog === '1';
+      const destinationScope = scopedCatalog ? directory ? 'project' : 'user' : undefined;
+      const primarySkills = (await fetchOpenCodeDiscoveredSkills(directory, req)) ?? [];
+      const localSkills = await discoverSkills(directory);
+      const resolvedDiscovered = destinationScope
+        ? [...primarySkills, ...localSkills].filter((entry) => entry.scope === destinationScope)
+        : mergeDiscoveredSkills(primarySkills, localSkills);
+      const installedByName = new Set(resolvedDiscovered.map(({ name }) => name));
 
       const parsed = parseSkillRepoSource(src.source);
       if (!parsed.ok) {
@@ -497,11 +531,19 @@ export const registerSkillRoutes = (app: Application, dependencies: SkillRouteOp
         return !excludedSkills.has(item.skillName);
       }).map((item) => {
         const skillName = isString(item.skillName) ? item.skillName : undefined;
+        const installed = skillName && isString(item.skillDir) ? catalogInstallation(provenanceByName.get(skillName), skillName, src.id, item.skillDir, directory, installedByName.has(skillName), parsed, destinationScope) : { isInstalled: false };
+        let contentDigest: string | undefined;
+        const installedScope = installed.scope ?? null;
+        const installedSource = installed.source ?? null;
+        if (scopedCatalog && skillName && installed.installationId && isScope(installedScope) && isSource(installedSource)) {
+          const folder = getSkillDirAt({ scope: installedScope, source: installedSource }, skillName, directory);
+          try { if (folder) contentDigest = installedSkillDigest(folder); } catch { contentDigest = undefined; }
+        }
         return {
           sourceId: src.id,
           ...item,
           gitIdentityId: src.gitIdentityId,
-          installed: skillName && isString(item.skillDir) ? catalogInstallation(provenanceByName.get(skillName), skillName, src.id, item.skillDir, directory, installedByName.has(skillName), parsed) : { isInstalled: false },
+          installed: { ...installed, contentDigest },
         };
       });
 
@@ -512,6 +554,29 @@ export const registerSkillRoutes = (app: Application, dependencies: SkillRouteOp
         ok: false,
         error: { kind: 'unknown', message: errorMessage(error) || 'Failed to load catalog source' },
       });
+    }
+  });
+
+  app.delete('/api/config/skills/catalog/source', async (req, res) => {
+    if (!dependencies.updateCatalogSettings) return res.sendStatus(501);
+    if (namesCheckout(req)) return res.sendStatus(400);
+    const expected = z.object({ id: z.string().startsWith('custom:'), label: z.string(), source: z.string(), subpath: z.string().optional() }).safeParse(req.body);
+    if (!expected.success || !isPortableRepoSource(expected.data.source)) return res.sendStatus(400);
+    const { id, label, source, subpath } = expected.data;
+    try {
+      let changed = false;
+      await dependencies.updateCatalogSettings((current) => {
+        const entries = current.skillCatalogs;
+        if (!Array.isArray(entries)) return current;
+        const matches = entries.filter((entry) => isRecord(entry) && entry.id === id);
+        const match = matches[0];
+        if (matches.length !== 1 || !isRecord(match) || match.label !== label || match.source !== source || match.subpath !== subpath) return current;
+        changed = true;
+        return { ...current, skillCatalogs: entries.filter((entry) => entry !== match) };
+      });
+      return res.sendStatus(changed ? 204 : 409);
+    } catch {
+      return res.sendStatus(500);
     }
   });
 
@@ -556,7 +621,7 @@ export const registerSkillRoutes = (app: Application, dependencies: SkillRouteOp
     }
   });
 
-  const installFromCatalog = (pinned: boolean): RequestHandler => async (req, res) => {
+  const installFromCatalog = (pinned: boolean, requireCatalogMatch = false): RequestHandler => async (req, res) => {
     try {
       const parsed = catalogBody.safeParse(req.body);
       if (!parsed.success) return res.status(400).json({ ok: false, error: { kind: 'invalidSource', message: 'Invalid skill install request' } });
@@ -594,6 +659,18 @@ export const registerSkillRoutes = (app: Application, dependencies: SkillRouteOp
           });
         }
         workingDirectory = resolved.directory;
+      }
+
+      if (pinned && requireCatalogMatch) {
+        const settings = await readSettingsFromDisk();
+        const candidates = [
+          ...getCuratedSkillsSources().map((entry) => ({ ...entry, gitIdentityId: undefined })),
+          ...(sanitizeSkillCatalogs(settings.skillCatalogs) ?? []).map((entry) => ({ ...entry, defaultSubpath: entry.subpath })),
+        ].filter((entry) => entry.id === sourceId || entry.source === source && entry.defaultSubpath === subpath);
+        const match = candidates[0];
+        if (candidates.length !== 1 || !match || match.id !== sourceId || match.source !== source || match.defaultSubpath !== subpath || match.gitIdentityId !== gitIdentityId) {
+          return res.status(409).json({ ok: false, error: { kind: 'invalidSource', message: 'The selected catalog changed. Refresh the catalog.' } });
+        }
       }
 
       const resolvedIdentity = await resolveCatalogGitIdentity(gitIdentityId, source);
@@ -662,6 +739,7 @@ export const registerSkillRoutes = (app: Application, dependencies: SkillRouteOp
   };
   app.post('/api/config/skills/install', installFromCatalog(false));
   app.post('/api/config/skills/install-pinned', installFromCatalog(true));
+  app.post('/api/config/skills/catalog/install-pinned', installFromCatalog(true, true));
 
   app.get<unknown, SkillParams>('/api/config/skills/:name', async (req, res) => {
     try {
@@ -690,7 +768,9 @@ export const registerSkillRoutes = (app: Application, dependencies: SkillRouteOp
   app.get<unknown, SkillFileParams>('/api/config/skills/:name/files/*filePath', async (req, res) => {
     try {
       const skillName = req.params.name;
-      const filePath = decodeURIComponent(String(req.params.filePath));
+      const targetPath = isString(req.query.targetPath) ? req.query.targetPath : undefined;
+      const filePath = targetPath === undefined ? decodeURIComponent(String(req.params.filePath))
+        : Array.isArray(req.params.filePath) ? req.params.filePath.join('/') : req.params.filePath;
       if (isUnsafeSkillRelativePath(filePath)) {
         return res.status(400).json({ error: 'Invalid file path' });
       }
@@ -705,8 +785,11 @@ export const registerSkillRoutes = (app: Application, dependencies: SkillRouteOp
       if (!sources.md.exists || !sources.md.dir) {
         return res.status(404).json({ error: 'Skill not found' });
       }
+      if (targetPath !== undefined && sources.md.path !== targetPath) return res.sendStatus(409);
 
-      const content = readSkillSupportingFile(sources.md.dir, filePath);
+      const content = targetPath !== undefined
+        ? readExactSkillSupportingFile(targetPath, filePath)
+        : readSkillSupportingFile(sources.md.dir, filePath);
       if (content === null) {
         return res.status(404).json({ error: 'File not found' });
       }
@@ -746,10 +829,20 @@ export const registerSkillRoutes = (app: Application, dependencies: SkillRouteOp
 
   app.patch<unknown, SkillParams>('/api/config/skills/:name/instructions', async (req, res) => {
     const body = req.body;
-    if (!isRecord(body) || !isString(body.targetPath) || !isString(body.expectedInstructions) || !isString(body.instructions)
+    if (!isRecord(body) || !isString(body.targetPath)
       || (body.scope !== 'user' && body.scope !== 'project')) {
-      return res.status(400).json({ error: 'An exact skill installation and its current instructions are required' });
+      return res.status(400).json({ error: 'An exact skill installation is required' });
     }
+    const change: SkillFieldChange | null = body.field === 'description' && isString(body.expected) && isString(body.value) && body.value.trim()
+      ? { field: 'description', expected: body.expected, value: body.value }
+      : body.field === 'supporting' && isString(body.path) && isString(body.expected) && isString(body.value) && !body.value.includes('\0')
+        ? { field: 'supporting', path: body.path, expected: body.expected, value: body.value }
+      : body.field === 'manual' && isBoolean(body.expected) && isBoolean(body.value)
+        ? { field: 'manual', expected: body.expected, value: body.value }
+        : body.field === undefined && isString(body.expectedInstructions) && isString(body.instructions)
+          ? { field: 'instructions', expected: body.expectedInstructions, value: body.instructions }
+          : null;
+    if (!change) return res.status(400).json({ error: 'A skill field and its current value are required' });
     try {
       if (body.scope === 'user' && namesCheckout(req)) {
         return res.status(409).json({ error: 'A user skill edit cannot name a project checkout', code: 'project_changed' });
@@ -758,8 +851,8 @@ export const registerSkillRoutes = (app: Application, dependencies: SkillRouteOp
       if (body.scope === 'project' && !directory) {
         return res.status(409).json({ error: 'The selected project checkout is unavailable', code: 'project_changed' });
       }
-      if (!await updateExactSkillInstructions(req.params.name, body.targetPath, directory?.directory ?? null, body.expectedInstructions, body.instructions)) {
-        return res.status(409).json({ error: 'The selected skill installation is unavailable or its instructions have changed' });
+      if (!await updateExactSkillField(req.params.name, body.targetPath, directory?.directory ?? null, change)) {
+        return res.status(409).json({ error: 'The selected skill installation is unavailable or its field has changed' });
       }
       return res.json(buildAppliedResponse(`Skill ${req.params.name} updated successfully.`));
     } catch {
@@ -872,13 +965,18 @@ export const registerSkillRoutes = (app: Application, dependencies: SkillRouteOp
     }
   });
 
-  app.delete<unknown, SkillParams>('/api/config/skills/:name', async (req, res) => {
+  const deleteSkillAt = (exactCatalog: boolean): RequestHandler<unknown, SkillParams> => async (req, res) => {
     try {
       const skillName = req.params.name;
       if (!validSkillFolder(skillName)) {
         return res.status(400).json({ error: 'Invalid skill folder name' });
       }
-      const { directory, error } = await resolveSkillsDirectory(req);
+      const checkout = exactCatalog && req.query.scope === 'project' ? await dependencies.resolveRegisteredCheckout(req) : null;
+      const { directory, error } = exactCatalog
+        ? req.query.scope === 'project'
+          ? { directory: checkout?.directory ?? null, error: checkout ? null : 'The selected project checkout is unavailable' }
+          : { directory: null, error: namesCheckout(req) ? 'A user uninstall cannot name a project checkout' : null }
+        : await resolveSkillsDirectory(req);
       if (error) {
         return res.status(400).json({ error });
       }
@@ -887,6 +985,10 @@ export const registerSkillRoutes = (app: Application, dependencies: SkillRouteOp
       const source = asNonEmptyString(req.query.source);
       let location: Parameters<typeof deleteSkill>[2];
       const installationId = asNonEmptyString(req.query.installationId);
+      const contentDigest = asNonEmptyString(req.query.contentDigest);
+      if (exactCatalog && (!isScope(scope) || !isSource(source) || !installationId || installationId.startsWith('root:') || !contentDigest || !/^[0-9a-f]{64}$/.test(contentDigest))) {
+        return res.status(400).json({ error: 'An exact catalog installation is required' });
+      }
       if (scope || source || req.query.installationId !== undefined) {
         if (!isScope(scope) || !isSource(source) || (req.query.installationId !== undefined && !installationId)) {
           return res.status(400).json({ error: 'scope must be user or project and source opencode, claude or agents' });
@@ -896,7 +998,9 @@ export const registerSkillRoutes = (app: Application, dependencies: SkillRouteOp
 
       await serializeSkillWrite(async () => {
         const folder = location && getSkillDirAt(location, skillName, directory);
-        const keep = retainedSkillSources(location, checkedInstallationId(folder, installationId?.startsWith('root:') ? null : installationId), directory);
+        const id = checkedInstallationId(folder, installationId?.startsWith('root:') ? null : installationId);
+        if (exactCatalog && (!folder || installedSkillDigest(folder) !== contentDigest)) throw new Error('The installed skill changed. Refresh the catalog.');
+        const keep = retainedSkillSources(location, id, directory);
         deleteSkill(skillName, directory, location, () => removeInstalledSources(skillName, undefined, keep));
       });
       res.json(buildAppliedResponse(
@@ -906,5 +1010,7 @@ export const registerSkillRoutes = (app: Application, dependencies: SkillRouteOp
       console.error('Failed to delete skill:', error);
       res.status(500).json({ error: errorMessage(error) || 'Failed to delete skill' });
     }
-  });
+  };
+  app.delete<unknown, SkillParams>('/api/config/skills/:name', deleteSkillAt(false));
+  app.delete<unknown, SkillParams>('/api/config/skills/catalog/installed/:name', deleteSkillAt(true));
 };

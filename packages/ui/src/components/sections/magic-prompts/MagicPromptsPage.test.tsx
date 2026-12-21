@@ -3,6 +3,7 @@ import type { Spy } from 'bun:test';
 import { Window } from 'happy-dom';
 import type { JsonValue } from '@openchamber/sdk';
 import type { Root } from 'react-dom/client';
+import type { ContextType } from 'react';
 
 // React decides at import time whether a DOM exists, so the window comes first.
 const win = new Window({ url: 'http://localhost' });
@@ -32,6 +33,7 @@ const { useMagicPromptsStore } = await import('@/stores/useMagicPromptsStore');
 const { useProjectsStore } = await import('@/stores/useProjectsStore');
 const { useUIStore } = await import('@/stores/useUIStore');
 const { MagicPromptsPage } = await import('./MagicPromptsPage');
+const { LibraryPageTargets } = await import('@/hooks/useLibraryBulkScope');
 
 afterAll(async () => {
   for (const [key, descriptor] of previousGlobals) {
@@ -119,6 +121,14 @@ const handle = (call: Call): Response => {
   if (scope === 'project' && projectId) {
     const project = server.projects.get(projectId);
     if (!project) return json({ error: 'Project not found', code: 'project_not_found' }, 404);
+    if (id === 'scope/reset') {
+      const { expectedOverrides } = JSON.parse(call.body ?? '{}');
+      if (project.stored.kind !== 'ok' || JSON.stringify(project.stored.prompts) !== JSON.stringify(expectedOverrides)) {
+        return json({ code: 'prompt_changed' }, 409);
+      }
+      project.stored = { kind: 'missing' };
+      return view(projectId);
+    }
     project.stored = mutate(project.stored, call, id);
     return view(projectId);
   }
@@ -185,9 +195,9 @@ const useProjects = (projects: Array<{ id: string; path: string; label?: string 
   selectSettingsTarget('library', null, options.settings ?? projects[0]?.path ?? null);
 };
 
-const mount = async () => {
+const mount = async (scope: ContextType<typeof LibraryPageTargets> = null) => {
   await act(async () => {
-    root.render(<ThemeSystemProvider><I18nProvider><MagicPromptsPage /></I18nProvider></ThemeSystemProvider>);
+    root.render(<ThemeSystemProvider><I18nProvider><LibraryPageTargets.Provider value={scope}><MagicPromptsPage /></LibraryPageTargets.Provider></I18nProvider></ThemeSystemProvider>);
     await flush();
   });
 };
@@ -235,6 +245,35 @@ const type = async (label: Block, value: string) => {
 };
 
 const alertText = () => container.querySelector('[role="alert"]')?.textContent ?? null;
+
+test('a partial project reset shows changed overrides before retrying only the failed checkout', async () => {
+  const projects = [{ id: 'first', path: '/work/first' }, { id: 'second', path: '/work/second' }];
+  useProjects(projects);
+  const first = server.projects.get('first')!;
+  const second = server.projects.get('second')!;
+  first.stored = second.stored = { kind: 'ok', prompts: { [VISIBLE]: 'Original' } };
+  await mount({ targets: projects.map(({ id, path }) => ({ machine: null, label: id, projectId: id, directory: path })),
+    assertCurrent: () => {}, setFieldDirty: () => {} });
+
+  const label = 'Remove all project overrides';
+  const reset = () => click(buttonIn(container, label));
+  const confirmReset = () => click(buttonIn(document.querySelector('[role="dialog"]')!, label));
+  const changed = 'Added while the reset confirmation was open';
+  await reset();
+  second.stored = { kind: 'ok', prompts: { [VISIBLE]: 'Original', [INSTRUCTIONS]: changed } };
+  await confirmReset();
+  expect(first.stored).toEqual({ kind: 'missing' });
+  first.stored = { kind: 'ok', prompts: { [VISIBLE]: 'Keep on successful checkout' } };
+
+  await reset();
+  expect(Boolean(document.querySelector('[role="dialog"]'))).toBe(false);
+  expect(container.textContent).toContain(changed);
+  expect(second.stored).toEqual({ kind: 'ok', prompts: { [VISIBLE]: 'Original', [INSTRUCTIONS]: changed } });
+  await reset();
+  await confirmReset();
+  expect(second.stored).toEqual({ kind: 'missing' });
+  expect(first.stored).toEqual({ kind: 'ok', prompts: { [VISIBLE]: 'Keep on successful checkout' } });
+});
 
 test('opens on Global and edits the project the Settings selector names, never the chat project', async () => {
   useProjects([

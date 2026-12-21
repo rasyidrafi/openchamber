@@ -14,6 +14,8 @@ import { thirdPartyIntegrationI18n } from './third-party-integrations.i18n';
 import { extensionCatalogI18n } from './extension-catalog.i18n';
 import { extensionPowersI18n } from './extension-powers.i18n';
 export const settingsDict = {
+  'settings.skills.scoped.singleEnvironment': 'Elige un entorno para gestionar la estructura de las habilidades y sus archivos auxiliares.',
+  'settings.skills.scoped.inheritedDeny': 'Una política fuera de este ámbito desactiva esta habilidad. Cambia la política donde se definió antes de activar la habilidad aquí.',
   'settings.voice.call.title': 'Llamada de voz',
   'settings.voice.call.accountVoice': 'La voz se controla desde tu cuenta.',
   'settings.voice.call.readOnly': 'Este cliente no puede cambiar los ajustes de llamadas de voz.',
@@ -2884,6 +2886,7 @@ export const settingsDict = {
   "settings.magicPrompts.page.status.inheritedFromGlobal": "Heredado de la sobrescritura global",
   "settings.magicPrompts.page.actions.removeProjectOverride": "Quitar sobrescritura del proyecto",
   "settings.magicPrompts.page.actions.resetAllProjectOverrides": "Quitar todas las sobrescrituras del proyecto",
+  "settings.magicPrompts.page.resetReview": "Las sobrescrituras cambiaron. Revisa estos valores antes de volver a intentar el restablecimiento.",
   "settings.magicPrompts.page.actions.retry": "Reintentar",
   "settings.magicPrompts.page.error.loadFailed": "No se pudieron cargar los prompts mágicos: {reason}",
   "settings.magicPrompts.page.error.projectInvalid": "No se puede leer el archivo del proyecto: {reason}. Corrige el archivo y vuelve a intentarlo.",

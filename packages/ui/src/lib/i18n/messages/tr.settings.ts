@@ -14,6 +14,8 @@ import { thirdPartyIntegrationI18n } from './third-party-integrations.i18n';
 import { extensionCatalogI18n } from './extension-catalog.i18n';
 import { extensionPowersI18n } from './extension-powers.i18n';
 export const settingsDict = {
+  'settings.skills.scoped.singleEnvironment': 'Beceri ve destek dosyalarının yapısını yönetmek için bir ortam seçin.',
+  'settings.skills.scoped.inheritedDeny': 'Bu kapsamın dışındaki bir politika bu beceriyi kapatıyor. Beceriyi burada açmadan önce politikayı tanımlandığı yerde değiştirin.',
   'settings.voice.call.title': 'Sesli arama',
   'settings.voice.call.accountVoice': 'Ses, hesabınız tarafından yönetilir.',
   'settings.voice.call.readOnly': 'Bu istemci sesli arama ayarlarını değiştiremez.',
@@ -2773,6 +2775,7 @@ export const settingsDict = {
   'settings.magicPrompts.page.status.inheritedFromGlobal': 'Genel override\'dan devralındı',
   'settings.magicPrompts.page.actions.removeProjectOverride': 'Proje override\'ını kaldır',
   'settings.magicPrompts.page.actions.resetAllProjectOverrides': 'Tüm proje override\'larını kaldır',
+  'settings.magicPrompts.page.resetReview': 'Üzerine yazılan değerler değişti. Sıfırlamayı yeniden denemeden önce bu değerleri inceleyin.',
   'settings.magicPrompts.page.actions.retry': 'Yeniden dene',
   'settings.magicPrompts.page.error.loadFailed': 'Magic Prompts yüklenemedi: {reason}',
   'settings.magicPrompts.page.error.projectInvalid': 'Proje dosyası okunamıyor: {reason}. Dosyayı düzeltip yeniden deneyin.',

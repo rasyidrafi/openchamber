@@ -1,13 +1,15 @@
 import type { LibraryTarget } from './library-target';
+import type { ScopedFieldSource } from './scoped-field';
 
 export interface LibraryTextAdapter {
   list: (target: LibraryTarget) => Promise<readonly { id: string; label: string }[]>;
-  read: (target: LibraryTarget, id: string) => Promise<{ text: string; baseline: unknown }>;
+  read: (target: LibraryTarget, id: string) => Promise<{ text: string; baseline: unknown; source?: ScopedFieldSource; canReset?: boolean }>;
   write: (target: LibraryTarget, id: string, baseline: unknown, text: string) => Promise<void>;
+  reset?: (target: LibraryTarget, id: string, baseline: unknown) => Promise<void>;
 }
 
 type Listed = { target: LibraryTarget; items: Awaited<ReturnType<LibraryTextAdapter['list']>> | null };
-type Readable = { target: LibraryTarget; status: 'ready'; text: string; baseline: unknown };
+type Readable = { target: LibraryTarget; status: 'ready' } & Awaited<ReturnType<LibraryTextAdapter['read']>>;
 type Value = Readable | { target: LibraryTarget; status: 'missing' | 'unavailable' };
 
 export async function listLibraryText(adapter: LibraryTextAdapter, targets: readonly LibraryTarget[]) {
@@ -32,8 +34,7 @@ export async function readLibraryText(adapter: LibraryTextAdapter, listed: reado
     if (!items) return { target, status: 'unavailable' };
     if (!items.some((item) => item.id === id)) return { target, status: 'missing' };
     try {
-      const { text, baseline } = await adapter.read(target, id);
-      return { target, status: 'ready', text, baseline };
+      return { target, status: 'ready', ...await adapter.read(target, id) };
     } catch {
       return { target, status: 'unavailable' };
     }
@@ -51,7 +52,7 @@ export function summarizeLibraryText(rows: readonly Value[]) {
 export async function reviewFailedLibraryText(
   adapter: LibraryTextAdapter,
   id: string,
-  text: string,
+  text: string | null,
   failed: readonly Readable[],
   assertCurrent: () => void,
 ) {
@@ -71,7 +72,7 @@ export async function reviewFailedLibraryText(
   const matching: Readable[] = [];
   const remaining: Value[] = [];
   for (const row of rows) {
-    if (row.status === 'ready' && row.text === text) matching.push(row);
+    if (row.status === 'ready' && (text === null ? row.canReset === false : row.text === text)) matching.push(row);
     else remaining.push(row);
   }
   return { matching, remaining };
@@ -80,7 +81,7 @@ export async function reviewFailedLibraryText(
 export async function writeLibraryText(
   adapter: LibraryTextAdapter,
   id: string,
-  text: string,
+  text: string | null,
   targets: readonly Readable[],
   assertCurrent: () => void,
 ) {
@@ -89,7 +90,12 @@ export async function writeLibraryText(
   for (const row of targets) {
     try {
       assertCurrent();
-      await adapter.write(row.target, id, row.baseline, text);
+      if (text === null) {
+        if (!adapter.reset || !row.canReset) throw new Error('Reset is unavailable');
+        await adapter.reset(row.target, id, row.baseline);
+      } else {
+        await adapter.write(row.target, id, row.baseline, text);
+      }
       saved.push(row);
     } catch {
       failed.push(row);

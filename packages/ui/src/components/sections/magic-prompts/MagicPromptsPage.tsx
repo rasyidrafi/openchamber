@@ -36,6 +36,13 @@ import {
   SettingsStackedField,
 } from '@/components/sections/shared/SettingsSection';
 import { SettingsInfoHint } from '@/components/sections/shared/SettingsInfoHint';
+import { LibraryPageTargets } from '@/hooks/useLibraryBulkScope';
+import { LibraryBulkText } from '@/components/sections/shared/LibraryBulkText';
+import { useConfirmDialog } from '@/components/ui/confirm-dialog';
+import { useLibraryEditorLifetime } from '@/hooks/useLibraryRead';
+import { preparePromptScopeReset } from '@/lib/settings/library-bulk-prompts';
+import type { LibraryTarget } from '@/lib/settings/library-target';
+import { useUIStore } from '@/stores/useUIStore';
 
 type PromptBlock = {
   id: MagicPromptId;
@@ -308,6 +315,123 @@ const MagicPromptsLoading: React.FC = () => {
 };
 
 export const MagicPromptsPage: React.FC = () => {
+  const targets = React.useContext(LibraryPageTargets);
+  return targets ? <LibraryMagicPromptsPage scope={targets} /> : <SingleMagicPromptsPage />;
+};
+
+type BulkScope = NonNullable<React.ContextType<typeof LibraryPageTargets>>;
+type ResetPlan = Awaited<ReturnType<typeof preparePromptScopeReset>> & { target: LibraryTarget };
+
+function LibraryMagicPromptsPage({ scope }: { scope: BulkScope }) {
+  const { t } = useI18n();
+  const selectedPromptId = useMagicPromptsStore((state) => state.selectedPromptId);
+  const dirty = useUIStore((state) => state.libraryDraftDirty);
+  const { confirm, dialog } = useConfirmDialog();
+  const mounted = useLibraryEditorLifetime();
+  const resetting = React.useRef(false);
+  const [busy, setBusy] = React.useState(false);
+  const [failure, setFailure] = React.useState<{
+    affected: readonly LibraryTarget[]; retry: readonly LibraryTarget[]; pending?: ResetPlan[]; review?: ResetPlan[];
+  }>();
+  const [revision, reload] = React.useReducer((value: number) => value + 1, 0);
+  const config = PROMPT_PAGE_MAP[selectedPromptId] ?? PROMPT_PAGE_MAP['git.commit.generate'];
+  const resetLabel = t(scope.targets[0]?.directory ? 'settings.magicPrompts.page.actions.resetAllProjectOverrides' : 'settings.magicPrompts.page.actions.resetAllOverrides');
+  const resetAll = async () => {
+    if (resetting.current || scope.blocked || !scope.targets.length || useUIStore.getState().libraryDraftDirty) return;
+    resetting.current = true;
+    setBusy(true);
+    scope.setFieldDirty('reset-all', true);
+    const candidates = failure?.retry ?? scope.targets;
+    const unavailable: LibraryTarget[] = [];
+    try {
+      const plans = await Promise.all(candidates.map(async (target) => {
+        try {
+          return [{ target, ...await preparePromptScopeReset(target, scope.assertCurrent) }];
+        } catch {
+          unavailable.push(target);
+          return [];
+        }
+      }));
+      if (!mounted.current) return;
+      if (unavailable.length) {
+        setFailure({ ...failure, affected: unavailable, retry: candidates });
+        return;
+      }
+      const writes = plans.flat().filter(({ overrides }) => Object.keys(overrides).length > 0);
+      if (!writes.length) {
+        setFailure(undefined);
+        reload();
+        return;
+      }
+      const changed = writes.filter(({ target, overrides }) => {
+        const previous = failure?.pending?.find((plan) => plan.target === target)?.overrides;
+        return previous && (Object.keys(previous).length !== Object.keys(overrides).length ||
+          Object.entries(overrides).some(([id, text]) => !Object.hasOwn(previous, id) || previous[id] !== text));
+      });
+      if (changed.length) {
+        const review = writes.filter((plan) => changed.includes(plan) || failure?.review?.some(({ target }) => target === plan.target));
+        setFailure({ affected: [], retry: writes.map(({ target }) => target), pending: writes, review });
+        return;
+      }
+      const message = writes.map(({ target }) => target.label).join('\n');
+      if (!await confirm({ title: resetLabel, message, action: resetLabel, destructive: true })) return;
+      const results: ResetPlan[] = [];
+      for (const plan of writes) {
+        try {
+          await plan.apply();
+        } catch {
+          results.push(plan);
+        }
+      }
+      if (mounted.current) {
+        const failed = results.map(({ target }) => target);
+        setFailure(results.length ? { affected: failed, retry: failed, pending: results } : undefined);
+        reload();
+      }
+    } finally {
+      resetting.current = false;
+      if (mounted.current) {
+        setBusy(false);
+        scope.setFieldDirty('reset-all', false);
+      }
+    }
+  };
+  return (
+    <SettingsPageLayout title={t(config.titleKey)} showSaveStatus={false}
+      titleAccessory={<SettingsInfoHint contentClassName="max-w-xs">{t(config.descriptionKey)}</SettingsInfoHint>}
+      headerEnd={<Button data-settings-item="magic-prompts.reset-overrides" size="sm" variant="outline" disabled={dirty || busy || scope.blocked || !scope.targets.length} onClick={() => void resetAll()}>{resetLabel}</Button>}>
+      {failure && <div role="status" className="space-y-1 typography-meta text-muted-foreground">
+        {failure.affected.map(({ machine, label }) => <p key={machine ?? 'local'}><bdi>{label}</bdi>: {t('settings.libraryText.failed')}</p>)}
+        {failure.review?.map(({ target, overrides }) => <div key={target.machine ?? 'local'}>
+          <p><bdi>{target.label}</bdi>: {t('settings.magicPrompts.page.resetReview')}</p>
+          <dl>
+            {Object.entries(overrides).map(([id, text]) => <React.Fragment key={id}>
+              <dt><bdi dir="ltr">{id}</bdi></dt>
+              <dd className="oc-ui-start-align whitespace-pre-wrap break-words" dir="auto">{text || t('settings.libraryText.empty')}</dd>
+            </React.Fragment>)}
+          </dl>
+        </div>)}
+        <Button size="sm" variant="outline" disabled={dirty || busy || scope.blocked} onClick={() => { setFailure(undefined); reload(); }}>{t('settings.libraryText.keep')}</Button>
+      </div>}
+      {config.blocks.map((block) => <LibraryMagicPromptBlock key={`${revision}:${block.id}`} block={block} scope={busy ? { ...scope, blocked: true } : scope} />)}
+      {dialog}
+    </SettingsPageLayout>
+  );
+}
+
+function LibraryMagicPromptBlock({ block, scope }: { block: PromptBlock; scope: BulkScope }) {
+  const { t } = useI18n();
+  const { setFieldDirty } = scope;
+  const setDirty = React.useCallback((dirty: boolean) => setFieldDirty(block.id, dirty), [setFieldDirty, block.id]);
+  const definition = getMagicPromptDefinition(block.id);
+  const required = isVisiblePromptId(block.id);
+  return <LibraryBulkText kind="magic-prompts" {...scope} setDirty={setDirty} field={{ id: block.id, title: t(block.titleKey), info: definition.description,
+    settingsItem: required ? 'magic-prompts.visible-prompt' : 'magic-prompts.instructions', required,
+    description: definition.placeholders?.length ? `${t('settings.magicPrompts.page.placeholdersLabel')} ${definition.placeholders.map((item) => `{{${item.key}}}`).join(', ')}` : undefined,
+  }} />;
+}
+
+const SingleMagicPromptsPage: React.FC = () => {
   const { t } = useI18n();
   const { currentTheme } = useThemeSystem();
   const selectedPromptId = useMagicPromptsStore((state) => state.selectedPromptId);

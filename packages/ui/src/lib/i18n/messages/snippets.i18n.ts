@@ -1,6 +1,7 @@
 /** Snippet strings: the Settings editor, saving text as a snippet from the chat and the composer's `#` picker, merged into each locale's main dictionary. */
 export const snippetsI18n = {
   en: {
+    'settings.snippets.scope.identityLocked': 'Select one environment to create, rename, move, or delete snippets.',
     'snippets.field.name': 'Name',
     'snippets.field.scopeAria': 'Snippet scope',
     'snippets.name.taken': '#{name} is already used by another snippet',
@@ -26,6 +27,7 @@ export const snippetsI18n = {
     'chat.snippetAutocomplete.action.saveDraft': 'Save draft as #{name}',
   },
   de: {
+    'settings.snippets.scope.identityLocked': 'Zum Erstellen, Umbenennen, Verschieben oder Löschen von Snippets eine Umgebung auswählen.',
     'snippets.field.name': 'Name',
     'snippets.field.scopeAria': 'Bereich des Snippets',
     'snippets.name.taken': '#{name} wird schon von einem anderen Snippet verwendet',
@@ -51,6 +53,7 @@ export const snippetsI18n = {
     'chat.snippetAutocomplete.action.saveDraft': 'Entwurf als #{name} speichern',
   },
   fr: {
+    'settings.snippets.scope.identityLocked': 'Sélectionnez un seul environnement pour créer, renommer, déplacer ou supprimer des extraits.',
     'snippets.field.name': 'Nom',
     'snippets.field.scopeAria': 'Portée de l’extrait',
     'snippets.name.taken': '#{name} est déjà utilisé par un autre extrait',
@@ -76,6 +79,7 @@ export const snippetsI18n = {
     'chat.snippetAutocomplete.action.saveDraft': 'Enregistrer le brouillon comme #{name}',
   },
   nl: {
+    'settings.snippets.scope.identityLocked': 'Kies één omgeving om snippets te maken, hernoemen, verplaatsen of verwijderen.',
     'snippets.field.name': 'Naam',
     'snippets.field.scopeAria': 'Bereik van het fragment',
     'snippets.name.taken': '#{name} wordt al door een ander fragment gebruikt',
@@ -101,6 +105,7 @@ export const snippetsI18n = {
     'chat.snippetAutocomplete.action.saveDraft': 'Concept opslaan als #{name}',
   },
   es: {
+    'settings.snippets.scope.identityLocked': 'Selecciona un solo entorno para crear, renombrar, mover o borrar fragmentos.',
     'snippets.field.name': 'Nombre',
     'snippets.field.scopeAria': 'Ámbito del fragmento',
     'snippets.name.taken': 'Otro fragmento ya usa #{name}',
@@ -126,6 +131,7 @@ export const snippetsI18n = {
     'chat.snippetAutocomplete.action.saveDraft': 'Guardar el borrador como #{name}',
   },
   ja: {
+    'settings.snippets.scope.identityLocked': 'スニペットを作成、名前変更、移動、削除するには、環境を1つ選んでください。',
     'snippets.field.name': '名前',
     'snippets.field.scopeAria': 'スニペットの範囲',
     'snippets.name.taken': '#{name} は別のスニペットで使われています',
@@ -151,6 +157,7 @@ export const snippetsI18n = {
     'chat.snippetAutocomplete.action.saveDraft': '下書きを #{name} として保存',
   },
   'pt-BR': {
+    'settings.snippets.scope.identityLocked': 'Selecione um ambiente para criar, renomear, mover ou excluir trechos.',
     'snippets.field.name': 'Nome',
     'snippets.field.scopeAria': 'Escopo do snippet',
     'snippets.name.taken': '#{name} já é usado por outro snippet',
@@ -176,6 +183,7 @@ export const snippetsI18n = {
     'chat.snippetAutocomplete.action.saveDraft': 'Salvar rascunho como #{name}',
   },
   uk: {
+    'settings.snippets.scope.identityLocked': 'Оберіть одне середовище, щоб створити, перейменувати, перемістити або видалити фрагменти.',
     'snippets.field.name': 'Назва',
     'snippets.field.scopeAria': 'Де зберігається сніпет',
     'snippets.name.taken': '#{name} вже використовує інший сніпет',
@@ -201,6 +209,7 @@ export const snippetsI18n = {
     'chat.snippetAutocomplete.action.saveDraft': 'Зберегти чернетку як #{name}',
   },
   ko: {
+    'settings.snippets.scope.identityLocked': '스니펫을 만들거나 이름을 바꾸거나 이동하거나 삭제하려면 환경을 하나 선택하세요.',
     'snippets.field.name': '이름',
     'snippets.field.scopeAria': '스니펫 범위',
     'snippets.name.taken': '#{name}은(는) 다른 스니펫이 이미 사용 중입니다',
@@ -226,6 +235,7 @@ export const snippetsI18n = {
     'chat.snippetAutocomplete.action.saveDraft': '초안을 #{name}(으)로 저장',
   },
   pl: {
+    'settings.snippets.scope.identityLocked': 'Wybierz jedno środowisko, aby utworzyć, zmienić nazwę, przenieść lub usunąć fragmenty.',
     'snippets.field.name': 'Nazwa',
     'snippets.field.scopeAria': 'Zakres fragmentu',
     'snippets.name.taken': '#{name} jest już używany przez inny fragment',
@@ -251,6 +261,7 @@ export const snippetsI18n = {
     'chat.snippetAutocomplete.action.saveDraft': 'Zapisz szkic jako #{name}',
   },
   'zh-CN': {
+    'settings.snippets.scope.identityLocked': '选择单个环境以创建、重命名、移动或删除片段。',
     'snippets.field.name': '名称',
     'snippets.field.scopeAria': '片段范围',
     'snippets.name.taken': '#{name} 已被其他片段使用',
@@ -276,6 +287,7 @@ export const snippetsI18n = {
     'chat.snippetAutocomplete.action.saveDraft': '将草稿保存为 #{name}',
   },
   'zh-TW': {
+    'settings.snippets.scope.identityLocked': '選擇單一環境以建立、重新命名、移動或刪除片段。',
     'snippets.field.name': '名稱',
     'snippets.field.scopeAria': '片段範圍',
     'snippets.name.taken': '#{name} 已被其他片段使用',
@@ -301,6 +313,7 @@ export const snippetsI18n = {
     'chat.snippetAutocomplete.action.saveDraft': '將草稿儲存為 #{name}',
   },
   tr: {
+    'settings.snippets.scope.identityLocked': 'Parçacık oluşturmak, yeniden adlandırmak, taşımak veya silmek için bir ortam seçin.',
     'snippets.field.name': 'Ad',
     'snippets.field.scopeAria': 'Parçacık kapsamı',
     'snippets.name.taken': '#{name} başka bir parçacık tarafından kullanılıyor',
@@ -326,6 +339,7 @@ export const snippetsI18n = {
     'chat.snippetAutocomplete.action.saveDraft': 'Taslağı #{name} olarak kaydet',
   },
   ar: {
+    'settings.snippets.scope.identityLocked': 'حدد بيئة واحدة لإنشاء المقتطفات أو إعادة تسميتها أو نقلها أو حذفها.',
     'snippets.field.name': 'الاسم',
     'snippets.field.scopeAria': 'نطاق المقتطف',
     'snippets.name.taken': '#{name} مستخدم بالفعل في مقتطف آخر',
@@ -351,6 +365,7 @@ export const snippetsI18n = {
     'chat.snippetAutocomplete.action.saveDraft': 'حفظ المسودة باسم #{name}',
   },
   he: {
+    'settings.snippets.scope.identityLocked': 'יש לבחור סביבה אחת כדי ליצור קטעים, לשנות את שמם, להעביר או למחוק אותם.',
     'snippets.field.name': 'שם',
     'snippets.field.scopeAria': 'היקף הקטע',
     'snippets.name.taken': '#{name} כבר בשימוש בקטע אחר',
@@ -376,6 +391,7 @@ export const snippetsI18n = {
     'chat.snippetAutocomplete.action.saveDraft': 'שמירת הטיוטה כ-#{name}',
   },
   it: {
+    'settings.snippets.scope.identityLocked': 'Seleziona un solo ambiente per creare, rinominare, spostare o eliminare gli snippet.',
     'snippets.field.name': "Nome",
     'snippets.field.scopeAria': "Ambito dello snippet",
     'snippets.name.taken': "#{name} è già usato da un altro snippet",
@@ -401,6 +417,7 @@ export const snippetsI18n = {
     'chat.snippetAutocomplete.action.saveDraft': "Salva la bozza come #{name}",
   },
   gl: {
+    'settings.snippets.scope.identityLocked': 'Selecciona un só contorno para crear, renomear, mover ou eliminar fragmentos.',
     "snippets.field.name": "Nome",
     "snippets.field.scopeAria": "Ámbito do fragmento",
     "snippets.name.taken": "Outro fragmento xa usa #{name}",

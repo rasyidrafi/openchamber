@@ -58,6 +58,55 @@ describe('snippets', () => {
     expect(fs.readFileSync(path.join(projectDir, target), 'utf8')).toBe(prefix + 'new body');
   });
 
+  test('patches only requested fields and rejects stale metadata writes', () => {
+    const target = '.opencode/snippet/fixture.md';
+    const body = '\nBody with trailing whitespace  \r\n';
+    writeSnippet(target, '---\ncustom: keep # comment\ndescription: Old\naliases: [Common, Keep]\n---\n' + body);
+    const destination = { scope: 'project', directory: projectDir };
+    const baseline = editCanonicalSnippetBody('fixture', destination);
+    const changed = editCanonicalSnippetBody('fixture', destination, {
+      expectedRevision: baseline.revision, aliases: { add: ['keep', 'New', 'new'], remove: ['COMMON'] },
+    });
+    expect(changed).toMatchObject({ status: 'ok', description: 'Old', aliases: ['Keep', 'New'] });
+    const fullPath = path.join(projectDir, target);
+    const saved = fs.readFileSync(fullPath, 'utf8');
+    expect(saved).toContain('custom: keep # comment');
+    expect(saved.endsWith(body)).toBe(true);
+    expect(editCanonicalSnippetBody('fixture', destination, { expectedRevision: baseline.revision, description: '' })).toEqual({ status: 'changed' });
+    expect(fs.readFileSync(fullPath, 'utf8')).toBe(saved);
+    const cleared = editCanonicalSnippetBody('fixture', destination, { expectedRevision: changed.revision, description: '', content: '' });
+    expect(cleared).toMatchObject({ status: 'ok', description: '', content: '', aliases: ['Keep', 'New'] });
+  });
+
+  test('checks revisions even when an explicit alias intent matched the baseline', () => {
+    const prefix = '---\r\nalias: Team # keep formatting\r\n---\r\n';
+    const target = '.opencode/snippet/fixture.md';
+    const raw = prefix + '\r\nBody  \r\n';
+    const fullPath = path.join(projectDir, target);
+    writeSnippet(target, raw);
+    const destination = { scope: 'project', directory: projectDir };
+    const baseline = editCanonicalSnippetBody('fixture', destination);
+    const edit = { expectedRevision: baseline.revision, content: 'Body', aliases: { add: ['team'], remove: [] } };
+    expect(editCanonicalSnippetBody('fixture', destination, edit, true)).toMatchObject({ status: 'ok', revision: baseline.revision });
+    expect(fs.readFileSync(fullPath, 'utf8')).toBe(raw);
+    writeSnippet(target, '---\naliases: [Other]\n---\nBody');
+    expect(editCanonicalSnippetBody('fixture', destination, edit, true)).toEqual({ status: 'changed' });
+    const latest = editCanonicalSnippetBody('fixture', destination);
+    expect(editCanonicalSnippetBody('fixture', destination, { ...edit, expectedRevision: latest.revision }, true)).toMatchObject({ status: 'ok', aliases: ['Other', 'team'] });
+  });
+
+  test('preserves non-mapping frontmatter and blocks metadata changes', () => {
+    const prefix = '---\n- legacy\n---\n';
+    const target = '.opencode/snippet/fixture.md';
+    writeSnippet(target, prefix + 'Old');
+    const destination = { scope: 'project', directory: projectDir };
+    const baseline = editCanonicalSnippetBody('fixture', destination);
+    expect(baseline.metadataWritable).toBe(false);
+    expect(editCanonicalSnippetBody('fixture', destination, { expectedRevision: baseline.revision, description: 'New' })).toEqual({ status: 'invalid' });
+    expect(editCanonicalSnippetBody('fixture', destination, { expectedRevision: baseline.revision, content: 'New' })).toMatchObject({ status: 'ok', content: 'New' });
+    expect(fs.readFileSync(path.join(projectDir, target), 'utf8')).toBe(prefix + 'New');
+  });
+
   test('loads project snippets with aliases and description', () => {
     writeSnippet('.opencode/snippet/review.md', '---\naliases: [rev]\ndescription: Review helper\n---\nReview carefully.');
 

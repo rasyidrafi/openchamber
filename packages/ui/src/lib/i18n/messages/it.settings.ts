@@ -14,6 +14,8 @@ import { thirdPartyIntegrationI18n } from './third-party-integrations.i18n';
 import { extensionCatalogI18n } from './extension-catalog.i18n';
 import { extensionPowersI18n } from './extension-powers.i18n';
 export const settingsDict = {
+  'settings.skills.scoped.singleEnvironment': 'Scegli un ambiente per gestire la struttura delle abilità e dei file di supporto.',
+  'settings.skills.scoped.inheritedDeny': 'Una regola esterna a questo ambito disattiva questa abilità. Modifica la regola dove è stata definita prima di attivare qui l’abilità.',
   'settings.voice.call.title': 'Chiamata vocale',
   'settings.voice.call.accountVoice': 'La voce è controllata dal tuo account.',
   'settings.voice.call.readOnly': 'Questo client non può modificare le impostazioni delle chiamate vocali.',
@@ -2810,6 +2812,7 @@ export const settingsDict = {
   'settings.magicPrompts.page.status.inheritedFromGlobal': "Ereditato dall'override globale",
   'settings.magicPrompts.page.actions.removeProjectOverride': "Rimuovi l'override di progetto",
   'settings.magicPrompts.page.actions.resetAllProjectOverrides': "Rimuovi tutti gli override di progetto",
+  'settings.magicPrompts.page.resetReview': 'Gli override sono cambiati. Controlla questi valori prima di riprovare il ripristino.',
   'settings.magicPrompts.page.actions.retry': "Riprova",
   'settings.magicPrompts.page.error.loadFailed': "Impossibile caricare i Magic Prompts: {reason}",
   'settings.magicPrompts.page.error.projectInvalid': "Impossibile leggere il file del progetto: {reason}. Correggi il file, poi riprova.",
