@@ -18,6 +18,7 @@ scripts/changelog-card/.fonts/
 changelog-*.png
 *.local
 *.tgz
+SHA256SUMS
 *.vsix
 /npm
 /tsc

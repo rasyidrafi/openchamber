@@ -18,6 +18,7 @@ export function DraftKindToggle({ compact = false }: { compact?: boolean }) {
 
     return (
         <SettingsChipGroup
+            size={compact ? 'sm' : 'xs'}
             aria-label={t('chat.draftKind.label')}
             className={cn('shrink-0 flex-nowrap', compact && '[&_button]:typography-micro [&_button]:px-1.5 [&_button]:min-h-9')}
             value={lead ? 'lead' : 'session'}

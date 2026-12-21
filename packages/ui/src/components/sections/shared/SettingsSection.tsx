@@ -501,6 +501,7 @@ interface SettingsChipOption<T extends string> {
 }
 
 interface SettingsChipGroupProps<T extends string> {
+  size?: 'sm' | 'xs';
   value: T;
   options: Array<SettingsChipOption<T>>;
   onChange: (value: T) => void;
@@ -560,6 +561,7 @@ const ChipTooltip: React.FC<{
 };
 
 export function SettingsChipGroup<T extends string>({
+  size = 'sm',
   value,
   options,
   onChange,
@@ -583,7 +585,7 @@ export function SettingsChipGroup<T extends string>({
             key={option.value}
             type="button"
             variant="ghost"
-            size="sm"
+            size={size}
             disabled={option.disabled}
             aria-pressed={selected}
             aria-description={option['aria-description']}
