@@ -2,7 +2,7 @@
 
 ## Purpose
 
-OpenChamber provides shared web, desktop, VS Code, hosted-mobile, and native-mobile UI surfaces for OpenCode.
+This fork focuses on the web UI, server and CLI. Unless the user explicitly asks, skip VS Code and mobile work, including hosted mobile, native apps and platform-specific tests. This scope applies to shared UI changes too and takes precedence over broader platform checklists in skills and module docs.
 
 This file contains only always-on repository rules and routing. Detailed workflows belong to project skills and module documentation.
 
@@ -46,7 +46,7 @@ Every fix and feature goes through these steps, in order. What counts as proof, 
 
 Shared UI data access and OpenCode calls: `ui-api-decoupling`.
 
-Shared contracts must define intentional behavior for every applicable runtime: web, desktop, VS Code, hosted mobile, and Capacitor mobile.
+Validate shared changes through the affected web, server or CLI paths. Keep the standard repository checks intact.
 
 ## Always-On Constraints
 
