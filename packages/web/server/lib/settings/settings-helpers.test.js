@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { resolveBunExecutable } from '../../../../../scripts/lib/bun-executable.mjs';
 
 import { LOCALES } from '../../../../ui/src/lib/i18n/runtime.ts';
 import {
@@ -288,7 +289,7 @@ describe('settings helpers', () => {
     try {
       mkdirSync(packDir);
       mkdirSync(extractDir);
-      execFileSync('npm', ['pack', '--silent', '--pack-destination', packDir], {
+      execFileSync(resolveBunExecutable(), ['pm', 'pack', '--destination', packDir], {
         cwd: packagesWebDir,
         stdio: 'pipe',
       });
@@ -299,6 +300,7 @@ describe('settings helpers', () => {
       execFileSync('tar', ['-xzf', join(packDir, tarballName), '-C', extractDir], {
         stdio: 'pipe',
       });
+      expect(existsSync(join(extractDir, 'package/node_modules/@openchamber/sdk/package.json'))).toBe(true);
       // An install resolves the package's declared dependencies from
       // node_modules; only relative imports must stay inside it. Resolution
       // goes through the tarball's bundled copies in package/node_modules, then

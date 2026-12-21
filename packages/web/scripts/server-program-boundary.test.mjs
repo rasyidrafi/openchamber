@@ -38,10 +38,11 @@ function fixture() {
   fs.writeFileSync(path.join(web, 'build/previous-build.txt'), 'keep the last build');
   fs.writeFileSync(path.join(root, 'packages/ui/src/types.ts'), 'export interface Binding { id: string }');
   fs.symlinkSync(compilerPackage, path.join(web, 'node_modules/typescript'), 'junction');
-  for (const name of ['server-program-boundary.mjs', 'check-server-types.mjs', 'build-server.mjs']) {
+  for (const name of ['server-program-boundary.mjs', 'check-server-types.mjs', 'build-server.mjs', 'one-byte-source.mjs']) {
     fs.copyFileSync(path.join(scripts, name), path.join(web, 'scripts', name));
   }
   fs.mkdirSync(path.join(root, 'scripts/lib'), { recursive: true });
+  fs.copyFileSync(new URL('../../../scripts/build-cache.mjs', import.meta.url), path.join(root, 'scripts/build-cache.mjs'));
   for (const name of ['bun-executable.mjs', 'fast-gate.mjs']) {
     fs.copyFileSync(new URL(`../../../scripts/lib/${name}`, import.meta.url), path.join(root, 'scripts/lib', name));
   }

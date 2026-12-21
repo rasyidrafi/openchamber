@@ -33,6 +33,7 @@
     "**/*.test.*",
     "**/*.spec.*",
     "**/*.test-support.*",
+    "**/test-support.ts",
     "**/*.fixture.*",
     "**/test-support/**",
     "**/*-live-support.*",
