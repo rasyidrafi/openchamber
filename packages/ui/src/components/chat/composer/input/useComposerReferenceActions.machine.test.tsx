@@ -50,11 +50,12 @@ function Probe() {
       setAttachDialogItem: noop, setAttachDialogGuestId: noop, handleGuestAttach: noop, updateLinkedReferences: noop,
     },
     sessionScope: {
-      currentDirectory: DIRECTORY, attachedFiles: [], pendingGuestIssue: null, isBtwActive: false,
+      currentDirectory: DIRECTORY, pendingGuestIssue: null, isBtwActive: false,
       consumePendingGuestIssue: () => null, currentSessionId: 'ses_machine', newSessionDraftOpen: false,
       newSessionDraft: useSessionUIStore.getState().newSessionDraft, activeRuntimeKey: getRuntimeKey(),
       pendingComposerReferenceCount: 0,
     },
+    inlineContext: { attachmentsToSend: () => [] },
     i18n: { t: (key) => key },
     editorState: { composerRef },
     draftText: { composerText },

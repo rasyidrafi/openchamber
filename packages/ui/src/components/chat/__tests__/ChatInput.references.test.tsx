@@ -197,6 +197,30 @@ const withComposer = async (run: (container: HTMLElement) => Promise<void>, pinn
 
 afterAll(() => browser.close());
 
+test('image preview skips deleted chips while keeping the other images in the draft', async () => {
+  await withComposer(async (container) => {
+    const content = container.querySelector<HTMLElement>('.cm-content');
+    const view = content && EditorView.findFromDOM(content);
+    if (!view) throw new Error('Missing composer');
+    const files = ['old.png', 'first.png', 'last.png'].map((filename) => ({
+      id: filename, filename, file: new File([], filename), source: 'local' as const,
+      mimeType: 'image/png', size: 0, dataUrl: `data:image/png;base64,${btoa(filename)}`,
+    }));
+    try {
+      await act(async () => {
+        useInputStore.getState().setAttachedFiles(files);
+        view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: '[old.png] [first.png] [last.png] ' } });
+      });
+      await act(async () => view.dispatch({ changes: { from: 0, to: '[old.png] '.length } }));
+      await act(async () => container.querySelector<HTMLElement>('[data-chip-open="attachment:last.png"]')?.click());
+      expect(document.querySelectorAll('[data-image-strip] button')).toHaveLength(2);
+      expect(document.querySelector('[role="dialog"]')?.textContent).toContain('last.png');
+    } finally {
+      await act(async () => useInputStore.getState().setAttachedFiles([]));
+    }
+  });
+});
+
 test('a pasted local file and a received page leave typing outside their chips', async () => {
   await withComposer(async (container) => {
     const content = container.querySelector<HTMLElement>('.cm-content');

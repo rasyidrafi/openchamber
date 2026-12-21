@@ -1,5 +1,6 @@
 import type { useI18n } from '@/lib/i18n';
 import type { useComposerSessionScope } from './useComposerSessionScope';
+import type { useComposerInlineContext } from './useComposerInlineContext';
 import type { useComposerRuntime } from './useComposerRuntime';
 import type { useComposerReferencePickerState } from './useComposerReferencePickerState';
 import type { useComposerReferencePicker } from './useComposerReferencePicker';
@@ -39,7 +40,8 @@ import { findAttachmentPart, resolveAttachmentOpenTarget } from '@/lib/messages/
 
 type Dependencies = {
     referenceDrafts: Pick<ReturnType<typeof useComposerReferenceDrafts>, 'setAttachDialogItem' | 'setAttachDialogGuestId' | 'handleGuestAttach' | 'updateLinkedReferences'>;
-    sessionScope: Pick<ReturnType<typeof useComposerSessionScope>, 'currentDirectory' | 'attachedFiles' | 'pendingGuestIssue' | 'isBtwActive' | 'consumePendingGuestIssue' | 'currentSessionId' | 'newSessionDraftOpen' | 'newSessionDraft' | 'activeRuntimeKey' | 'pendingComposerReferenceCount'>;
+    sessionScope: Pick<ReturnType<typeof useComposerSessionScope>, 'currentDirectory' | 'pendingGuestIssue' | 'isBtwActive' | 'consumePendingGuestIssue' | 'currentSessionId' | 'newSessionDraftOpen' | 'newSessionDraft' | 'activeRuntimeKey' | 'pendingComposerReferenceCount'>;
+    inlineContext: Pick<ReturnType<typeof useComposerInlineContext>, 'attachmentsToSend'>;
     i18n: Pick<ReturnType<typeof useI18n>, 't'>;
     editorState: Pick<ReturnType<typeof useComposerEditorState>, 'composerRef'>;
     draftText: Pick<ReturnType<typeof useComposerDraftText>, 'composerText'>;
@@ -54,14 +56,14 @@ type Dependencies = {
 };
 
 export function useComposerReferenceActions({
-    referenceDrafts, sessionScope, i18n, editorState, draftText, column, language, attachmentPreview,
+    referenceDrafts, sessionScope, inlineContext, i18n, editorState, draftText, column, language, attachmentPreview,
     mentionAttachments, fileIntake, referencePicker, referencePickerState, runtime,
 }: Dependencies) {
     const {
         setAttachDialogItem, setAttachDialogGuestId, handleGuestAttach, updateLinkedReferences,
     } = referenceDrafts;
     const {
-        currentDirectory, attachedFiles, pendingGuestIssue, isBtwActive, consumePendingGuestIssue,
+        currentDirectory, pendingGuestIssue, isBtwActive, consumePendingGuestIssue,
         currentSessionId, newSessionDraftOpen, newSessionDraft, activeRuntimeKey,
         pendingComposerReferenceCount,
     } = sessionScope;
@@ -174,7 +176,10 @@ export function useComposerReferenceActions({
             openAttachmentTarget({ kind: 'file', path: target.path });
             return;
         }
-        const files = sanitizeAttachmentsForSend(attachedFiles).map((file) => ({ filename: file.filename, mime: file.mimeType, url: file.dataUrl }));
+        const text = composerRef.current?.getValue() ?? composerText.get();
+        const files = sanitizeAttachmentsForSend(inlineContext.attachmentsToSend(text)).map((file) => ({
+            filename: file.filename, mime: file.mimeType, url: file.dataUrl,
+        }));
         const opened = resolveAttachmentOpenTarget(findAttachmentPart(target.filename, files), files);
         if (opened) openAttachmentTarget(opened);
     };

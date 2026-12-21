@@ -63,6 +63,9 @@ preferences are inputs to these owners.
 - Input handlers read the live document even before React renders the previous
   key. IME composition bypasses autocomplete interception, including WebKit's
   keyCode 229 fallback.
+- Opening an attachment builds the gallery from the same files Send would take
+  from the live text and inline comments. Files kept only for undo stay out of
+  the thumbnails and arrow navigation.
 - A picked command goes into the editor directly. Command rows select on the
   touch `pointerup` and keep editor focus, so a keyboard that composes the typed
   word is still composing then, and the controlled writeback holds every write

@@ -170,7 +170,7 @@ const ChatInputComponent: React.FC<ChatInputProps> = ({
     });
     const filePicker = useComposerFilePicker({ fileIntake, runtime, i18n });
     const referenceActions = useComposerReferenceActions({
-        referenceDrafts, sessionScope, i18n, editorState, draftText, column, language,
+        referenceDrafts, sessionScope, inlineContext, i18n, editorState, draftText, column, language,
         attachmentPreview, mentionAttachments, fileIntake, referencePicker, referencePickerState,
         runtime,
     });
