@@ -56,7 +56,7 @@ export type AddMachineRequest =
   | { method: 'ssh'; destination: string; port: number; command?: string; install?: boolean };
 
 export class MachineRequestError extends Error {
-  constructor(message: string, readonly code?: string) {
+  constructor(message: string, readonly code?: string, readonly status?: number) {
     super(message);
   }
 }
@@ -71,8 +71,8 @@ async function request<T>(path: string, schema: z.ZodType<T>, init?: RequestInit
   const payload: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     const parsed = serverError.safeParse(payload);
-    if (parsed.success) throw new MachineRequestError(parsed.data.error, parsed.data.code);
-    throw new Error(`Machine request failed (${response.status})`);
+    if (parsed.success) throw new MachineRequestError(parsed.data.error, parsed.data.code, response.status);
+    throw new MachineRequestError(`Machine request failed (${response.status})`, undefined, response.status);
   }
   return schema.parse(payload);
 }
@@ -109,6 +109,22 @@ export function removeMachine(id: string) {
 export function readThisMachine(signal: AbortSignal) {
   return request('/api/openchamber/node/status', z.object({ name: z.string().optional(), slots }), { signal });
 }
+
+const preferences = z.object({
+  nodeAgentSlots: z.number().int().min(1).max(64), nodeProjectsRoot: z.string(),
+  machinePreviewDomain: z.string(), autoIncludesLocal: z.boolean(),
+});
+const hub = preferences.extend({ name: z.string().min(1), hostname: z.string(), version: z.string(), busy: z.number() });
+export type MachinePreferences = z.infer<typeof preferences>;
+export type Hub = z.infer<typeof hub>;
+const preferencePath = (id: string) => `${nodesPath}/preferences/${encodeURIComponent(id)}`;
+export const readHub = (signal?: AbortSignal) => request(preferencePath('local'), hub, { signal });
+export const renameHub = (name: string) => request(preferencePath('local'), z.object({ name: z.string() }), {
+  method: 'PATCH', body: JSON.stringify({ name }),
+});
+export const readPreferences = (id: string, signal: AbortSignal) => request(preferencePath(id), preferences, { signal });
+export const savePreference = (id: string, field: keyof MachinePreferences, expected: string | number | boolean, value: string | number | boolean) =>
+  request(preferencePath(id), preferences, { method: 'PUT', body: JSON.stringify({ field, expected, value }) });
 
 const autoChoice = z.object({
   target: z.discriminatedUnion('kind', [

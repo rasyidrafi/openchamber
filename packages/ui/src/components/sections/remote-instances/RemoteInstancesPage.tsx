@@ -83,7 +83,7 @@ import { useSshConfirmation } from './useSshConfirmation';
 import { ConnectedDevicesList } from './ConnectedDevicesList';
 import { desktopWindowControls } from './desktopWindowControls';
 import { useHostProbes } from './useHostProbes';
-import { MachineAccessField, MachinesSection, ThisComputerSection, type DesktopWindows } from '@/components/sections/machines/MachinesSection';
+import { MachineAccessField, MachineAccessTitle, MachinesSection, type DesktopWindows } from '@/components/sections/machines/MachinesSection';
 import { machineRequestErrorText } from '@/components/sections/machines/machine-error';
 import { addMachine as registerMachine } from '@/lib/locations/nodes-api';
 import { activateDesktopHost, connectDesktopAccountMachine } from '@/lib/desktopHostActions';
@@ -1399,10 +1399,9 @@ export const RemoteInstancesPage: React.FC = () => {
         <MachinesSection key={`${runtimeKey}:${machinesRevision}`} windows={desktopWindows} onAdd={openAddMachine} canAdd={showInstanceManagement || remoteMachines}
           onConnectPhone={deviceAuth ? () => void showPairingDialog(true) : undefined} webAdding={webAdding} onWebAddingDone={() => setWebAdding(false)} />
         {directError && addMachine === null && !directEditingId ? <p role="alert" className="typography-meta text-[var(--status-error)]">{directError}</p> : null}
-        <ThisComputerSection />
         {deviceAuth ? (
           <SettingsSection
-            title={t('settings.machines.devices.title')}
+            title={<MachineAccessTitle />}
             info={t('settings.remoteInstances.clientAuth.description')}
             headerAction={(
               <Button type="button" size="sm" variant="outline" data-settings-item={remoteMachines ? 'machines.connect-computer' : 'machines.connect-phone'} onClick={() => void showPairingDialog()}>

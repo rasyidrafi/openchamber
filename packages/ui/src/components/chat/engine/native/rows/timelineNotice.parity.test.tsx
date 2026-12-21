@@ -258,7 +258,7 @@ for (const { origin, auto, place } of [
     { origin: STUDIO, auto: false, place: 'on studio' },
     { origin: undefined, auto: false, place: undefined },
     { origin: STUDIO, auto: true, place: 'Least busy machine: studio' },
-    { origin: undefined, auto: true, place: 'Least busy machine: this computer' },
+    { origin: undefined, auto: true, place: 'Least busy machine: Hub' },
 ] as const) {
     test(`a dispatched result ${place ? `shows "${place}"` : 'shows no place'} beside its title only when the hub has machines`, async () => {
         const result = firstRow(dispatchedResult(origin, auto), true);

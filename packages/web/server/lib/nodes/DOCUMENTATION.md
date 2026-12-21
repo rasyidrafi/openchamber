@@ -4,6 +4,18 @@ Pool knowledge requests in the workflow agent outbox are handled before
 turn completion. The hub checks the machine and active claim before serving
 facts. `workflow-agent.pool-reply` requires agent access like a new prompt.
 
+## Machine preferences
+
+`preferences.ts` serves `/api/openchamber/nodes/preferences/:id` to the UI.
+`local` identifies the serving server. Only this target accepts a display-name
+PATCH. The private `nodes/display-name.json` stores the name without the Hub
+suffix and defaults to the hostname when absent. Paired calls use the internal
+`/api/openchamber/node/preferences` route. It returns only capacity, clone
+folder, preview domain and automatic placement eligibility. A PUT checks one
+field against its reviewed value inside the settings write queue. An already
+matching value succeeds without writing. Paired callers cannot forward a
+change to another machine or rename the server.
+
 ## Ownership
 
 `result-delivery.ts` offers session results to the receiving hub's Watch

@@ -1,4 +1,5 @@
 import React from 'react';
+import { useHubName } from '@/hooks/useHub';
 
 import { useNodesStore, type NodeMark } from '@/lib/locations/nodes-store';
 import { useMachineSessionEvidence } from '@/lib/locations/useMachineSessionEvidence';
@@ -41,5 +42,6 @@ export const useSidebarRemoteWorks = (projects: readonly SidebarProject[], isVSC
   const machineWorks = React.useMemo(() => machineWorksOf(nodes, hubProjectRoots, showOtherMachines), [hubProjectRoots, nodes, showOtherMachines]);
   const machineNames = React.useMemo(() => new Map(Array.from(machineNodes.values(), (node) => [node.id, node.name])), [machineNodes]);
   const machineEvidence = useMachineSessionEvidence(machineNodes.size > 0);
-  return { spaceList, spaceLabelById, liveSpaceIds, spacesByProject, machineWorks, machineNames, machineNodes, machineEvidence, machineSidebars };
+  const hubName = useHubName();
+  return { spaceList, spaceLabelById, liveSpaceIds, spacesByProject, machineWorks, machineNames, machineNodes, machineEvidence, machineSidebars, hubName };
 };

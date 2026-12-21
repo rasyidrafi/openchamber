@@ -1,5 +1,4 @@
 import React from 'react';
-import { SettingsProjectSelector } from '@/components/sections/shared/SettingsProjectSelector';
 import { useShallow } from 'zustand/react/shallow';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui';
@@ -313,7 +312,6 @@ export const PluginsGrid: React.FC<{
             >
               <Icon name="refresh" className={cn('size-4', refreshing && 'animate-spin')} />
             </Button>
-            <SettingsProjectSelector className="min-w-0 w-56" />
           </>
         )}
       />

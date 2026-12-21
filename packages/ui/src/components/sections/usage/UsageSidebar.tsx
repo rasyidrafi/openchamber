@@ -7,8 +7,6 @@ import { Icon } from "@/components/icon/Icon";
 import { cn } from '@/lib/utils';
 import { resolveUsageTone } from '@/lib/quota';
 import { useQuotaAutoRefresh, useQuotaProviders, useQuotaScope, useQuotaStore } from '@/stores/useQuotaStore';
-import { isVSCodeRuntime } from '@/lib/desktop';
-import { SettingsMachinePicker } from '@/components/sections/shared/SettingsTargetPicker';
 import { useUsageMachine } from './useUsageMachine';
 import { updateDesktopSettings } from '@/lib/persistence';
 import { useI18n } from '@/lib/i18n';
@@ -75,7 +73,6 @@ export const UsageSidebar: React.FC<UsageSidebarProps> = ({ onItemSelect }) => {
       <div className="border-b px-3 pt-4 pb-3">
         <div className="mb-3 flex min-w-0 items-center justify-between gap-2">
           <h2 className={cn(SETTINGS_SECTION_TITLE_CLASS, 'shrink-0')}>{t('settings.usage.sidebar.title')}</h2>
-          {!isVSCodeRuntime() && <span className="flex min-w-0 typography-ui-label text-muted-foreground empty:hidden"><SettingsMachinePicker area="usage" /></span>}
         </div>
         <div className="flex items-center justify-between gap-2">
           <span className="typography-meta text-muted-foreground">{t('settings.usage.sidebar.total', { count: providers.length })}</span>

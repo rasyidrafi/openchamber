@@ -31,6 +31,9 @@ import { PreviewDomainField } from './PreviewDomainField';
 import { machineRequestErrorText } from './machine-error';
 import { joinMachineRows } from './machine-rows';
 import { useAccountWindows } from './useAccountWindows';
+import { HubCard } from './HubCard';
+import { MachineFields } from './MachineFields';
+import { useHub, useHubName } from '@/hooks/useHub';
 
 export interface DesktopWindows {
   hosts: DesktopHost[];
@@ -81,6 +84,11 @@ function AutoIncludesLocalField() {
   );
 }
 
+export function MachineAccessTitle() {
+  const { t } = useI18n();
+  return t('settings.scope.access', { name: useHubName() });
+}
+
 export function MachineAccessField({ onChange }: { onChange: () => void }) {
   const { t } = useI18n();
   const remoteMachines = useEnterprisePolicyStore((state) => state.status === 'known' && state.remoteMachines);
@@ -100,12 +108,14 @@ export function MachineAccessField({ onChange }: { onChange: () => void }) {
   );
 }
 
-export function ThisComputerSection() {
-  const { t } = useI18n();
+function ThisComputerSection({ nodes }: { nodes: Machine[] }) {
+  const name = useHubName();
+  const { hub, legacy } = useHub();
   const remoteMachines = useEnterprisePolicyStore((state) => state.status === 'known' && state.remoteMachines);
   if (!remoteMachines) return null;
+  if (!legacy) return hub ? <MachineFields nodes={nodes} /> : null;
   return (
-    <SettingsSection title={t('settings.machines.thisComputer')} contentClassName="space-y-4">
+    <SettingsSection title={name} contentClassName="space-y-4">
       <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-[auto_minmax(0,24rem)] @3xl:gap-10">
         <AgentSlotsField />
         <ProjectsFolderField />
@@ -180,8 +190,8 @@ export function MachinesSection({ windows, onAdd, canAdd, onConnectPhone, webAdd
   if (!windows && hubOff) return null;
 
   return (
-    <SettingsSection
-      title={t('settings.machines.others.title')}
+    <><SettingsSection
+      title={t('settings.machines.title')}
       info={t('settings.machines.description')}
       headerAction={canAdd ? <AddMachineButton onAdd={onAdd} /> : undefined}
       settingsItem="machines.list"
@@ -196,13 +206,12 @@ export function MachinesSection({ windows, onAdd, canAdd, onConnectPhone, webAdd
       {loading && rows.length === 0 && <p className="typography-meta text-muted-foreground">{t('settings.machines.loading')}</p>}
       {!loading && rows.length === 0 && pendingAccountMachines.length === 0 && accountOnlyComputers.length === 0 && (
         <div className="space-y-1 typography-meta text-muted-foreground">
-          <p>{t('settings.machines.empty')}</p>
           {hasAccount && <p>{t('settings.machines.emptyAccount')}</p>}
           {onConnectPhone && <SettingsInlineLink onClick={onConnectPhone}>{t('settings.machines.devices.connectPhoneAction')}</SettingsInlineLink>}
         </div>
       )}
-      {(rows.length > 0 || pendingAccountMachines.length > 0 || accountOnlyComputers.length > 0) && (
         <div className="grid grid-cols-1 gap-3 @3xl:grid-cols-2">
+          <HubCard />
           {rows.map((row) => {
             const hubMachine = row.machine?.linked ? row.machine : null;
             const { serverId } = row;
@@ -240,7 +249,6 @@ export function MachinesSection({ windows, onAdd, canAdd, onConnectPhone, webAdd
             />
           ))}
         </div>
-      )}
       {webAdding && (
         <AddMachineDialog
           onClose={onWebAddingDone}
@@ -255,6 +263,7 @@ export function MachinesSection({ windows, onAdd, canAdd, onConnectPhone, webAdd
       {accountFor && accountTargetVerified && <MachineAccountDialog machine={accountFor.machine} autoStart={accountFor.autoStart} onClose={() => { setAccountFor(null); reload(); }} />}
       {windows && <AccountKeysDialog />}
     </SettingsSection>
+    <ThisComputerSection nodes={(machines ?? []).filter(machine => machine.linked && !machine.removal)} /></>
   );
 }
 

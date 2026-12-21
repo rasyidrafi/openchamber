@@ -187,7 +187,7 @@ const VisibleSessionProjects: React.FC<SessionProjectCollectionProps> = ({ topol
   const projectView = view.projectView;
   const { toggleGroup, toggleWork, toggleProject, setCollapsedActivities } = projectViewActions;
   const { draft: sectionDraft, draftIsNew: sectionDraftIsNew, focus: focusSection, focusPending } = useSidebarSectionsView();
-  const { spaceList, spaceLabelById, liveSpaceIds, spacesByProject, machineWorks, machineNames, machineNodes, machineEvidence, machineSidebars } = useSidebarRemoteWorks(topology.projects, topology.isVSCode);
+  const { spaceList, spaceLabelById, liveSpaceIds, spacesByProject, machineWorks, machineNames, machineNodes, machineEvidence, machineSidebars, hubName } = useSidebarRemoteWorks(topology.projects, topology.isVSCode);
   const machineFiltersByActivity = view.isVisible && !focusSection && machineSidebars.some((machine) => (
     machine.sections.some((section) => section.kind === 'custom' && section.grouping === 'time'
       && !machine.hiddenSections.includes(section.id) && sidebarSectionReadsActivity(section.filter))
@@ -738,13 +738,13 @@ const VisibleSessionProjects: React.FC<SessionProjectCollectionProps> = ({ topol
   const sidebarBlocks = React.useMemo(() => buildSidebarBlocks({
     sections: visibleSections, computers, membership, entriesById: customEntries, pages: pageStates, focusPending,
     names: {
-      hub: machineSidebars[0]?.hubName || t('chat.chatInput.machines.thisComputer'),
+      hub: hubName,
       machine: t('sessions.sidebar.grouping.machineUnnamed'),
       pinned: t(ACTIVITY_TITLE_KEY.pinned),
       work: t(ACTIVITY_TITLE_KEY.work),
       projects: t(ACTIVITY_TITLE_KEY.timeline),
     },
-  }), [computers, customEntries, focusPending, machineSidebars, membership, pageStates, t, visibleSections]);
+  }), [computers, customEntries, focusPending, hubName, membership, pageStates, t, visibleSections]);
   useRevealMachineCheckoutInTree(projectSections, membership.projectGroups, projectView, projectViewActions);
   const urlMatcher = useRepositoryUrlMatcher();
   const shownPrs = React.useMemo(() => {
