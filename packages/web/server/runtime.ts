@@ -2607,7 +2607,7 @@ async function main(options: WebUiServerOptions = {}) {
   });
   machines.registerRoutes(app, express, tunnelAuthController, {
     sessions: workflowAgentSessions, holdAnswer: workflowRuntime.holdAnswer, schemaEnabled: isWorkflowToolEnabled, poolMailbox: poolRuntime.mailbox,
-  }, settingsRuntime);
+  });
   registerSpaceRoutes(app, {
     getJourney: () => spacesHost?.journey ?? null,
     getPlaces: () => spacesHost?.places() ?? [],

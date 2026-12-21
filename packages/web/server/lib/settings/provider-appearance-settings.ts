@@ -7,7 +7,7 @@ export const customProviderIconsSchema = z.record(
   z.string().trim().min(1).max(128),
   customProviderIcon,
 );
-export const CUSTOM_PROVIDER_ICONS_MAX = 256;
+const CUSTOM_PROVIDER_ICONS_MAX = 256;
 
 export const sanitizeCustomProviderIcons = (value: SettingsDocument[string]) => {
   const record = z.record(z.string(), z.unknown()).safeParse(value);
