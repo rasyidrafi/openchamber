@@ -88,8 +88,10 @@ describe('RevertedMessagesStrip', () => {
   });
 
   test('one reverted message is its own row with Restore and nothing else', async () => {
-    await stage(['Try the other approach']);
+    await stage(['Try the other approach openchamber://session/ses_other']);
     expect(dom.container.textContent).toContain('Try the other approach');
+    expect(dom.container.textContent).not.toContain('openchamber://');
+    expect(dom.container.textContent).toContain('Session');
     expect(dom.container.querySelector('[aria-expanded]')).toBeNull();
     expect(buttons().map((item) => item.textContent)).toEqual(['Restore']);
   });

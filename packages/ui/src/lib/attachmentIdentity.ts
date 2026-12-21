@@ -33,7 +33,7 @@ export const withMissingCitations = (text: string, files: readonly { filename: s
   const cited = citedAttachmentKeys(text);
   const missing = files.map((file) => file.filename).filter((filename) => !cited.has(citationKey(filename)));
   if (missing.length === 0) return text;
-  const citations = missing.map((filename) => `[${filename}]`).join(' ');
+  const citations = missing.map((filename) => `[${filename}] `).join('');
   const head = text.replace(/\s+$/, '');
   return head ? `${head} ${citations}` : citations;
 };

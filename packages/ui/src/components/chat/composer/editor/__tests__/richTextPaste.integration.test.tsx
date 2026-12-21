@@ -51,7 +51,7 @@ describe('rich paste in a mounted composer', () => {
                 inputMode: 'normal', isBtwActive: false, currentSessionId: 'test-session', newSessionDraftOpen: false,
                 addAttachedFile: async (file) => { attached.push(file); return true; },
             },
-            language: { sessionLinkOrigins: [], resolveSessionLinks: async () => {}, readPastedReferenceLinks: async () => {}, pastedSessionIds },
+            language: { sessionLinkOrigins: [], resolveSessionLinks: async () => {}, readPastedReferenceLinks: async () => {}, endsWithReference: () => false, pastedSessionIds },
             editorState: { composerRef: editor },
             draftText: { composerText: text, setMessage: (next) => text.set(next) },
             largePasteState: state,

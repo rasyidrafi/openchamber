@@ -226,7 +226,7 @@ export function useComposerFileIntake({
             const citation = names.length > 0 ? buildAttachmentCitationText(names) : '';
             if (!citation && !text) return;
             if (isOnScreen()) insertCitationAtSelection(citation, text);
-            else writeAway(currentTarget(), buildImagePasteInsertion(text, citation));
+            else writeAway(currentTarget(), buildImagePasteInsertion(text, citation ? `${citation} ` : ''));
         };
         const attachLocally = async (file: File, landedNames: string[]) => {
             const used = currentTarget();

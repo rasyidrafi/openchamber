@@ -75,9 +75,10 @@ export function useComposerSessionLifecycle({
         const isCurrent = chatDraftIdentity !== null
             && getChatDraftIdentityKey(chatDraftIdentity) === getChatDraftIdentityKey(identity);
         const existing = isCurrent ? composerText.get() : readChatDraft(identity).text;
-        if (!existing.includes(link)) restoreDraft(identity, link, new Set());
+        composerRef.current?.focus();
+        if (!existing.includes(link)) restoreDraft(identity, `${link} `, new Set());
         useBtwStore.getState().setPanelState(currentSessionId, { collapsed: true });
-    }, [activeRuntimeKey, btwSessionId, chatDraftIdentity, composerText, currentDirectory, currentSessionDirectoryForSync, currentSessionId, restoreDraft]);
+    }, [activeRuntimeKey, btwSessionId, chatDraftIdentity, composerRef, composerText, currentDirectory, currentSessionDirectoryForSync, currentSessionId, restoreDraft]);
 
     React.useEffect(() => {
         const request = pendingBtwComposerRequest;

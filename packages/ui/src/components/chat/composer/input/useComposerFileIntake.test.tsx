@@ -263,7 +263,7 @@ describe('useComposerFileIntake with office documents', () => {
             await act(async () => { await share([text('notes.txt')], 'Look at this'); });
             expect(attached).toEqual(['notes.txt']);
             expect(draft).toBe('my other draft');
-            expect(away).toEqual(['Look at this [notes.txt]']);
+            expect(away).toEqual(['Look at this [notes.txt] ']);
         });
 
         test('a paste while the share is reading cannot take one of its names', async () => {
@@ -307,7 +307,7 @@ describe('useComposerFileIntake with office documents', () => {
             await act(async () => { await sharing; });
             expect(heldForSend()).toEqual(['plan.docx']);
             expect(writes).toEqual([]);
-            expect(away).toEqual(['[plan.docx]']);
+            expect(away).toEqual(['[plan.docx] ']);
         });
 
         test('a newer offer that replaces the Office choice settles it, so Send waits for nothing it cannot finish', async () => {
@@ -336,7 +336,7 @@ describe('useComposerFileIntake with office documents', () => {
                 await act(async () => { await share([text('notes.txt')], 'Look at this'); });
                 expect(useInputStore.getState().getAttachedFiles(moved).map((file) => file.filename)).toEqual(['notes.txt']);
                 expect(useInputStore.getState().getAttachedFiles(target)).toEqual([]);
-                expect(away).toEqual(['Look at this [notes.txt]']);
+                expect(away).toEqual(['Look at this [notes.txt] ']);
                 expect(awayTargets).toEqual([moved]);
             } finally {
                 useSessionUIStore.setState({ newSessionDraft: before });

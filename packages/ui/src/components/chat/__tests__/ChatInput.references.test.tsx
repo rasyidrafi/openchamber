@@ -38,6 +38,7 @@ const responseFor = (input: RequestInfo | URL) => {
   if (path === '/api/config' || path === '/api/project') return Response.json([]);
   if (path.endsWith('/vcs')) return Response.json({ data: { branch: { current: 'main', default: 'main' } } });
   if (path.endsWith('/session-warming')) return Response.json({ revision: 0, enabled: false, minutes: 60, sessions: [] });
+  if (path.endsWith('/received-pages/config')) return Response.json({ available: true, bases: ['https://share.test'] });
   return Response.json({ location, data: [], cursor: {} });
 };
 let resolvePortalUrl: ((url: string) => Response) | undefined;
@@ -195,6 +196,25 @@ const withComposer = async (run: (container: HTMLElement) => Promise<void>, pinn
 };
 
 afterAll(() => browser.close());
+
+test('a pasted local file and a received page leave typing outside their chips', async () => {
+  await withComposer(async (container) => {
+    const content = container.querySelector<HTMLElement>('.cm-content');
+    const view = content ? EditorView.findFromDOM(content) : null;
+    if (!view || !content) throw new Error('Missing composer');
+    const file = '[report.txt](/workspace/report.txt)';
+    const page = `https://share.test/p/${'a'.repeat(22)}`;
+    for (const text of [file, `${page}#${'b'.repeat(43)}`]) {
+      const clipboardData = new DataTransfer();
+      clipboardData.setData('text/plain', text);
+      await act(async () => {
+        content.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
+      });
+    }
+    expect(view.state.doc.toString()).toBe(`${file} ${page} `);
+    expect(view.state.selection.main.head).toBe(view.state.doc.length);
+  });
+});
 
 test('picker confirmation keeps its source draft when context resolves after A to B', async () => {
   await withComposer(async (container) => {
@@ -442,6 +462,7 @@ test('only a paste converts a portal link, only to a change request, and a send 
         if (!view.state.doc.toString().includes(alias)) view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: pasted }, userEvent: 'input.paste' });
       });
       expect(converted.sort()).toEqual([7, 8]);
+      expect(view.state.doc.toString()).toBe(`${pasted} `);
       await act(async () => {
         view.dispatch({ changes: { from: view.state.doc.length, insert: ` ${portal(9)}` }, userEvent: 'input.type' });
       });

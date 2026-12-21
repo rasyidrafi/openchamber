@@ -1110,6 +1110,22 @@ bytes, not the picked file: the Android app deletes the camera's file once the
 picker releases it (`lib/nativeCameraCaptures.ts`, after the copy or after a
 dropped photo).
 
+### Typing after a chip and previewing it
+
+When inserting a chip, leave a space after it so the next word cannot
+become part of the link or mention. Keep the caret after the separator.
+A restored draft can still end at a chip. `separateChipTyping` checks the
+editor's rendered ranges before separating a new word there. It leaves
+punctuation, selections and tokens still being typed alone.
+
+The queue, collapsed mobile composer and revert strip use `ComposerPreview`
+to show the editor's chip ranges without embedding controls in a button.
+Find the complete ranges before cutting a preview to length. A queue
+snapshot can omit context, so use the linked session's indexed title
+or the localized session label when the captured label is missing.
+`contextPreview` can describe an unrelated comment. Never substitute a
+preview label into the text used for editing or sending.
+
 ### Attachments are chips in the text
 
 Every file the composer holds is a chip in the text, however

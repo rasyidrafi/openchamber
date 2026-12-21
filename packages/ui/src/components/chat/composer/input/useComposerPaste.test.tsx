@@ -98,7 +98,7 @@ describe('useComposerPaste large-text choice', () => {
             },
             language: {
                 sessionLinkOrigins: [], resolveSessionLinks: async () => {}, readPastedReferenceLinks: async () => {},
-                pastedSessionIds,
+                pastedSessionIds, endsWithReference: () => false,
             },
             editorState: { composerRef: editorRef },
             draftText: { composerText: text, setMessage(next) { text.set(next); value = next; } },

@@ -26,8 +26,7 @@ import { Icon } from '@/components/icon/Icon';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
-import { getQueuedMessagePreview } from '@/lib/messages/queuedMessagePreview';
-import { withAttachmentChips } from './message/parts/attachmentCitationChips';
+import { QueuedMessagePreview } from './QueuedMessagePreview';
 import { ScrollableOverlay } from '@/components/ui/ScrollableOverlay';
 import { countShownAttachments } from '@/sync/attachment-files';
 
@@ -68,13 +67,8 @@ const QueuedMessageRow: React.FC<QueuedMessageRowProps> = ({ message, target, co
     const { t } = useI18n();
     const offline = useChatActionUnavailable();
     const removeFromQueue = useMessageQueueStore((state) => state.removeFromQueue);
-    const firstLine = getQueuedMessagePreview(message);
     const capturedAgentName = message.sendConfig?.agent;
     const attachmentCount = countShownAttachments(message.attachments ?? []);
-    const attachmentFilenames = React.useMemo(
-        () => (message.attachments ?? []).map((file) => file.filename),
-        [message.attachments],
-    );
 
     return (
         <>
@@ -89,10 +83,10 @@ const QueuedMessageRow: React.FC<QueuedMessageRowProps> = ({ message, target, co
                     <Icon name="target-fill" className="size-3.5" aria-hidden="true" />
                 </span>
             ) : null}
-            <span className="min-w-0 flex-1 truncate text-sm text-foreground">
-                {firstLine ? withAttachmentChips(firstLine, attachmentFilenames, `queued-${message.id}`) : t('chat.queuedMessage.empty')}
+            <span className="flex min-w-0 flex-1 items-center text-sm text-foreground">
+                <span dir="auto" className="min-w-0 truncate"><QueuedMessagePreview message={message} directory={target.directory} /></span>
                 {attachmentCount > 0 && (
-                    <span className="ms-1 text-muted-foreground">{t('chat.queuedMessage.attachments', { count: attachmentCount })}</span>
+                    <span className="ms-1 shrink-0 text-muted-foreground">{t('chat.queuedMessage.attachments', { count: attachmentCount })}</span>
                 )}
             </span>
             {capturedAgentName && capturedAgentName !== composerAgentName ? (

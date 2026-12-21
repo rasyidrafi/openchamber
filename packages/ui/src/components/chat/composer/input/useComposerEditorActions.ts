@@ -285,7 +285,8 @@ export function useComposerEditorActions({
             const reference = { ...takeShareLink(shareLink), link };
             updateLinkedReferences((current) => withComposerReferences(current, [reference]));
             setOpenSharedPageKey(composerReferenceKey(reference));
-            composerRef.current.replaceRange(shareLink.start, shareLink.end, link, shareLink.start + link.length);
+            const insertion = shareLink.end === value.length ? `${link} ` : link;
+            composerRef.current.replaceRange(shareLink.start, shareLink.end, insertion, shareLink.start + insertion.length);
             return;
         }
 

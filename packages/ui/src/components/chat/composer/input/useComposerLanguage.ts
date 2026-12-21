@@ -33,6 +33,7 @@ import { useComposerConfigDirectory } from '@/hooks/useComposerConfigDirectory';
 import { readDraftAttachmentNames, rememberDraftAttachmentNames } from '@/lib/draftAttachmentNames';
 import { dismissMention } from '../../composer/language/mentions';
 import { type ComposerChipTarget, type ComposerLanguageContext } from '../../composer/language/tokenize';
+import { composerChipRanges } from '../editor/composerLanguage';
 import { useComposerTextEffect } from '../../composer/state/composerText';
 import { useStableHandler } from './useStableHandler';
 
@@ -426,11 +427,18 @@ export function useComposerLanguage({
         referenceLinkChips,
     }), [attachmentFilenames, confirmedMentionsRevision, currentTheme.metadata.variant, inputMode, knownAgentNames, knownSkillNames, knownSlashNamesWithGuests, knownSnippetTriggers, mentionDismissal, missingAttachmentNames, openChip, referenceLinkChips, sessionLinkChips, sessionLinkOrigins, t, confirmedMentionsRef, pendingPastedAttachmentFilenamesRef]);
 
+    const endsWithReference = useStableHandler((text: string, readWebLinks: boolean) => {
+        if (composerChipRanges(text, languageContext).at(-1)?.end === text.length) return true;
+        if (!readWebLinks) return false;
+        const last = findWebLinks(text).at(-1);
+        return last?.end === text.length && findReferenceLinks(last.link, repositoryUrls, trackerUrls).length > 0;
+    });
+
     return {
         knownAgentNamesRef, setConfirmedMentionsRevision, guestCommands, readSessionMentionsBeforeSend,
         linkedReferences, availableSkills, referenceLinksIn, sessionMentionsIn, rememberSessionMentions,
         referencePickerDirectory, referenceScope, chatDraftIdentityKeyRef, pastedSessionIds, linkPastedSessionId,
-        setOpenSharedPageKey, sessionLinkOrigins, resolveSessionLinks, readPastedReferenceLinks,
+        setOpenSharedPageKey, sessionLinkOrigins, resolveSessionLinks, readPastedReferenceLinks, endsWithReference,
         openSharedPageKey, chipOpenRef, chatDraftIdentityKey, attachmentFilenames, languageContext,
     };
 }

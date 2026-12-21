@@ -30,7 +30,7 @@ import { richTextFromClipboard } from '../richTextPaste';
 
 type Dependencies = {
     sessionScope: Pick<ReturnType<typeof useComposerSessionScope>, 'inputMode' | 'isBtwActive' | 'currentSessionId' | 'newSessionDraftOpen' | 'addAttachedFile'>;
-    language: Pick<ReturnType<typeof useComposerLanguage>, 'sessionLinkOrigins' | 'resolveSessionLinks' | 'readPastedReferenceLinks' | 'pastedSessionIds'>;
+    language: Pick<ReturnType<typeof useComposerLanguage>, 'sessionLinkOrigins' | 'resolveSessionLinks' | 'readPastedReferenceLinks' | 'endsWithReference' | 'pastedSessionIds'>;
     editorState: Pick<ReturnType<typeof useComposerEditorState>, 'composerRef'>;
     draftText: Pick<ReturnType<typeof useComposerDraftText>, 'composerText' | 'setMessage'>;
     largePasteState: Pick<ReturnType<typeof useComposerLargePasteState>, 'largeTextPasteGesture' | 'largeTextPasteOfferIdRef' | 'setLargeTextPasteOffer'>;
@@ -49,7 +49,7 @@ export function useComposerPaste({
     referenceDrafts, editorActions, preferences, largePasteScope, fileIntake, mobileShell: mobile,
 }: Dependencies) {
     const { inputMode, isBtwActive, currentSessionId, newSessionDraftOpen, addAttachedFile } = sessionScope;
-    const { sessionLinkOrigins, resolveSessionLinks, readPastedReferenceLinks, pastedSessionIds } = language;
+    const { sessionLinkOrigins, resolveSessionLinks, readPastedReferenceLinks, endsWithReference, pastedSessionIds } = language;
     const { composerRef } = editorState;
     const { composerText, setMessage } = draftText;
     const { largeTextPasteGesture, largeTextPasteOfferIdRef, setLargeTextPasteOffer } = largePasteState;
@@ -78,8 +78,11 @@ export function useComposerPaste({
         const pastedText = richText ?? clipboardPlainText;
         const withLinkBoundary = (text: string) => {
             const editor = composerRef.current;
-            if (!sessionLinksEnabled || !editor) return text;
-            return withSessionLinkTrailingSpace(text, editor.getValue().slice(editor.getSelection().end), sessionLinkOrigins);
+            if (inputMode !== 'normal' || !editor) return text;
+            const after = editor.getValue().slice(editor.getSelection().end);
+            if (after && !/^\w/.test(after)) return text;
+            if (endsWithReference(text, sessionLinksEnabled && !isBtwActive)) return `${text} `;
+            return sessionLinksEnabled ? withSessionLinkTrailingSpace(text, after, sessionLinkOrigins) : text;
         };
 
         if (sessionLinksEnabled) {
@@ -295,7 +298,7 @@ export function useComposerPaste({
 
         e.preventDefault();
         await attachFilesWithCitation([...imageFiles, ...otherFiles], pastedText);
-    }, [addAttachedFile, attachFilesWithCitation, currentSessionId, inputMode, largeTextPasteBehavior, largeTextPasteGesture, readLargeTextPasteSnapshot, markFileMentionPasteSuppression, composerText, mobileShell, newSessionDraftOpen, insertTextAtSelection, setMessage, t, updateAutocompleteState, resolveSessionLinks, sessionLinkOrigins, pastedSessionIds, isBtwActive, readPastedReferenceLinks, receivedPageBases, pendingPastedAttachmentFilenamesRef, largeTextPasteOfferIdRef, setLargeTextPasteOffer, composerRef]);
+    }, [addAttachedFile, attachFilesWithCitation, currentSessionId, inputMode, largeTextPasteBehavior, largeTextPasteGesture, readLargeTextPasteSnapshot, markFileMentionPasteSuppression, composerText, mobileShell, newSessionDraftOpen, insertTextAtSelection, setMessage, t, updateAutocompleteState, resolveSessionLinks, sessionLinkOrigins, pastedSessionIds, isBtwActive, readPastedReferenceLinks, endsWithReference, receivedPageBases, pendingPastedAttachmentFilenamesRef, largeTextPasteOfferIdRef, setLargeTextPasteOffer, composerRef]);
 
     React.useEffect(() => {
         setNativeImagePasteEnabled(mobileShell.focused);

@@ -119,6 +119,37 @@ describe('QueuedMessagesStrip', () => {
     expect(rowText('Third')).toBe('Thirdeditsend');
   });
 
+  test('projected agent, skill and project file mentions keep their chip labels', async () => {
+    await setQueue({
+      ...queued('q1', '@build $review @src/index.ts'), agentMention: 'build', skills: ['review'],
+      attachments: [{ id: 'file', file: new File([], 'index.ts'), filename: 'index.ts', size: 0, source: 'local', mimeType: 'text/plain', dataUrl: '', serverPath: '/repo/src/index.ts' }],
+    });
+    expect(host.textContent).toContain('build review index.ts');
+    expect(host.textContent).toContain('+1 file(s)');
+  });
+
+  test('session and message badges survive the preview cutoff and a server snapshot without context', async () => {
+    const link = 'openchamber://session/ses_side';
+    const content = `Check ${link} [notes.txt] ${link}?message=msg_${'a'.repeat(60)}`;
+    const row: QueuedMessage = {
+      ...queued('q1', content),
+      attachments: [{ id: 'file', file: new File([], 'notes.txt'), filename: 'notes.txt', size: 0, source: 'local', mimeType: 'text/plain', dataUrl: '' }],
+    };
+    await setQueue({ ...row, context: [
+      { kind: 'context', text: 'context only', metadata: { openchamberContext: { kind: 'session', sessionId: 'ses_side', title: 'Side chat' } } },
+      { kind: 'context', text: 'context only', metadata: { openchamberContext: {
+        kind: 'session-message', sessionId: 'ses_side', messageId: `msg_${'a'.repeat(60)}`, sessionTitle: 'Side chat', excerpt: 'Review notes',
+      } } },
+    ] });
+    expect(host.textContent).toContain('Check Side chat notes.txt Review notes');
+    expect(host.textContent).toContain('+1 file(s)');
+    expect(host.textContent).not.toContain('openchamber://');
+    await setQueue({ ...row, contextPreview: 'An unrelated comment' });
+    expect(host.textContent).toContain('Check Session notes.txt Session');
+    expect(host.textContent).not.toContain('openchamber://');
+    expect(useMessageQueueStore.getState().queuedMessages[getMessageQueueKey(target)]?.[0]?.content).toBe(content);
+  });
+
   test('queued audio with the note to its saved copy counts as one attachment and keeps the note for delivery', async () => {
     const attachment = (id: string, mimeType: string) => ({
       id, file: new File(['x'], 'beeps.wav', { type: mimeType }), dataUrl: `data:${mimeType};base64,eA==`,

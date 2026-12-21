@@ -187,7 +187,14 @@ describe('composerLanguage — attachment citations', () => {
     test('chips a token that arrives whole, as from a restored draft', () => {
         const skills = context({ knownSkillNames: new Set(['review-pr']) });
         expect(citationChips(stateWith('$review-pr first', skills))).toEqual([['$review-pr', 'review-pr']]);
-        expect(citationChips(stateWith('run $review-pr', skills))).toEqual([['$review-pr', 'review-pr']]);
+        const restored = stateWith('run $review-pr', skills);
+        expect(citationChips(restored)).toEqual([['$review-pr', 'review-pr']]);
+        const end = restored.update({ selection: { anchor: restored.doc.length } }).state;
+        const typed = end.update(end.replaceSelection('now'), { userEvent: 'input.type' }).state;
+        expect(typed.doc.toString()).toBe('run $review-pr now');
+        expect(typed.selection.main.head).toBe(typed.doc.length);
+        expect(citationChips(typed)).toEqual([['$review-pr', 'review-pr']]);
+        expect(end.update(end.replaceSelection(','), { userEvent: 'input.type' }).state.doc.toString()).toBe('run $review-pr,');
     });
 
     test('a skill name after a slash is not a skill', () => {

@@ -45,11 +45,11 @@ describe('the attachments a send includes', () => {
 describe('putting a draft back with its attachments', () => {
   test('appends a chip for each file the text does not cite yet', () => {
     expect(withMissingCitations('look [shot.png]  ', [{ filename: 'shot.png' }, { filename: 'notes.txt' }]))
-      .toBe('look [shot.png] [notes.txt]');
+      .toBe('look [shot.png] [notes.txt] ');
   });
 
   test('an empty text gets the chips alone, a fully cited one stays as it is', () => {
-    expect(withMissingCitations('', [{ filename: 'a.png' }])).toBe('[a.png]');
+    expect(withMissingCitations('', [{ filename: 'a.png' }])).toBe('[a.png] ');
     expect(withMissingCitations('[a.png]', [{ filename: 'a.png' }])).toBe('[a.png]');
   });
 });

@@ -13,6 +13,8 @@ import { useDirectorySync } from '@/sync/sync-context';
 import { readSubagentRun } from '@/lib/opencode/subagent-run';
 import { attachSyntheticContext } from './lib/attachSyntheticContext';
 import { getPromptPreviewText } from './lib/messagePreview';
+import { ComposerPreview } from './composer/ComposerPreview';
+import { sessionMentionChipsOf } from './message/parts/sessionMentionChips';
 import { ScrollableOverlay } from '@/components/ui/ScrollableOverlay';
 import {
     EMPTY_REVERTED_MESSAGE_DOCK_STATE,
@@ -25,11 +27,15 @@ const getRevertedPreview = (
     fallback: string,
     t: Parameters<typeof getPromptPreviewText>[1],
     descriptorOf: SourceControlDescriptorOf,
-): string => {
+): React.ReactNode => {
     const text = getPromptPreviewText(parts, t, descriptorOf).replace(/\s+/g, ' ').trim();
-    if (text) return text;
-    const filePart = parts.find((part) => part.type === 'file');
-    return filePart?.filename ? `[${attachmentBasename(filePart.filename)}]` : fallback;
+    const attachmentFilenames = parts.flatMap((part) => part.type === 'file' && part.filename ? [attachmentBasename(part.filename)] : []);
+    if (!text && !attachmentFilenames.length) return fallback;
+    const sessionLinkChips = new Map([...sessionMentionChipsOf(parts)].map(([key, chip]) => [key, { ...chip, iconHref: `#oc-${chip.icon}` }]));
+    return <ComposerPreview text={text || `[${attachmentFilenames[0]}]`} context={{
+        inputMode: 'normal', attachmentFilenames, sessionLinkChips,
+        knownAgentNames: new Set(), confirmedMentions: new Set(), knownSlashNames: new Set(), knownSnippetTriggers: new Set(),
+    }} />;
 };
 
 const ROW_CLASS = 'flex oc-composer-row min-w-0 items-center gap-2 ps-3 pe-1.5';

@@ -652,6 +652,49 @@ test('a local prompt command still shows the switch but an action does not', asy
   });
 });
 
+test('typing after a file tree drop keeps the file mention intact', async () => {
+  const composer = await mountComposer('');
+  try {
+    const { view } = composer;
+    const transfer = new browser.DataTransfer();
+    transfer.setData('application/x-openchamber-file-path', 'src/index.ts');
+    const event = new Event('drop', { bubbles: true, cancelable: true });
+    Object.defineProperty(event, 'dataTransfer', { value: transfer });
+    await act(async () => { view.contentDOM.closest('[data-theme-part="composer"]')?.dispatchEvent(event); });
+    await act(async () => view.dispatch(view.state.replaceSelection('please'), { userEvent: 'input.type' }));
+    expect(view.state.doc.toString()).toBe('@src/index.ts please');
+    expect(view.contentDOM.querySelector('[data-mention-name]')).not.toBeNull();
+  } finally {
+    await unmountComposer(composer);
+  }
+});
+
+test('Add to chat leaves the parent caret after a space following the BTW link', async () => {
+  const { useBtwStore } = await import('@/stores/useBtwStore');
+  const composer = await mountComposer('Check this');
+  const forkId = 'ses_btw_link';
+  const store = getSyncChildStores().ensureChild('/workspace', { bootstrap: false });
+  try {
+    await act(async () => store.setState({ session: [
+      { ...recordedAgent('build', forkId), metadata: { openchamber: { kind: 'btw', originalSessionID: SEARCH_SESSION_ID } } },
+      { ...recordedAgent('build'), metadata: { openchamber: { btwSessionID: forkId } } },
+    ] }));
+    const add = composer.container.querySelector<HTMLButtonElement>('[aria-label="Add to chat"]');
+    if (!add) throw new Error('Missing BTW Add to chat');
+    await act(async () => add.click());
+    await flushFrames();
+    const { view } = composer;
+    expect(view.state.doc.toString()).toBe(`Check this\n\nopenchamber://session/${forkId} `);
+    expect(view.state.selection.main.head).toBe(view.state.doc.length);
+    await act(async () => view.dispatch(view.state.replaceSelection('please'), { userEvent: 'input.type' }));
+    expect(view.state.doc.toString()).toBe(`Check this\n\nopenchamber://session/${forkId} please`);
+  } finally {
+    await act(async () => store.setState({ session: [recordedAgent('build')] }));
+    await unmountComposer(composer);
+    useBtwStore.getState().clearPanelState(SEARCH_SESSION_ID);
+  }
+});
+
 test('an existing BTW composer on Auto shows its own agent pick', async () => {
   await withPendingPlanPick(async (composer) => {
     const forkId = 'ses_btw_agent_notice';

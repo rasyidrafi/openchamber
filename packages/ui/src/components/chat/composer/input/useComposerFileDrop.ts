@@ -150,11 +150,11 @@ export function useComposerFileDrop({
                 const before = currentMessage.slice(0, pos);
                 const after = currentMessage.slice(end);
                 const needSpaceBefore = before.length > 0 && !/\s$/.test(before);
-                const needSpaceAfter = after.length > 0 && !/^\s/.test(after);
+                const needSpaceAfter = !/^\s/.test(after);
                 const insert = `${needSpaceBefore ? ' ' : ''}${mention}${needSpaceAfter ? ' ' : ''}`;
+                textarea.focus();
                 textarea.replaceRange(pos, end, insert);
                 cursorPosRef.current = pos + insert.length;
-                textarea.focus();
             } else {
                 setMessage(appendInlineText(composerText.get(), mention));
             }

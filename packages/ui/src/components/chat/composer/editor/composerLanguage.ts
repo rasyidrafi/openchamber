@@ -1,5 +1,5 @@
 
-import { Prec, RangeSetBuilder, StateEffect, StateField, type StateCommand, type Transaction } from '@codemirror/state';
+import { EditorState, Prec, RangeSetBuilder, StateEffect, StateField, type StateCommand, type Transaction } from '@codemirror/state';
 import { Decoration, Direction, EditorView, keymap, WidgetType, type DecorationSet } from '@codemirror/view';
 
 import { CHIP_TRAILING_PUNCTUATION, INLINE_REFERENCE_CHIP_CLASS, REFERENCE_CHIP_LABEL_CLASS, SKILL_CHIP_ICON_HREF } from '@/lib/messages/inlineMessageLinks';
@@ -136,8 +136,8 @@ const basename = (path: string): string => {
 
 type ReferenceChipDecorations = { chips: DecorationSet; glue: DecorationSet };
 
-function referenceChips(text: string, context: ComposerLanguageContext, typingEnd: number | null): ReferenceChipDecorations {
-    if (context.inputMode === 'shell' || !text) return { chips: Decoration.none, glue: Decoration.none };
+export function composerChipRanges(text: string, context: ComposerLanguageContext, typingEnd: number | null = null): ChipRange[] {
+    if (context.inputMode === 'shell' || !text) return [];
     const themeVariant = context.fileIconVariant ?? 'dark';
     const chips: ChipRange[] = [];
     const addToken = (start: number, end: number, widget: ReferenceChipWidget) => {
@@ -215,7 +215,12 @@ function referenceChips(text: string, context: ComposerLanguageContext, typingEn
         }
     }
 
-    chips.sort((a, b) => a.start - b.start);
+    return chips.sort((a, b) => a.start - b.start);
+}
+
+function referenceChips(text: string, context: ComposerLanguageContext, typingEnd: number | null): ReferenceChipDecorations {
+    const chips = composerChipRanges(text, context, typingEnd);
+    if (!chips.length) return { chips: Decoration.none, glue: Decoration.none };
     const builder = new RangeSetBuilder<Decoration>();
     const glue = new RangeSetBuilder<Decoration>();
     let lastEnd = -1;
@@ -287,6 +292,22 @@ const decorationField = StateField.define<DecorationState>({
     ],
 });
 
+const separateChipTyping = EditorState.transactionFilter.of((transaction) => {
+    if (!transaction.isUserEvent('input.type') || !transaction.docChanged) return transaction;
+    const { startState } = transaction;
+    const chips = startState.field(decorationField).chips;
+    const { main } = startState.selection;
+    if (!chips.size || !main.empty || startState.selection.ranges.length !== 1) return transaction;
+    let atChip = false;
+    chips.between(main.head, main.head, (_from, to) => { if (to === main.head) atChip = true; });
+    if (!atChip) return transaction;
+    let separate = false;
+    transaction.changes.iterChanges((from, to, _start, _end, inserted) => {
+        if (from === main.head && from === to && /^[\p{L}\p{N}_@$#]/u.test(inserted.sliceString(0, 2))) separate = true;
+    });
+    return separate ? [transaction, { changes: { from: main.head, insert: ' ' }, sequential: true }] : transaction;
+});
+
 const mentionChipDismissal = EditorView.domEventHandlers({
     dblclick(event, view) {
         const context = view.state.field(languageContextField);
@@ -350,6 +371,7 @@ export function composerLanguage(initial: ComposerLanguageContext = EMPTY_CONTEX
     return [
         languageContextField.init(() => initial),
         decorationField,
+        separateChipTyping,
         mentionChipDismissal,
         chipOpening,
         Prec.high(keymap.of([{ key: 'Backspace', run: unlinkSessionChipBeforeCaret }])),
