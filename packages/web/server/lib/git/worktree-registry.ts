@@ -241,7 +241,9 @@ export const createWorktreeRegistry = (runGit: RunGit, { listDeadlineMs = LIST_D
     const commonDirectory = await commonDirectoryOf(directory);
     const records = await readWorktreeRecords(commonDirectory);
     const listed = await anyUnreachable(records) ? null : await listWithGit(directory, commonDirectory);
-    const trusted = listed !== null && !(/^prunable/m.test(listed) && await anyUnreachable(records));
+    const unresolvedLink = listed !== null && records.some((record) => record.relative)
+      && parseWorktreePorcelain(listed).some((entry) => !path.isAbsolute(entry.worktree));
+    const trusted = listed !== null && !unresolvedLink && !(/^prunable/m.test(listed) && await anyUnreachable(records));
     return trusted ? listed : porcelainFromRecords(directory, commonDirectory, records);
   };
 
