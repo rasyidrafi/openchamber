@@ -1,6 +1,7 @@
 import { Icon } from '@/components/icon/Icon';
 import { openMachineWorkDialog } from '@/components/machine-work/machineWorkDialogState';
 import { useMachines } from '@/hooks/useMachines';
+import { useHubName } from '@/hooks/useHub';
 import { useI18n } from '@/lib/i18n';
 import { nodeProjectsOn, useNodesStore } from '@/lib/locations/nodes-store';
 import type { SessionMenuSlots } from './sessionMenuSlots';
@@ -15,6 +16,7 @@ export function SessionMachineMoveItems({ Item, directory, source, projectLabel,
 }) {
   const { t } = useI18n();
   const machines = useMachines();
+  const hub = useHubName();
   const nodes = useNodesStore((state) => state.nodes);
   const holding = new Set(nodeProjectsOn(nodes, directory).map(({ node }) => node.id));
   const section = t('machineWork.move.otherMachines');
@@ -24,7 +26,7 @@ export function SessionMachineMoveItems({ Item, directory, source, projectLabel,
       {source && (
         <Item onClick={() => openMachineWorkDialog({ kind: 'move-session', sessionId, title, source, machineId: 'local' })}>
           <Icon name="server" className="me-1 h-4 w-4" />
-          {t('settings.machines.thisComputer')}
+          {hub}
         </Item>
       )}
       {machines.filter((machine) => machine.id !== source).map((machine) => {

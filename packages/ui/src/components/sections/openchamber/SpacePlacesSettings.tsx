@@ -9,7 +9,8 @@ import { failureOfError, spaceFailureText } from '@/components/session/spaces/sp
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { MobileOverlayPanel } from '@/components/ui/MobileOverlayPanel';
-import { useI18n, type I18nKey } from '@/lib/i18n';
+import { useI18n } from '@/lib/i18n';
+import { useHubName } from '@/hooks/useHub';
 import { formatDiskSize } from '@/lib/spaces/space-disk';
 import { Input } from '@/components/ui/input';
 import { reportSettingsSaveState } from '@/lib/persistence';
@@ -229,7 +230,6 @@ const PlaceDisk: React.FC<{ placeId: string }> = ({ placeId }) => {
   );
 };
 
-const PLACE_NAMES: ReadonlyMap<string, I18nKey> = new Map<string, I18nKey>([['docker', 'settings.openchamber.spaces.places.docker']]);
 
 const DOCKER_PLACES: ReadonlySet<string> = new Set(['docker', SSH_PLACE_ID]);
 
@@ -375,6 +375,7 @@ const MachineField: React.FC<{ machine: string | null; onChange: (place: SpacePl
 };
 
 export const SpacePlacesSettings: React.FC = () => {
+  const hub = useHubName();
   const { t } = useI18n();
   const isMobile = useUIStore((state) => state.isMobile);
   const [places, retryPlaces, replacePlaces] = useRead(listSpacePlaces);
@@ -404,8 +405,7 @@ export const SpacePlacesSettings: React.FC = () => {
   const field = <MachineField machine={sshPlace?.machine ?? null} onChange={machineChanged} />;
   const leftBehind = sshPlace ? [] : spaces?.filter((entry) => entry.placeId === SSH_PLACE_ID) ?? [];
   const titleOf = (place: SpacePlace) => {
-    const nameKey = PLACE_NAMES.get(place.id);
-    return place.machine ?? (nameKey ? t(nameKey) : place.id);
+    return place.machine ?? (place.id === 'docker' ? hub : place.id);
   };
   return (
     <div className="space-y-6">

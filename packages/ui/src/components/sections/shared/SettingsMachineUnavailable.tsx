@@ -3,9 +3,9 @@ import { Icon } from '@/components/icon/Icon';
 import { Button } from '@/components/ui/button';
 import { ContentState } from '@/components/ui/content-state';
 import { useI18n } from '@/lib/i18n';
+import { useHubName } from '@/hooks/useHub';
 import { SettingsTargetSelection, type SettingsTargetArea } from '@/lib/settings/machine-target';
 import { MachineUpdateCall } from '@/components/sections/machines/MachineUpdateAction';
-import { SettingsProjectSelector } from './SettingsProjectSelector';
 
 export type MachineUnavailableReason = 'offline' | 'outdated' | 'forbidden' | 'checkout' | 'failed';
 
@@ -31,9 +31,9 @@ export function SettingsMachineUnavailable({ area, machine, name, reason, onRetr
 }) {
   const { t } = useI18n();
   const select = React.useContext(SettingsTargetSelection);
+  const hub = useHubName();
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col overflow-y-auto">
-      {reason === 'checkout' && area !== 'library' && <SettingsProjectSelector className="w-56 max-w-full px-4 pt-3" />}
       <ContentState
         className="my-auto h-auto flex-none"
         icon={(
@@ -41,7 +41,7 @@ export function SettingsMachineUnavailable({ area, machine, name, reason, onRetr
             <Icon name={machine ? 'server' : 'computer'} className="size-6" />
           </span>
         )}
-        title={<span role="status" className="font-medium">{reason === 'checkout' && !machine ? t('settings.machineUnavailable.checkout.titleLocal') : t(COPY[reason].title, { machine: name })}</span>}
+        title={<span role="status" className="font-medium">{t(COPY[reason].title, { machine: name })}</span>}
         description={t((area === 'usage' ? USAGE_DESCRIPTION[reason] : undefined) ?? COPY[reason].description, { machine: name })}
         actions={(
           <>
@@ -53,7 +53,7 @@ export function SettingsMachineUnavailable({ area, machine, name, reason, onRetr
             {machine && (
               <Button type="button" variant="ghost" size="sm" onClick={() => select?.(area, null, null)}>
                 <Icon name="computer" className="size-4" />
-                {t('settings.machineUnavailable.useThisComputer')}
+                {hub}
               </Button>
             )}
           </>

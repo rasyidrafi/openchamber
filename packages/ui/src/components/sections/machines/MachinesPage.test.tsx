@@ -26,12 +26,19 @@ test('shows machine status and enrollment errors, and only requests SSH installa
   const offlineNode = { ...node, id: 'node-offline', name: 'Lab', reach: 'refused', error: 'The hub token expired', errorCode: 'node_refused' };
   let additions = 0;
   let canLoadMachines = true;
+  let preferencesStatus = 404;
   let autoIncludesLocal = false;
   let markSettingSaved = () => {};
   const settingSaved = { promise: new Promise<void>((resolve) => { markSettingSaved = resolve; }) };
   const sshRequests: unknown[] = [];
   const fetchSettings = async (input: string, init?: RequestInit) => {
     const path = new URL(input, browser.location.href).pathname;
+    if (path === '/api/openchamber/nodes/preferences/local') {
+      if (init?.method === 'PUT') return Response.json({}, { status: 502 });
+      if (preferencesStatus !== 200) return Response.json({}, { status: preferencesStatus });
+      return Response.json({ name: 'Studio', hostname: 'test-host', version: '2.11', busy: 0,
+        nodeAgentSlots: 7, nodeProjectsRoot: '', machinePreviewDomain: '', autoIncludesLocal: true });
+    }
     if (path === '/api/config/settings') {
       if (init?.method === 'PUT' && typeof init.body === 'string') {
         autoIncludesLocal = JSON.parse(init.body).autoIncludesLocal ?? autoIncludesLocal;
@@ -87,11 +94,11 @@ test('shows machine status and enrollment errors, and only requests SSH installa
   const { toast } = await import('@/components/ui');
   const { I18nProvider } = await import('@/lib/i18n');
   const React = await import('react');
-  const { MachinesSection, ThisComputerSection } = await import('./MachinesSection');
+  const { MachinesSection } = await import('./MachinesSection');
   (await import('@/stores/useEnterprisePolicyStore')).useEnterprisePolicyStore.setState({ status: 'known', remoteMachines: true });
   const MachinesPage = () => {
     const [adding, setAdding] = React.useState(false);
-    return <><MachinesSection onAdd={() => setAdding(true)} canAdd webAdding={adding} onWebAddingDone={() => setAdding(false)} /><ThisComputerSection /></>;
+    return <MachinesSection onAdd={() => setAdding(true)} canAdd webAdding={adding} onWebAddingDone={() => setAdding(false)} />;
   };
   const host = document.createElement('div');
   document.body.append(host);
@@ -105,7 +112,7 @@ test('shows machine status and enrollment errors, and only requests SSH installa
   const dialogStatus = () => dialog()?.querySelector('[role="status"]');
   try {
     await act(async () => root.render(<I18nProvider><MachinesPage /></I18nProvider>));
-    expect(host.textContent).toContain('No machines yet.');
+    expect(host.textContent).toContain('Hub');
     const localLimit = () => host.querySelector<HTMLInputElement>('input[aria-label="Agents at once"]');
     const localOptIn = host.querySelector<HTMLElement>('[role="checkbox"][aria-label="Send work here when it has room"]');
     if (!localOptIn) throw new Error('Missing auto machine selection checkbox');
@@ -121,6 +128,32 @@ test('shows machine status and enrollment errors, and only requests SSH installa
       await settingSaved.promise;
     });
     expect(localLimit()?.value).toBe('4');
+
+    const { refreshHub } = await import('@/hooks/useHub');
+    preferencesStatus = 502;
+    await act(async () => { await refreshHub(); });
+    expect(localLimit()).toBeNull();
+    preferencesStatus = 200;
+    await click('Retry');
+    expect(host.textContent).toContain('Studio (Hub)');
+    expect(host.textContent).toContain('test-host · 2.11');
+    expect(localLimit()?.value).toBe('7');
+    const domain = host.querySelector<HTMLInputElement>('input[aria-label="Preview domain"]');
+    if (!domain) throw new Error('Missing preview domain');
+    await act(async () => {
+      domain.focus();
+      domain.value = 'https://preview.example.net';
+      domain.blur();
+    });
+    const failedField = host.querySelector('[data-settings-item="machines.preview-domain"]');
+    expect(failedField?.querySelector('[role="alert"]')?.textContent).toContain('Save failed: Studio (Hub)');
+    expect(failedField?.textContent).toContain('Retry');
+    expect(failedField?.textContent).toContain('Cancel');
+    expect(host.querySelector('[data-settings-item="machines.auto-local"] [role="alert"]')).toBeNull();
+    await click('Cancel');
+    expect(host.querySelector('[data-settings-item="machines.preview-domain"] [role="alert"]')).toBeNull();
+    preferencesStatus = 404;
+    await act(async () => { await refreshHub(); });
 
     await click('Add machine');
     const link = document.querySelector<HTMLTextAreaElement>('textarea[name="link"]');

@@ -853,8 +853,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
     );
   };
 
-  const withMachineTarget = (content: React.ReactNode) => targeted && area
-    ? <SettingsMachineTarget area={area} scope={scope}>{content}</SettingsMachineTarget> : content;
+  const withMachineTarget = (content: React.ReactNode) => runtimeCtx.isVSCode ? content :
+    <SettingsMachineTarget area={settingsSlug === 'usage' ? 'usage' : area} scope={scope}>{content}</SettingsMachineTarget>;
 
   const renderTargetedContent = (content: React.ReactNode) => targeted && isLibraryPage(settingsSlug)
     ? <LibrarySettingsScope key={libraryRuntime} page={settingsSlug} bulk={libraryBulk} bulkProject={bulkProject} setBulkProject={setBulkProject} dirty={libraryDirty} setBulk={setLibraryBulk} setDirty={setLibraryDirty}>

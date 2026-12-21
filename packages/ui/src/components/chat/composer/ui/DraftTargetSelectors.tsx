@@ -22,6 +22,7 @@ import {
 import { handleDropdownNavigationKey, shouldDismissDropdown } from '@/components/ui/dropdown-navigation';
 import { isIMECompositionEvent } from '@/lib/ime';
 import { useI18n } from '@/lib/i18n';
+import { useHubName } from '@/hooks/useHub';
 import { matchesRankQuery, rankByQuery } from '@/lib/search/fuzzySearch';
 import { createWorktreeDraft } from '@/lib/worktreeSessionCreator';
 import { formatShortcutForDisplay, getEffectiveShortcutCombo, shortcutRegistry } from '@/lib/shortcuts';
@@ -131,7 +132,7 @@ function DraftTargetSelectorsView(props: DraftTargetProps) {
         machineBranchOptions,
         machineWorktreeOptions,
         selectedProject.path,
-        t('chat.chatInput.machines.thisComputer'),
+        useHubName(),
     );
     const [projectQuery, setProjectQuery] = React.useState('');
     const [projectActiveId, setProjectActiveId] = React.useState<string | null>(null);
@@ -557,7 +558,7 @@ export function MobileDraftTargetSheets(
         machineBranchOptions,
         machineWorktreeOptions,
         selectedProject.path,
-        t('chat.chatInput.machines.thisComputer'),
+        useHubName(),
     );
 
     React.useEffect(() => {

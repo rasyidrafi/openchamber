@@ -324,6 +324,7 @@ export const SettingsInset: React.FC<SettingsInsetProps> = ({
 };
 
 interface SettingsCheckboxRowProps {
+  indeterminate?: boolean;
   checked: boolean;
   onChange: (checked: boolean) => void;
   label: React.ReactNode;
@@ -338,6 +339,7 @@ interface SettingsCheckboxRowProps {
 }
 
 export const SettingsCheckboxRow: React.FC<SettingsCheckboxRowProps> = ({
+  indeterminate,
   checked,
   onChange,
   label,
@@ -379,6 +381,7 @@ export const SettingsCheckboxRow: React.FC<SettingsCheckboxRowProps> = ({
       }}
     >
       <Checkbox
+        indeterminate={indeterminate}
         checked={checked}
         onChange={onChange}
         disabled={disabled}

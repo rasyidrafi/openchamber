@@ -141,7 +141,7 @@ test('lists machines under Move to and opens setup only when the project is miss
       useGlobalSessionsStore.getState().upsertSession({ ...remote, directory: `/nodes/${here}/repo`, time: { ...remote.time, updated: 2 } });
     });
     const targets = [...document.querySelectorAll<HTMLButtonElement>('[role="group"][aria-label="Other machines"] button')];
-    expect(targets.map((row) => row.textContent)).toEqual(['This computer', 'Workshop']);
+    expect(targets.map((row) => row.textContent)).toEqual(['Hub', 'Workshop']);
     await act(async () => targets[0]?.click());
     expect(useMachineWorkDialogs.getState().open).toMatchObject({ kind: 'move-session', source: here, machineId: 'local', sessionId: 'target' });
   } finally {

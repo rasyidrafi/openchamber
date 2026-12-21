@@ -10,6 +10,7 @@ import { ScrollableOverlay } from '@/components/ui/ScrollableOverlay';
 import { Spinner } from '@/components/ui/spinner';
 import { useSessionMovePlan } from '@/hooks/useSessionMovePlan';
 import { useI18n } from '@/lib/i18n';
+import { useHubName } from '@/hooks/useHub';
 import { useNodeMark } from '@/lib/locations/nodes-store';
 import { moveSessionToMachine } from '@/lib/locations/machine-work-api';
 import { MachineRequestError } from '@/lib/locations/nodes-api';
@@ -21,7 +22,8 @@ const CHOICE_ROW = 'flex min-w-0 items-center gap-2 py-1';
 export function MoveSessionToMachineDialog({ sessionId, title, machineId, source, onClose }: { sessionId: string; title: string; machineId: string; source: string | null; onClose: () => void }) {
   const { t } = useI18n();
   const node = useNodeMark(machineId);
-  const machine = machineId === 'local' ? t('settings.machines.thisComputer') : node?.name;
+  const hub = useHubName();
+  const machine = machineId === 'local' ? hub : node?.name;
   const { plan, checkout, setCheckout, push, setPush, error, setError } = useSessionMovePlan(machineId, sessionId, source);
   const [busy, setBusy] = React.useState(false);
 

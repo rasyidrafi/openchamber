@@ -14,6 +14,7 @@ import { ScrollableOverlay } from '@/components/ui/ScrollableOverlay';
 import { getGitStatus } from '@/lib/gitApi';
 import { generateBranchSlug } from '@/lib/git/branchNameGenerator';
 import { useI18n } from '@/lib/i18n';
+import { useHubName } from '@/hooks/useHub';
 import { cn } from '@/lib/utils';
 import { SPACE_LOGIN_ONLY_PROVIDERS } from '@/lib/spaces/model-access';
 import { opencodeClient } from '@/lib/opencode/client';
@@ -77,6 +78,7 @@ const useChanges = (open: boolean, directory: string): ChangesState => {
 
 export const NewSpaceDialog: React.FC<NewSpaceDialogProps> = ({ open, onOpenChange, project }) => {
   const { t } = useI18n();
+  const hub = useHubName();
   const isMobile = useUIStore((state) => state.isMobile);
   const [places, recheckPlaces] = usePlaces(open);
   const changes = useChanges(open, project.path);
@@ -208,7 +210,7 @@ export const NewSpaceDialog: React.FC<NewSpaceDialogProps> = ({ open, onOpenChan
     </section>
   );
 
-  const placeName = (candidate: SpacePlace) => candidate.machine ?? t('spaces.create.place.localDocker');
+  const placeName = (candidate: SpacePlace) => candidate.machine ?? hub;
   const placeDetails = (candidate: SpacePlace) => {
     const setupShown = candidate.setup && (candidate.setup.remedy || candidate.setup.job || (candidate.available && candidate.setup.memory?.low));
     return (

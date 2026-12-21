@@ -20,6 +20,7 @@ import { findIntegrateCheckout } from '@/lib/worktrees/integrateCheckouts';
 import { normalizePath } from '../attachments/filePaths';
 import { CHAT_DRAFT_PROJECT_ID } from '@/lib/chatDirectories';
 import { useI18n } from '@/lib/i18n';
+import { useHubName } from '@/hooks/useHub';
 import { getGitStatus } from '@/lib/gitApi';
 import { machinePathOf, nodeIdOfLocation, spaceIdOfLocation } from '@/lib/locations/location';
 import { traitsOf } from '@/lib/locations/traits';
@@ -308,9 +309,10 @@ export function useDraftTarget(enabled: boolean) {
 
     const selectedMachineId = nodeIdOfLocation(selectedDraftDirectory);
 
+    const hubName = useHubName();
     const machineOptions = React.useMemo(
-        () => draftMachineOptions(machineNodes, selectedMachineId, t('chat.chatInput.machines.thisComputer'), t('sessions.sidebar.grouping.machineUnnamed')),
-        [machineNodes, selectedMachineId, t],
+        () => draftMachineOptions(machineNodes, selectedMachineId, hubName, t('sessions.sidebar.grouping.machineUnnamed')),
+        [machineNodes, selectedMachineId, hubName, t],
     );
 
     const visibleProjects = React.useMemo(

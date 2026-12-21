@@ -29,7 +29,8 @@ import type { MachineWork } from '../openchamber-control/remote-children.js';
 import { repositoryIdentityOfRemotes } from '../projects/repository-identity.js';
 import { getBearerTokenFromRequest } from '../ui-auth/ui-auth.js';
 import { createNodeStatusPublisher } from '../node-self/status-publisher.js';
-import { createNodeStatusReader } from '../node-self/status.js';
+import { createNodeStatusReader, defaultSlotCount } from '../node-self/status.js';
+import { machineNameStore, registerMachinePreferences } from './preferences.js';
 import { openMachineFilePayload } from '../node-self/file-seal.js';
 import type { RelayIdentity } from '../relay/identity.js';
 import { readOpenCodeCatalog } from '../small-model/client.js';
@@ -82,7 +83,7 @@ import { createTurnMessages } from './turn-messages.js';
 import { attachMachineAgentPort, createMachineAgentPort } from './workflow-agents.js';
 import type { DesktopForward } from './transport.js';
 
-export const readServerLabel = () => {
+const hostname = () => {
   try {
     const name = os.hostname();
     return name.trim().length > 0 ? name.trim() : 'OpenChamber';
@@ -90,6 +91,8 @@ export const readServerLabel = () => {
     return 'OpenChamber';
   }
 };
+
+export const readServerLabel = (): string => active?.label.read() ?? hostname();
 
 export { refusesClientKindByPolicy } from '../client-auth/client-policy.js';
 
@@ -152,6 +155,7 @@ type ClientAuthentication = { client?: { clientKind: string | null; label?: stri
 type Metadata = SessionMetadata | undefined;
 
 interface ActiveMachines {
+  label: ReturnType<typeof machineNameStore>;
   hostPageLimit: (limit: number) => number;
   mergeSessionList: <Payload>(payload: Payload, limit?: number, machineId?: string) => Promise<Payload | unknown[] | MergedSessionList>;
   remoteFetch: (remoteKey: string) => ReturnType<ReturnType<typeof createSpaceFetch>> | null;
@@ -278,6 +282,7 @@ export function createMachinesRuntime<Settings>({ dataDir, pendingWorkflowNodes,
   seedPendingRequests?: (nodeId: string, pending: UpstreamPending, readStartedAt: number) => boolean | void;
 }) {
   const directory = path.join(dataDir, 'nodes');
+  const label = machineNameStore(directory, hostname);
   let hiddenSources: ReadonlySet<string> = new Set();
   const registry = createNodeRegistry({ directory, hiddenSources: () => hiddenSources });
   const hubIdentity = async () => {
@@ -300,6 +305,7 @@ export function createMachinesRuntime<Settings>({ dataDir, pendingWorkflowNodes,
   });
 
   const reservations = createSlotReservations();
+  const hardware = () => ({ cores: os.availableParallelism(), totalMemoryBytes: os.totalmem() });
   const status = createNodeStatusReader({
     reservations,
     readServerId: getServerId,
@@ -307,7 +313,7 @@ export function createMachinesRuntime<Settings>({ dataDir, pendingWorkflowNodes,
     version,
     platform: process.platform,
     readSlotSetting: async () => (await readMachineSettings(readSettings)).nodeAgentSlots ?? null,
-    machine: () => ({ cores: os.availableParallelism(), totalMemoryBytes: os.totalmem() }),
+    machine: hardware,
     readSessionStates,
     readSessionParent: async (sessionId) => (await openCodeClient().session.get({ sessionID: sessionId })).parentID ?? null,
     readModels,
@@ -590,13 +596,19 @@ export function createMachinesRuntime<Settings>({ dataDir, pendingWorkflowNodes,
     registerHubAgentGate(app, agentsOffFor, express);
     workflowAgents = registerNodeWorkflowAgents(app, { ...workflow, dataDir, hubOf: hubCallerOf, agentsOff: agentsOffFor, outbox: () => outbox, reserveSlot });
     registerNodeSelfRoutes(app, { readStatus: status.read, readProjects: projects, readSidebar: async () => nodeSidebarOf(await readSettings({ surface: process.env.OPENCHAMBER_RUNTIME === 'desktop' ? 'desktop' : 'web' })), isActiveClientToken: async (token, req) => Boolean(await authenticateClientToken(token, req)), hubOf: hubCallerOf, agentsOff: agentsOffFor, outbox, writeSlotSetting });
+    const fromHub = async (req: Request) => urlTokenClientOf(req)?.client?.clientKind === HUB_CLIENT_KIND || Boolean(await noTransit.identify(req));
+    registerMachinePreferences(app, express, {
+      read: readSettings, update: updateSettings, defaultSlots: () => defaultSlotCount(hardware()),
+      hostname, label, version, busy: async () => (await status.readSlots()).busy,
+      paired: async req => Boolean(await hubCallerOf(req)), fromHub, remote: delegation.callJson,
+    });
     registerNodesRoutes(app, {
       express,
       getHost: () => (areRemoteMachinesBlocked() ? null : host),
       blockedMessage: REMOTE_MACHINES_BLOCKED_ERROR,
       previews,
       domainPreviews,
-      isHubCaller: async (req) => urlTokenClientOf(req)?.client?.clientKind === HUB_CLIENT_KIND || Boolean(await noTransit.identify(req)),
+      isHubCaller: fromHub,
       setSlots: async (nodeId, total) => { await delegation.callJson(nodeId, { method: 'PUT', path: '/api/openchamber/node/slots', body: { total }, timeoutMs: METADATA_TIMEOUT_MS }); },
       chooseAuto,
       localName: readServerLabel,
@@ -636,6 +648,7 @@ export function createMachinesRuntime<Settings>({ dataDir, pendingWorkflowNodes,
   };
 
   active = {
+    label,
     mergeSessionList: sessions.mergeSessionList,
     hostPageLimit: sessions.hostPageLimit,
     remoteFetch: (remoteKey) => {

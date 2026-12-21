@@ -2,6 +2,7 @@ import React from 'react';
 
 import { toast } from '@/components/ui';
 import { useI18n } from '@/lib/i18n';
+import { useHubName } from '@/hooks/useHub';
 import { chooseAutoTarget } from '@/lib/locations/nodes-api';
 import { captureRuntimeInstance } from '@/lib/runtime-switch';
 import { isAutoModel } from '@/lib/routing/autoModel';
@@ -10,6 +11,7 @@ import { useSessionUIStore } from '@/sync/session-ui-store';
 
 export function useAutoMachineTarget(projectDirectory: string | null, onDirectoryChange: (directory: string) => void) {
     const { t } = useI18n();
+    const hub = useHubName();
     const pending = React.useRef<AbortController | null>(null);
     return React.useCallback(() => {
         if (!projectDirectory) return;
@@ -35,9 +37,9 @@ export function useAutoMachineTarget(projectDirectory: string | null, onDirector
                 return;
             }
             onDirectoryChange(choice.directory);
-            toast.success(choice.target.kind === 'node' ? t('chat.chatInput.machines.autoPicked', { machine: choice.target.name }) : t('chat.chatInput.machines.autoPickedHere'));
+            toast.success(t('chat.chatInput.machines.autoPicked', { machine: choice.target.kind === 'node' ? choice.target.name : hub }));
         }, () => {
             if (stillSelected()) toast.error(t('chat.chatInput.machines.autoFailed'));
         });
-    }, [onDirectoryChange, projectDirectory, t]);
+    }, [hub, onDirectoryChange, projectDirectory, t]);
 }

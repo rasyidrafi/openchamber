@@ -1,7 +1,6 @@
 import React from 'react';
 import type { IntegrationCatalog } from '@/lib/opencode/integration-catalog';
 import { SettingsPageLayout } from '@/components/sections/shared/SettingsPageLayout';
-import { SettingsProjectSelector } from '@/components/sections/shared/SettingsProjectSelector';
 import { ProviderLogo } from '@/components/ui/ProviderLogo';
 import { Icon } from '@/components/icon/Icon';
 import { useI18n, type I18nKey } from '@/lib/i18n';
@@ -202,8 +201,8 @@ export const ProviderGrid: React.FC<ProviderGridProps> = ({ providers, catalog, 
       ) : null}
       {machineLock && <p className="typography-meta text-muted-foreground">{machineLock}: {t('settings.providers.enterpriseMode')}</p>}
       <SettingsCardToolbar
+        actions={null}
         search={hasProviders ? { value: query, onChange: setQuery, placeholder: t('settings.providers.grid.searchPlaceholder') } : null}
-        actions={<SettingsProjectSelector className="min-w-0 w-56" />}
       />
 
       {!hasProviders ? (

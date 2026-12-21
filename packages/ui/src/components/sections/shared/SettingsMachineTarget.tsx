@@ -1,28 +1,49 @@
 import React from 'react';
+import { useHubName } from '@/hooks/useHub';
+import { useMachines } from '@/hooks/useMachines';
+import { SettingsProjectSelector } from './SettingsProjectSelector';
+import { MachineSelect, SettingsScopeBar } from './SettingsScopeBar';
 import { MachineCredentialLock, useMachineSettingsSupport } from '@/hooks/useMachineSettingsSupport';
 import { SettingsDirectoryContext } from '@/hooks/useSettingsDirectory';
 import { GuestMachine } from '@/lib/guests/GuestMachine';
-import { useI18n } from '@/lib/i18n';
 import { useNodesStore } from '@/lib/locations/nodes-store';
 import { getRuntimeKey } from '@/lib/runtime-switch';
-import { SettingsTargetAreaContext, type SettingsTargetArea, useSettingsTarget } from '@/lib/settings/machine-target';
+import { SettingsTargetSelection, SettingsTargetAreaContext, type SettingsTargetArea, useSettingsTarget } from '@/lib/settings/machine-target';
 import { retryMachine } from '@/lib/locations/nodes-api';
 import { refreshRecentGlobalSessions } from '@/stores/useGlobalSessionsStore';
 import { type MachineUnavailableReason, SettingsMachineUnavailable } from './SettingsMachineUnavailable';
 
-export function SettingsMachineTarget({ area, children, scope }: { area: SettingsTargetArea; children: React.ReactNode; scope: 'checkout' | 'machine' }) {
-  return <SettingsTargetAreaContext.Provider value={area}><MachineTargetGate area={area} scope={scope}>{children}</MachineTargetGate></SettingsTargetAreaContext.Provider>;
+export function SettingsMachineTarget({ area, children, scope }: { area: SettingsTargetArea | null; children: React.ReactNode; scope: 'checkout' | 'machine' }) {
+  if (!area) return children;
+  if (area === 'usage') return <SettingsPageScope area={area}>{children}</SettingsPageScope>;
+  const content = <MachineTargetGate area={area} scope={scope}>{children}</MachineTargetGate>;
+  return <SettingsTargetAreaContext.Provider value={area}>{area === 'opencode'
+    ? <SettingsPageScope area={area} checkout={scope === 'checkout'}>{content}</SettingsPageScope> : content}</SettingsTargetAreaContext.Provider>;
+}
+
+function SettingsPageScope({ area, checkout, children }: { area: 'opencode' | 'usage'; checkout?: boolean; children: React.ReactNode }) {
+  const target = useSettingsTarget(area, checkout ? 'checkout' : 'machine');
+  const select = React.useContext(SettingsTargetSelection);
+  const nodes = useMachines();
+  const project = checkout && (target.directories.length > 0 || target.directory) ? <SettingsProjectSelector className="min-w-0 max-w-48" /> : null;
+  const machine = nodes.length || target.machine ? <MachineSelect nodes={nodes} value={target.machine ?? 'local'}
+    onChange={id => select?.(area, id === 'local' ? null : id, null)} /> : null;
+  if (!machine && !project) return children;
+  return <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
+    <div className="shrink-0 px-4 py-3"><SettingsScopeBar project={project} machine={machine} /></div>
+    <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">{children}</div>
+  </div>;
 }
 
 function MachineTargetGate({ area, children, scope }: { area: SettingsTargetArea; children: React.ReactNode; scope: 'checkout' | 'machine' }) {
-  const { t } = useI18n();
+  const hubName = useHubName();
   const target = useSettingsTarget(area, scope);
   const { machine } = target;
   const node = useNodesStore((state) => machine ? state.nodes.get(machine) : undefined);
   const machineName = machine ? node?.name || machine : null;
   const { support, retry } = useMachineSettingsSupport(machine, target.available);
   const unavailable = (reason: MachineUnavailableReason) => (
-    <SettingsMachineUnavailable area={area} machine={machine} name={machineName ?? t('settings.machines.thisComputer')} reason={reason} onRetry={() => {
+    <SettingsMachineUnavailable area={area} machine={machine} name={machineName ?? hubName} reason={reason} onRetry={() => {
       if (machine) void retryMachine(machine).catch(() => undefined).then(() => refreshRecentGlobalSessions());
       else if (!target.available) void refreshRecentGlobalSessions();
       retry();

@@ -12,6 +12,8 @@ import type { LibraryPage, LibraryTarget } from '@/lib/settings/library-target';
 import { captureSettingsTarget, selectSettingsTarget, SettingsTargetAreaContext, SettingsTargetSelection, useSettingsTarget } from '@/lib/settings/machine-target';
 import { useProjectsStore } from '@/stores/useProjectsStore';
 import { SettingsProjectSelector } from './SettingsProjectSelector';
+import { MachineSelect, SettingsScopeBar } from './SettingsScopeBar';
+import { useHubName } from '@/hooks/useHub';
 import { LibraryBulkText } from './LibraryBulkText';
 import { useLibraryBulkEditorGuard, useLibraryBulkScope } from '@/hooks/useLibraryBulkScope';
 
@@ -60,18 +62,12 @@ export function LibrarySettingsScope({ page, bulk, bulkProject, dirty, setBulk, 
     }
     if (machine !== target.machine) select?.('library', machine, null);
   };
-  const localLabel = t('settings.machines.thisComputer');
   const allProjectsLabel = t('sessions.sidebar.header.projectDisplay.all');
-  const machineLabel = bulk ? t('settings.library.scope.allMachines') : target.machine ? nodes.get(target.machine)?.name || target.machine : localLabel;
   const projectScoped = Boolean(bulk ? bulkProject : target.directory);
   return (
     <div className="flex h-full w-full min-h-0 min-w-0 flex-1 flex-col">
       <div className="@container shrink-0 space-y-2 px-4 py-3">
-        <div className="grid grid-cols-2 items-end gap-x-3 @md:flex @md:items-center">
-        <div className="flex min-w-0 flex-col gap-1 @md:flex-row @md:items-center @md:gap-2">
-          <span className="typography-meta text-muted-foreground @md:hidden">{t('settings.common.scope.project')}</span>
-          <span className="hidden shrink-0 typography-meta text-muted-foreground @md:inline">{t('settings.library.scope.settingsFor')}</span>
-          {bulk ? (
+        <SettingsScopeBar project={bulk ? (
             <Select value={bulkProject ?? GLOBAL} onValueChange={(value) => { if (value && !dirty) setBulkProject(value === GLOBAL ? null : value); }}>
               <SelectTrigger disabled={dirty} aria-label={t('settings.common.scope.project')} className="w-full min-w-0 @md:w-fit @md:max-w-48 pointer-coarse:min-h-11">
                 <SelectValue>{selected?.label || selected?.path || bulkProject || allProjectsLabel}</SelectValue>
@@ -86,23 +82,7 @@ export function LibrarySettingsScope({ page, bulk, bulkProject, dirty, setBulk, 
               <SelectTrigger aria-label={t('settings.common.scope.project')} className="w-full min-w-0 @md:w-fit pointer-coarse:min-h-11"><SelectValue>{allProjectsLabel}</SelectValue></SelectTrigger>
               <SelectContent><SelectItem value={GLOBAL}>{allProjectsLabel}</SelectItem></SelectContent>
             </Select>
-          )}
-        </div>
-        <div className="flex min-w-0 flex-col gap-1 @md:flex-row @md:items-center @md:gap-2">
-          <span className="typography-meta text-muted-foreground @md:hidden">{t('settings.library.scope.machine')}</span>
-          <span className="hidden shrink-0 typography-meta text-muted-foreground @md:inline">{t(bulk ? 'settings.library.scope.across' : 'settings.library.scope.on')}</span>
-          <Select value={bulk ? ALL : target.machine ?? LOCAL} onValueChange={(value) => { void changeMachine(value); }}>
-            <SelectTrigger aria-label={t('settings.library.scope.machine')} disabled={dirty} className="w-full min-w-0 @md:w-fit @md:max-w-48 pointer-coarse:min-h-11">
-              <SelectValue>{machineLabel}</SelectValue>
-            </SelectTrigger>
-            <SelectContent fitContent>
-              {nodes.size > 0 || bulk ? <SelectItem value={ALL}>{t('settings.library.scope.allMachines')}</SelectItem> : null}
-              <SelectItem value={LOCAL}>{localLabel}</SelectItem>
-              {[...nodes.values()].map((node) => <SelectItem key={node.id} value={node.id} disabled={node.reach !== 'online'}><span dir="auto">{node.name || node.id}</span></SelectItem>)}
-            </SelectContent>
-          </Select>
-        </div>
-        </div>
+          )} machine={<MachineSelect bulk nodes={[...nodes.values()]} value={bulk ? ALL : target.machine ?? LOCAL} disabled={dirty} onChange={changeMachine} />} />
         <p className="typography-meta text-muted-foreground">{t(projectScoped ? 'settings.library.scope.projectOverrides' : 'settings.library.scope.globalDefaults')}</p>
       </div>
       <div className="min-h-0 flex-1 overflow-hidden">
@@ -122,7 +102,7 @@ function BulkScope({ page, projectPath, projectId, dirty, setDirty }: {
 }) {
   const { t } = useI18n();
   const { snapshot, blocked, missingProject, showUnknown, problems, retry, assertCurrent } = useLibraryBulkScope({
-    projectPath, projectId, dirty, localLabel: t('settings.machines.thisComputer'),
+    projectPath, projectId, dirty, localLabel: useHubName(),
   });
 
   return (
