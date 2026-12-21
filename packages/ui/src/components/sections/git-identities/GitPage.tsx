@@ -21,10 +21,12 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@/components/ui/context-menu';
-import { useGitIdentitiesStore, type GitIdentityProfile } from '@/stores/useGitIdentitiesStore';
+import { createGitIdentitiesStore, useGitIdentitiesStore, type GitIdentityProfile } from '@/stores/useGitIdentitiesStore';
+import { SettingsDirectoryContext } from '@/hooks/useSettingsDirectory';
 import { getSourceControlAuthKey, useConnectedAccountIds, useSourceControlAuthStore } from '@/stores/useSourceControlAuthStore';
 import { useRuntimeAPIs } from '@/hooks/useRuntimeAPIs';
 import { useShallow } from 'zustand/react/shallow';
+import { useStore } from 'zustand';
 import { GitSettings } from '@/components/sections/openchamber/GitSettings';
 import { GitIdentityEditorDialog } from './GitIdentityEditorDialog';
 import { Icon } from "@/components/icon/Icon";
@@ -53,6 +55,10 @@ const COLOR_MAP: Record<string, string> = {
 
 export const GitPage: React.FC = () => {
   const { t } = useI18n();
+  const directory = React.useContext(SettingsDirectoryContext) ?? undefined;
+  const [identitiesStore] = React.useState(() => directory ? createGitIdentitiesStore(directory) : useGitIdentitiesStore);
+  const [loaded, setLoaded] = React.useState<{ profiles: boolean; global: boolean; defaults: boolean } | null>(null);
+  const [retry, setRetry] = React.useState(0);
   const { isMobile } = useDeviceInfo();
   const { sourceControl } = useRuntimeAPIs();
   const refreshIdentityAccounts = useSourceControlAuthStore((state) => state.refreshIdentityAccounts);
@@ -65,7 +71,7 @@ export const GitPage: React.FC = () => {
     loadGlobalIdentity,
     loadDefaultGitIdentityId,
     setDefaultGitIdentityId,
-  } = useGitIdentitiesStore(useShallow((s) => ({
+  } = useStore(identitiesStore, useShallow((s) => ({
     profiles: s.profiles,
     globalIdentity: s.globalIdentity,
     defaultGitIdentityId: s.defaultGitIdentityId,
@@ -76,8 +82,8 @@ export const GitPage: React.FC = () => {
     setDefaultGitIdentityId: s.setDefaultGitIdentityId,
   })));
   React.useEffect(() => {
-    void refreshIdentityAccounts(sourceControl, profiles.map((profile) => profile.account));
-  }, [refreshIdentityAccounts, sourceControl, profiles]);
+    void refreshIdentityAccounts(sourceControl, profiles.map(({ account }) => account && { ...account, directory }));
+  }, [refreshIdentityAccounts, sourceControl, profiles, directory]);
 
   const [editorOpen, setEditorOpen] = React.useState(false);
   const [editorProfileId, setEditorProfileId] = React.useState<string | null>(null);
@@ -85,10 +91,12 @@ export const GitPage: React.FC = () => {
   const [isDeletePending, setIsDeletePending] = React.useState(false);
 
   React.useEffect(() => {
-    loadProfiles();
-    loadGlobalIdentity();
-    loadDefaultGitIdentityId();
-  }, [loadProfiles, loadGlobalIdentity, loadDefaultGitIdentityId]);
+    let current = true;
+    void Promise.all([loadProfiles(), loadGlobalIdentity(), loadDefaultGitIdentityId()]).then(([profiles, global, defaults]) => {
+      if (current) setLoaded({ profiles, global, defaults });
+    });
+    return () => { current = false; };
+  }, [loadProfiles, loadGlobalIdentity, loadDefaultGitIdentityId, retry]);
 
   const openEditor = (id: string | null) => {
     setEditorProfileId(id);
@@ -124,55 +132,60 @@ export const GitPage: React.FC = () => {
         title={t('settings.page.git.title')}
         showSaveStatus
         namedBySidebar
-        className="px-4 @xl:px-6 @3xl:px-12"
       >
         <SettingsSection
           title={t('settings.gitIdentities.page.section.title')}
           headerAction={(
-            <Button size="sm" variant="outline" onClick={() => openEditor('new')}>
+            <Button size="sm" variant="outline" disabled={!loaded?.profiles} onClick={() => openEditor('new')}>
               <Icon name="add" className="w-3.5 h-3.5 me-1" /> {t('settings.common.badge.new')}
             </Button>
           )}
           settingsItem="git.identities"
         >
-          <div className={cn('flex flex-col', !isMobile && 'overflow-hidden rounded-lg bg-[var(--surface-elevated)]/70')}>
-            {globalIdentity && (
+          {loaded && (!loaded.profiles || !loaded.global || !loaded.defaults) && <div role="status" className="flex items-center gap-2 typography-ui-label text-muted-foreground">
+            {t('common.unavailable')}
+            <Button size="sm" variant="outline" onClick={() => { setLoaded(null); setRetry(value => value + 1); }}>{t('settings.machineUnavailable.retry')}</Button>
+          </div>}
+          {!loaded && <p role="status" className="typography-ui-label text-muted-foreground">{t('common.loading')}</p>}
+          {loaded && <div className={cn('flex flex-col', !isMobile && 'overflow-hidden rounded-lg bg-[var(--surface-elevated)]/70')}>
+            {loaded.global && globalIdentity && (
               <IdentityRow
                 profile={globalIdentity}
-                isDefault={defaultGitIdentityId === 'global'}
+                isDefault={loaded.defaults && defaultGitIdentityId === 'global'}
                 onEdit={() => openEditor('global')}
-                onToggleDefault={() => handleToggleDefault('global')}
+                onToggleDefault={loaded.defaults ? () => handleToggleDefault('global') : undefined}
                 isReadOnly
-                hasBorder={profiles.length > 0}
+                hasBorder={loaded.profiles && profiles.length > 0}
               />
             )}
 
-            {profiles.map((profile, i) => (
+            {loaded.profiles && profiles.map((profile, i) => (
               <IdentityRow
                 key={profile.id}
                 profile={profile}
-                isDefault={defaultGitIdentityId === profile.id}
+                isDefault={loaded.defaults && defaultGitIdentityId === profile.id}
                 onEdit={() => openEditor(profile.id)}
-                onToggleDefault={() => handleToggleDefault(profile.id)}
+                onToggleDefault={loaded.defaults ? () => handleToggleDefault(profile.id) : undefined}
                 onDelete={() => setDeleteDialogProfile(profile)}
                 hasBorder={i < profiles.length - 1}
               />
             ))}
 
-            {!globalIdentity && profiles.length === 0 && (
+            {loaded.global && loaded.profiles && !globalIdentity && profiles.length === 0 && (
               <div className="py-8 px-4 text-center text-muted-foreground">
                 <Icon name="shield-keyhole" className="mx-auto mb-2 h-8 w-8 opacity-40" />
                 <p className="typography-ui-label">{t('settings.gitIdentities.page.empty.title')}</p>
                 <p className="typography-meta mt-1 opacity-75">{t('settings.gitIdentities.page.empty.description')}</p>
               </div>
             )}
-          </div>
+          </div>}
         </SettingsSection>
 
         <GitSettings />
       </SettingsPageLayout>
 
       <GitIdentityEditorDialog
+        identitiesStore={identitiesStore}
         open={editorOpen}
         onOpenChange={setEditorOpen}
         profileId={editorProfileId}
@@ -210,7 +223,7 @@ interface IdentityRowProps {
   profile: GitIdentityProfile;
   isDefault: boolean;
   onEdit: () => void;
-  onToggleDefault: () => void;
+  onToggleDefault?: () => void;
   onDelete?: () => void;
   isReadOnly?: boolean;
   hasBorder?: boolean;
@@ -227,7 +240,8 @@ const IdentityRow: React.FC<IdentityRowProps> = ({
 }) => {
   const { t } = useI18n();
   const { isMobile } = useDeviceInfo();
-  const connectedAccountIds = useConnectedAccountIds();
+  const directory = React.useContext(SettingsDirectoryContext) ?? undefined;
+  const connectedAccountIds = useConnectedAccountIds(directory);
   const authEntries = useSourceControlAuthStore((state) => state.entries);
   const [contextMenuOpen, setContextMenuOpen] = React.useState(false);
   const descriptorOf = useSourceControlDescriptorOf();
@@ -237,7 +251,7 @@ const IdentityRow: React.FC<IdentityRowProps> = ({
   const accountNoteKey = (account: NonNullable<GitIdentityProfile['account']>) => (
     unavailableAccountReason(
       account,
-      authEntries[getSourceControlAuthKey(account)]?.status?.accounts ?? null,
+      authEntries[getSourceControlAuthKey({ ...account, directory })]?.status?.accounts ?? null,
       descriptorOf(account.provider).auth.cliTransport,
     ) === 'cli-not-in-use'
       ? 'settings.gitIdentities.page.cliAccountInactive' as const
@@ -261,7 +275,7 @@ const IdentityRow: React.FC<IdentityRowProps> = ({
 
   const renderMenuItems = (Item: React.ElementType) => (
     <>
-      <Item onClick={(e: React.MouseEvent) => { e.stopPropagation(); onToggleDefault(); }}>
+      <Item disabled={!onToggleDefault} onClick={(e: React.MouseEvent) => { e.stopPropagation(); onToggleDefault?.(); }}>
         {isDefault ? t('settings.gitIdentities.page.actions.unsetDefault') : t('settings.gitIdentities.page.actions.setAsDefault')}
       </Item>
       {!isReadOnly && onDelete && (

@@ -269,14 +269,14 @@ export const useSourceControlAuthEntry = (identity: SourceControlIdentity): Sour
   return useSourceControlAuthStore((state) => state.entries[key]);
 };
 
-export const useConnectedAccountIds = (): ((identity: SourceControlIdentity) => string[] | null) => {
+export const useConnectedAccountIds = (directory?: string): ((identity: SourceControlIdentity) => string[] | null) => {
   const entries = useSourceControlAuthStore((state) => state.entries);
   const providers = useSourceControlProviderRegistry((state) => state.byId);
   return React.useCallback((identity: SourceControlIdentity) => {
-    const accounts = entries[getSourceControlAuthKey(identity)]?.status?.accounts;
+    const accounts = entries[getSourceControlAuthKey(directory ? { ...identity, directory } : identity)]?.status?.accounts;
     const cliTransport = providers.get(identity.provider)?.auth.cliTransport ?? false;
     return accounts
       ? accounts.filter((account) => accountUsableByIdentity(account, cliTransport)).map((account) => account.id)
       : null;
-  }, [entries, providers]);
+  }, [entries, providers, directory]);
 };

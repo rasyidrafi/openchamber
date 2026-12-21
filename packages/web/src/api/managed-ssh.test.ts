@@ -10,6 +10,18 @@ const candidate = { candidateId: 'ssh_candidate_one', label: 'id_ed25519', finge
 afterEach(() => { vi.restoreAllMocks(); configureRuntimeUrlResolver({ apiBaseUrl: '' }); setRuntimeBearerToken(null); });
 
 describe('managed SSH web adapter', () => {
+  it('only requests inventory on a paired machine', async () => {
+    const directory = '/nodes/a1b2c3d4e5f6@settings';
+    const fetch = vi.fn(async () => Response.json(inventory));
+    expect(await managedSshCredentials({ operation: 'inventory' }, fetch, directory)).toEqual(inventory);
+    expect(await managedSshCredentials({ operation: 'discover', passphrase: 'fixture' }, fetch, directory)).toEqual(unavailable);
+    expect(await managedSshCredentials({ operation: 'import', candidateId: candidate.candidateId,
+      expectedFingerprint: candidate.fingerprint, confirmed: true }, fetch, directory)).toEqual(unavailable);
+    expect(fetch).toHaveBeenCalledExactlyOnceWith('/api/git/managed-ssh-credentials', expect.objectContaining({
+      directory, body: '{"operation":"inventory"}',
+    }));
+  });
+
   it('parses opaque inventory, discovery, import and typed rejection results without importing automatically', async () => {
     const fetch = vi.fn(async () => Response.json(inventory));
     expect(await managedSshCredentials({ operation: 'inventory' }, fetch)).toEqual(inventory);

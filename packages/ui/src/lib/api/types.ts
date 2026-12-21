@@ -1125,7 +1125,7 @@ export interface GitAPI {
   executeNetworkOperation(operationId: string): Promise<GitNetworkOperation>;
   getNetworkOperation(operationId: string, directory?: string | null): Promise<GitNetworkOperation>;
   cancelNetworkOperation(operationId: string, directory?: string | null): Promise<GitNetworkOperation>;
-  managedSshCredentials?(intent: GitManagedSshIntent): Promise<GitManagedSshResult>;
+  managedSshCredentials?(intent: GitManagedSshIntent, directory?: string): Promise<GitManagedSshResult>;
   configureTransportBinding?(intent: GitTransportBindingIntent): Promise<GitTransportBindingResult>;
   removeTransportBinding?(intent: GitTransportBindingRemovalIntent): Promise<GitTransportBindingRemovalResult>;
   configureAuxiliaryBinding?(intent: GitAuxiliaryBindingIntent): Promise<GitAuxiliaryBindingResult>;
@@ -1520,7 +1520,7 @@ export interface SourceControlAPI extends SourceControlBranchWrites, SourceContr
   repositoryBinding(directory: string): Promise<SourceControlBindingRead>;
   resetRepositoryBinding(intent: SourceControlRepositoryBindingResetIntent): Promise<SourceControlBindingRead>;
   repositoryProviderBindingMutate(input: SourceControlProviderBindingMutation): Promise<SourceControlBindingRead>;
-  authInstances(): Promise<SourceControlIdentity[]>;
+  authInstances(directory?: string): Promise<SourceControlIdentity[]>;
   capabilities(identity: SourceControlIdentity, directory?: string, options?: { noDeviceGrant?: boolean }): Promise<SourceControlCapabilities>;
   authStatus(identity: SourceControlIdentity, directory?: string): Promise<SourceControlAuthStatus>;
   authStart(identity: SourceControlIdentity): Promise<SourceControlDeviceFlowStart>;

@@ -32,7 +32,8 @@ const initialState = (): InventoryState => ({
   status: 'idle', credentials: [], candidates: [], truncated: false, discoveryAttempted: false,
 });
 
-export function ManagedSshCredentials({ selection, disabled = false }: {
+export function ManagedSshCredentials({ selection, disabled = false, directory }: {
+  directory?: string;
   selection: { value: string; onChange: (value: string) => void };
   disabled?: boolean;
 }) {
@@ -66,7 +67,7 @@ export function ManagedSshCredentials({ selection, disabled = false }: {
     const runtimeKey = getRuntimeKey();
     setState((current) => ({ ...current, status: 'loading', rejection: undefined, imported: false }));
     try {
-      const result = await git.managedSshCredentials(intent);
+      const result = await git.managedSshCredentials(intent, directory);
       if (request !== generation.current || runtimeKey !== getRuntimeKey()) return;
       if (result.status === 'unsupported') {
         setHostSetup(true);
@@ -156,7 +157,7 @@ export function ManagedSshCredentials({ selection, disabled = false }: {
     <SettingsStackedField label={t('settings.sourceControl.ssh.passphrase')}
       info={t('settings.sourceControl.ssh.passphraseHint')}>
       <Input type="password" value={passphrase} autoComplete="off" maxLength={1024} className="h-8 rounded-md px-3"
-        aria-label={t('settings.sourceControl.ssh.passphrase')} disabled={controlsDisabled}
+        aria-label={t('settings.sourceControl.ssh.passphrase')} disabled={controlsDisabled || Boolean(directory)}
         onChange={(event) => {
           setPassphrase(event.target.value);
           setConfirmedCandidateId('');
@@ -179,7 +180,7 @@ export function ManagedSshCredentials({ selection, disabled = false }: {
           {t('settings.sourceControl.ssh.load')}
         </Button>
       ) : null}
-      <Button size="sm" variant="outline" className="shrink-0" disabled={controlsDisabled} onClick={() => void send({ operation: 'discover', passphrase: passphrase || undefined })}>
+      <Button size="sm" variant="outline" className="shrink-0" disabled={controlsDisabled || Boolean(directory)} onClick={() => void send({ operation: 'discover', passphrase: passphrase || undefined })}>
         {t('settings.sourceControl.ssh.discover')}
       </Button>
     </div>

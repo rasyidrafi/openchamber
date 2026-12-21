@@ -15,7 +15,7 @@ import { resolveSettingsDirectory } from '@/hooks/useSettingsDirectory';
 import { getSafeStorage } from '@/stores/utils/safeStorage';
 import { captureDraftGuard } from './draft-guard';
 
-export type SettingsTargetArea = 'opencode' | 'library' | 'usage';
+export type SettingsTargetArea = 'opencode' | 'library' | 'usage' | 'git';
 type Choice = { runtime: string; machine: string | null; directory: string | null };
 
 const USAGE_TARGET_KEY = 'openchamber.settings.usageMachine.v1';
@@ -72,7 +72,7 @@ export function selectSettingsTarget(area: SettingsTargetArea, machine: string |
 function clearUnpairedTargets(nodes: ReturnType<typeof useNodesStore.getState>) {
   if (!nodes.loaded) return;
   const runtime = getRuntimeKey();
-  for (const area of ['opencode', 'library', 'usage'] as const) {
+  for (const area of ['opencode', 'library', 'usage', 'git'] as const) {
     const choice = useChoice.getState()[area];
     if (choice?.runtime === runtime && choice.machine && !nodes.nodes.has(choice.machine)) {
       selectSettingsTarget(area, null, null);
@@ -104,13 +104,14 @@ function resolveTarget(
 ) {
   const choice = saved?.runtime === runtime ? saved : null;
   const sessionLocation = locationOf(sessionDirectory);
-  const machine = choice ? choice.machine : area !== 'usage' && sessionLocation.kind === 'node' ? sessionLocation.nodeId : null;
+  const machineOnly = area === 'usage' || area === 'git';
+  const machine = choice ? choice.machine : !machineOnly && sessionLocation.kind === 'node' ? sessionLocation.nodeId : null;
   const node = machine ? nodes.nodes.get(machine) : undefined;
   const localProjects = projects.filter((project) => locationOf(project.path).kind === 'local');
   const directories = machine
     ? nodes.reportedCheckouts.get(machine) ?? []
     : localProjects.map((project) => project.path);
-  const directory = scope === 'machine' || area === 'usage' ? null
+  const directory = scope === 'machine' || machineOnly ? null
     : choice ? choice.directory
       : machine ? machineProjectOfSession(node ?? null, { directory: sessionDirectory }, NO_SESSION_EVIDENCE)?.directory ?? null
         : resolveSettingsDirectory(settingsProjectPath, localProjects, activeProjectId);

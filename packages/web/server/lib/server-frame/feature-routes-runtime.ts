@@ -46,8 +46,7 @@ import { registerRoutingPromptRewrite, registerRoutingRoutes } from '../routing/
 import { registerConfigEntityRoutes } from '../opencode/config-entity-routes.js';
 import { createFeatureFolderWatches } from './feature-folder-watches.js';
 import { registerSettingsUtilityRoutes } from './core-routes.js';
-import { registerModelVisibility } from '../settings/model-visibility.js';
-import { registerProviderAccountSwitch } from '../settings/provider-account-switch.js';
+import { registerMachineSettingsRoutes } from '../settings/machine-settings-routes.js';
 import { registerProviderIcons } from '../appearance/provider-icon-routes.js';
 import { registerThemeRoutes, type ThemeRoutesRuntime } from '../appearance/theme-routes.js';
 import { identifyHubCaller, identifyHubStanding } from '../nodes/wiring.js';
@@ -404,8 +403,7 @@ export const createFeatureRoutesRuntime = (dependencies: FeatureRuntimeDependenc
     registerRoutingRoutes(app, routingRuntime, true);
     registerRoutingPromptRewrite(app, routingRuntime);
 
-    registerModelVisibility(app, settingsRuntime);
-    registerProviderAccountSwitch(app, settingsRuntime);
+    registerMachineSettingsRoutes(app, settingsRuntime);
     registerProviderIcons(app, settingsRuntime);
     registerOpenCodeRoutes(app, {
       crypto,

@@ -1195,8 +1195,8 @@ export const createWebSourceControlAPI = (options: WebSourceControlAPIOptions = 
       rememberProviderInstances(descriptors);
       return descriptors;
     },
-    authInstances: async () => {
-      const response = await fetch('/api/source-control/instances', { headers: { Accept: 'application/json' } });
+    authInstances: async (directory) => {
+      const response = await fetch('/api/source-control/instances', { query: machineScopeQuery(directory), headers: { Accept: 'application/json' } });
       const payload: SourceControlInstancesResponse = await response.json();
       if (!response.ok) throw new Error(payload.error || response.statusText || 'Failed to list source control instances');
       return payload.instances.map(normalizeIdentity);

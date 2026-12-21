@@ -2134,18 +2134,18 @@ export async function getCommitFileDiff(
   return response.json();
 }
 
-export async function getGitIdentities(): Promise<GitIdentityProfile[]> {
-  const response = await runtimeFetch(buildUrl(`${API_BASE}/identities`, undefined));
+export async function getGitIdentities(directory?: string): Promise<GitIdentityProfile[]> {
+  const response = await runtimeFetch(`${API_BASE}/identities`, { directory });
   if (!response.ok) {
     throw new Error(`Failed to get git identities: ${response.statusText}`);
   }
   return gitIdentityProfilesSchema.parse(await response.json());
 }
 
-export async function createGitIdentity(profile: GitIdentityProfile): Promise<GitIdentityProfile> {
+export async function createGitIdentity(profile: GitIdentityProfile, directory?: string): Promise<GitIdentityProfile> {
   const input = gitIdentityProfileSchema.parse(profile);
-  const response = await runtimeFetch(buildUrl(`${API_BASE}/identities`, undefined), {
-    method: 'POST',
+  const response = await runtimeFetch(`${API_BASE}/identities`, {
+    method: 'POST', directory, isCurrentVisit: captureRuntimeInstance(),
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input),
   });
@@ -2156,11 +2156,11 @@ export async function createGitIdentity(profile: GitIdentityProfile): Promise<Gi
   return gitIdentityProfileSchema.parse(await response.json());
 }
 
-export async function updateGitIdentity(id: string, updates: GitIdentityProfile): Promise<GitIdentityProfile> {
+export async function updateGitIdentity(id: string, updates: GitIdentityProfile, directory?: string): Promise<GitIdentityProfile> {
   const input = gitIdentityProfileSchema.parse(updates);
   if (input.id !== id) throw new Error('Git identity profile ID does not match the update target');
-  const response = await runtimeFetch(buildUrl(`${API_BASE}/identities/${id}`, undefined), {
-    method: 'PUT',
+  const response = await runtimeFetch(`${API_BASE}/identities/${encodeURIComponent(id)}`, {
+    method: 'PUT', directory, isCurrentVisit: captureRuntimeInstance(),
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input),
   });
@@ -2171,9 +2171,9 @@ export async function updateGitIdentity(id: string, updates: GitIdentityProfile)
   return gitIdentityProfileSchema.parse(await response.json());
 }
 
-export async function deleteGitIdentity(id: string): Promise<void> {
-  const response = await runtimeFetch(buildUrl(`${API_BASE}/identities/${id}`, undefined), {
-    method: 'DELETE',
+export async function deleteGitIdentity(id: string, directory?: string): Promise<void> {
+  const response = await runtimeFetch(`${API_BASE}/identities/${encodeURIComponent(id)}`, {
+    method: 'DELETE', directory, isCurrentVisit: captureRuntimeInstance(),
   });
   if (!response.ok) {
     const error = await response.json().catch(() => ({ error: response.statusText }));
@@ -2208,8 +2208,8 @@ export async function hasLocalIdentity(directory: string): Promise<boolean> {
   return data?.hasLocalIdentity === true;
 }
 
-export async function getGlobalGitIdentity(): Promise<GitIdentitySummary | null> {
-  const response = await runtimeFetch(buildUrl(`${API_BASE}/global-identity`, undefined));
+export async function getGlobalGitIdentity(directory?: string): Promise<GitIdentitySummary | null> {
+  const response = await runtimeFetch(`${API_BASE}/global-identity`, { directory });
   if (!response.ok) {
     throw new Error(`Failed to get global git identity: ${response.statusText}`);
   }

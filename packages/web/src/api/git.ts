@@ -8,7 +8,7 @@ import type {
 } from '@openchamber/ui/lib/api/types';
 
 export const createWebGitAPI = (): GitAPI => ({
-  managedSshCredentials,
+  managedSshCredentials: (intent, directory) => managedSshCredentials(intent, undefined, directory),
   configureTransportBinding: configureWebTransportBinding,
   removeTransportBinding: removeWebTransportBinding,
   configureAuxiliaryBinding: configureWebAuxiliaryBinding,

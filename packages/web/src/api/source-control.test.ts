@@ -493,6 +493,15 @@ describe('createWebSourceControlAPI', () => {
       .rejects.toThrow('invalid');
   });
 
+  it('lists instances on the selected Git settings machine', async () => {
+    const directory = '/nodes/a1b2c3d4e5f6@settings';
+    runtimeFetchMock.mockResolvedValueOnce(Response.json({ instances: [githubIdentity] }));
+    await expect(createWebSourceControlAPI({ fetch: runtimeFetchMock }).authInstances(directory)).resolves.toEqual([githubIdentity]);
+    expect(runtimeFetchMock).toHaveBeenCalledWith('/api/source-control/instances', expect.objectContaining({
+      query: new URLSearchParams({ directory }),
+    }));
+  });
+
   it('lists and normalizes available provider instances', async () => {
     runtimeFetchMock.mockResolvedValueOnce(Response.json({
       instances: [

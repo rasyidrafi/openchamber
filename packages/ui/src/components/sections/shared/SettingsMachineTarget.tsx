@@ -17,12 +17,13 @@ import { type MachineUnavailableReason, SettingsMachineUnavailable } from './Set
 export function SettingsMachineTarget({ area, children, scope, layout }: { area: SettingsTargetArea | null; children: React.ReactNode; scope: 'checkout' | 'machine'; layout: 'form' | 'split' }) {
   if (!area) return children;
   if (area === 'usage') return <SettingsPageScope area={area} layout={layout}>{children}</SettingsPageScope>;
-  const content = <MachineTargetGate area={area} scope={scope}>{children}</MachineTargetGate>;
-  return <SettingsTargetAreaContext.Provider value={area}>{area === 'opencode'
-    ? <SettingsPageScope area={area} layout={layout} checkout={scope === 'checkout'}>{content}</SettingsPageScope> : content}</SettingsTargetAreaContext.Provider>;
+  const checkout = area !== 'git' && scope === 'checkout';
+  const content = <MachineTargetGate area={area} scope={checkout ? 'checkout' : 'machine'}>{children}</MachineTargetGate>;
+  return <SettingsTargetAreaContext.Provider value={area}>{area === 'library' ? content :
+    <SettingsPageScope area={area} layout={layout} checkout={checkout}>{content}</SettingsPageScope>}</SettingsTargetAreaContext.Provider>;
 }
 
-function SettingsPageScope({ area, checkout, children, layout }: { area: 'opencode' | 'usage'; checkout?: boolean; children: React.ReactNode; layout: 'form' | 'split' }) {
+function SettingsPageScope({ area, checkout, children, layout }: { area: SettingsTargetArea; checkout?: boolean; children: React.ReactNode; layout: 'form' | 'split' }) {
   const target = useSettingsTarget(area, checkout ? 'checkout' : 'machine');
   const select = React.useContext(SettingsTargetSelection);
   const nodes = useMachines();

@@ -44,8 +44,10 @@ const resultSchema = z.union([
   }).strict(),
 ]);
 
-export const managedSshCredentials = async (intent: GitManagedSshIntent, fetch = runtimeFetch): Promise<GitManagedSshResult> => {
+export const managedSshCredentials = async (intent: GitManagedSshIntent, fetch = runtimeFetch, directory?: string): Promise<GitManagedSshResult> => {
+  if (directory && intent.operation !== 'inventory') return { status: 'unsupported', reason: 'host-setup-required' };
   const response = await fetch('/api/git/managed-ssh-credentials', {
+    directory,
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(intent),
   });
   if (!response.ok) throw new Error('Managed SSH inventory request failed');

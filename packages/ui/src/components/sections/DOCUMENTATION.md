@@ -1298,6 +1298,7 @@ that deletes the tunnels the page never read.
 - MCP integration matching uses source and server name because OpenCode owns its registration hash. Lookup retries cover registration completing after the first list read.
 - Runtime MCP status outranks store diagnostics. Policy-blocked servers use the page's blocked state because earlier runtime status is stale.
 - Web-search choice is locked when project configuration overrides the file Settings writes, since a write would immediately appear to revert. Configured providers no longer offered remain named so a missing plugin or typo stays visible.
+- Git starts on the Hub and keeps its own machine selection, independent of the active project and other Settings pages. Only the Hub uses the shared identity store. Switching machines remounts the editor and loads that machine's profiles, system identity, default, accounts and SSH inventory. Key discovery and import stay on the owning machine. Changes view, Gitmoji and gitignored file visibility remain global.
 - Failed account-list reads preserve an identity's stored account. Only explicit selection changes it; public author writes leave private migration fields to the server.
 - Managed SSH references stay opaque and display only safe labels. Mounting preserves the saved key; a runtime switch clears a reference belonging to another machine.
 - SSH key fields are omitted for other transports. Transport authentication and commit signing remain independent.

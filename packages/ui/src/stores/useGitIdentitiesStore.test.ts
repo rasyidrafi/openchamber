@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { configureRuntimeUrlResolver, getRuntimeUrlResolver, setRuntimeUrlResolver } from '@/lib/runtime-url';
 import { getRuntimeKey } from '@/lib/runtime-switch';
-import { useGitIdentitiesStore } from './useGitIdentitiesStore';
+import { createGitIdentitiesStore, useGitIdentitiesStore } from './useGitIdentitiesStore';
 
 const originalResolver = getRuntimeUrlResolver();
 const originalFetch = globalThis.fetch;
@@ -49,6 +49,38 @@ afterEach(() => {
 });
 
 describe('author profile storage', () => {
+  test('routes reads and writes to a paired machine without overwriting matching Hub profiles', async () => {
+    const directory = '/nodes/a1b2c3d4e5f6@settings';
+    const remote = createGitIdentitiesStore(directory);
+    useGitIdentitiesStore.setState({ profiles: [author], defaultGitIdentityId: author.id });
+    const requests: string[] = [];
+    globalThis.fetch = async (input, init) => {
+      const request = new Request(input, init);
+      expect(decodeURIComponent(request.headers.get('x-opencode-directory') ?? '')).toBe(directory);
+      const path = new URL(request.url).pathname;
+      requests.push(`${request.method} ${path}`);
+      if (path === '/api/git/default-identity') return Response.json(request.method === 'PUT' ? await request.json() : { defaultGitIdentityId: null });
+      if (path === '/api/git/global-identity') return Response.json(globalIdentityResponse);
+      if (request.method === 'GET') return Response.json([{ ...author, name: 'Remote' }]);
+      if (request.method === 'DELETE') return Response.json({ success: true });
+      return Response.json(await request.json());
+    };
+    const actions = remote.getState();
+    expect(await actions.loadProfiles()).toBe(true);
+    expect(await actions.loadGlobalIdentity()).toBe(true);
+    expect(await actions.loadDefaultGitIdentityId()).toBe(true);
+    expect(remote.getState().profiles[0].name).toBe('Remote');
+    expect(await actions.updateProfile(author.id, { name: 'Updated' })).toBe(true);
+    expect(await actions.setDefaultGitIdentityId('global')).toBe(true);
+    expect(await actions.deleteProfile(author.id)).toBe(true);
+    expect(await actions.createProfile({ ...author, id: 'other' })).toBe(true);
+    expect(remote.getState().profiles.map(profile => profile.id)).toEqual(['other']);
+    expect(useGitIdentitiesStore.getState().profiles).toEqual([author]);
+    expect(useGitIdentitiesStore.getState().defaultGitIdentityId).toBe(author.id);
+    expect(requests).toEqual(['GET /api/git/identities', 'GET /api/git/global-identity', 'GET /api/git/default-identity',
+      'PUT /api/git/identities/author-one', 'PUT /api/git/default-identity', 'DELETE /api/git/identities/author-one', 'POST /api/git/identities']);
+  });
+
   test('creates and updates only public author fields', async () => {
     expect(await useGitIdentitiesStore.getState().createProfile(author)).toBe(true);
     expect(JSON.parse(writes[0])).toEqual({ ...author, color: 'keyword', icon: 'branch' });

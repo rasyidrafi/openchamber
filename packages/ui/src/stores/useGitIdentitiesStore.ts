@@ -1,13 +1,7 @@
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 import { z } from 'zod';
-import {
-  getGitIdentities,
-  createGitIdentity,
-  updateGitIdentity,
-  deleteGitIdentity,
-  getGlobalGitIdentity,
-} from '@/lib/gitApi';
+import * as gitApi from '@/lib/gitApi';
 import type { GitIdentityProfile } from '@/lib/api/types';
 import {
   gitIdentityProfileIdSchema,
@@ -16,7 +10,10 @@ import {
   gitIdentitySummarySchema,
 } from '@/lib/api/git-identity';
 import { loadDesktopSettings, reportSettingsSaveState, updateDesktopSettings } from '@/lib/persistence';
-import { getRuntimeKey } from '@/lib/runtime-switch';
+import { captureRuntimeInstance, getRuntimeKey } from '@/lib/runtime-switch';
+import * as gitHttp from '@/lib/gitApiHttp';
+import { runtimeFetch } from '@/lib/runtime-fetch';
+import { nodeIdOfLocation } from '@/lib/locations/location';
 
 export type { GitIdentityProfile } from '@/lib/api/types';
 
@@ -44,46 +41,53 @@ type RuntimeToken = {
   generation: number;
 };
 
-let identityRuntimeGeneration = 0;
-let activeIdentityRuntimeKey = getRuntimeKey();
-let profilesLoadGeneration = 0;
-let profilesMutationRevision = 0;
-let globalIdentityLoadGeneration = 0;
-let defaultIdentityLoadGeneration = 0;
-let defaultIdentityMutationGeneration = 0;
-const profileMutationGenerations = new Map<string, number>();
-
-const captureRuntime = (): RuntimeToken => ({
-  runtimeKey: getRuntimeKey(),
-  generation: identityRuntimeGeneration,
-});
-
-const isRuntimeCurrent = (token: RuntimeToken): boolean => (
-  token.runtimeKey === getRuntimeKey()
-  && token.runtimeKey === activeIdentityRuntimeKey
-  && token.generation === identityRuntimeGeneration
-);
-
-const startProfileMutation = (id: string): RuntimeToken & { mutationGeneration: number } => {
-  const mutationGeneration = (profileMutationGenerations.get(id) ?? 0) + 1;
-  profileMutationGenerations.set(id, mutationGeneration);
-  profilesMutationRevision += 1;
-  return { ...captureRuntime(), mutationGeneration };
-};
-
-const isProfileMutationCurrent = (
-  token: RuntimeToken & { mutationGeneration: number },
-  id: string,
-): boolean => isRuntimeCurrent(token) && profileMutationGenerations.get(id) === token.mutationGeneration;
-
 const defaultIdentityIdSchema = z.union([gitIdentityProfileIdSchema, z.literal('')])
   .nullable()
   .transform((value) => value || null);
 
 const sameJson = (left: unknown, right: unknown): boolean => JSON.stringify(left) === JSON.stringify(right);
 
-export const useGitIdentitiesStore = create<GitIdentitiesStore>()(
-  devtools(
+async function machineDefault(directory: string, id?: string | null) {
+  const target = { directory, isCurrentVisit: captureRuntimeInstance() };
+  const response = await runtimeFetch('/api/git/default-identity', id === undefined ? target : {
+    ...target, method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ defaultGitIdentityId: id }),
+  });
+  if (!response.ok) throw new Error('Machine Git default unavailable');
+  const result = z.strictObject({ defaultGitIdentityId: defaultIdentityIdSchema }).parse(await response.json());
+  if (id !== undefined && result.defaultGitIdentityId !== id) throw new Error('Machine Git default was not saved');
+  return result;
+}
+
+export function createGitIdentitiesStore(directory?: string) {
+  if (directory !== undefined && !nodeIdOfLocation(directory)) throw new Error('Expected a paired machine');
+  const active = directory ? captureRuntimeInstance() : () => true;
+  const api = directory ? gitHttp : gitApi;
+  let identityRuntimeGeneration = 0;
+  let activeIdentityRuntimeKey = getRuntimeKey();
+  let profilesLoadGeneration = 0;
+  let profilesMutationRevision = 0;
+  let globalIdentityLoadGeneration = 0;
+  let defaultIdentityLoadGeneration = 0;
+  let defaultIdentityMutationGeneration = 0;
+  const profileMutationGenerations = new Map<string, number>();
+
+  const captureRuntime = (): RuntimeToken => ({ runtimeKey: getRuntimeKey(), generation: identityRuntimeGeneration });
+  const isRuntimeCurrent = (token: RuntimeToken): boolean => active() && token.runtimeKey === getRuntimeKey()
+    && token.runtimeKey === activeIdentityRuntimeKey && token.generation === identityRuntimeGeneration;
+
+  const startProfileMutation = (id: string): RuntimeToken & { mutationGeneration: number } => {
+    const mutationGeneration = (profileMutationGenerations.get(id) ?? 0) + 1;
+    profileMutationGenerations.set(id, mutationGeneration);
+    profilesMutationRevision += 1;
+    return { ...captureRuntime(), mutationGeneration };
+  };
+
+  const isProfileMutationCurrent = (
+    token: RuntimeToken & { mutationGeneration: number },
+    id: string,
+  ): boolean => isRuntimeCurrent(token) && profileMutationGenerations.get(id) === token.mutationGeneration;
+
+  return create<GitIdentitiesStore>()(devtools(
     (set, get) => ({
       selectedProfileId: null,
       defaultGitIdentityId: null,
@@ -94,12 +98,13 @@ export const useGitIdentitiesStore = create<GitIdentitiesStore>()(
       setSelectedProfile: (id) => set({ selectedProfileId: id }),
 
       loadProfiles: async () => {
+        if (!active()) return false;
         const runtime = captureRuntime();
         const loadGeneration = ++profilesLoadGeneration;
         const mutationRevision = profilesMutationRevision;
         set({ isLoading: true });
         try {
-          const profiles = gitIdentityProfilesSchema.parse(await getGitIdentities());
+          const profiles = gitIdentityProfilesSchema.parse(await api.getGitIdentities(directory));
           if (!isRuntimeCurrent(runtime) || loadGeneration !== profilesLoadGeneration) return false;
           if (mutationRevision === profilesMutationRevision) {
             set((state) => (sameJson(state.profiles, profiles) ? { isLoading: false } : { profiles, isLoading: false }));
@@ -115,10 +120,11 @@ export const useGitIdentitiesStore = create<GitIdentitiesStore>()(
       },
 
       loadGlobalIdentity: async () => {
+        if (!active()) return false;
         const runtime = captureRuntime();
         const loadGeneration = ++globalIdentityLoadGeneration;
         try {
-          const raw = await getGlobalGitIdentity();
+          const raw = await api.getGlobalGitIdentity(directory);
           const data = raw === null ? null : gitIdentitySummarySchema.parse(raw);
           if (!isRuntimeCurrent(runtime) || loadGeneration !== globalIdentityLoadGeneration) return false;
           const globalIdentity: GitIdentityProfile = {
@@ -139,11 +145,12 @@ export const useGitIdentitiesStore = create<GitIdentitiesStore>()(
       },
 
       loadDefaultGitIdentityId: async () => {
+        if (!active()) return false;
         const runtime = captureRuntime();
         const loadGeneration = ++defaultIdentityLoadGeneration;
         const mutationGeneration = defaultIdentityMutationGeneration;
         try {
-          const settings = await loadDesktopSettings();
+          const settings = await (directory ? machineDefault(directory) : loadDesktopSettings());
           if (!isRuntimeCurrent(runtime)) return false;
           const defaultId = defaultIdentityIdSchema.parse(settings?.defaultGitIdentityId ?? null);
           if (loadGeneration !== defaultIdentityLoadGeneration
@@ -158,12 +165,14 @@ export const useGitIdentitiesStore = create<GitIdentitiesStore>()(
       },
 
       setDefaultGitIdentityId: async (id) => {
+        if (!active()) return false;
         const runtime = captureRuntime();
         const mutationGeneration = ++defaultIdentityMutationGeneration;
         const value = defaultIdentityIdSchema.parse(id);
         try {
           const committed = value;
-          await updateDesktopSettings({ defaultGitIdentityId: value ?? '' });
+          if (directory) await machineDefault(directory, value);
+          else await updateDesktopSettings({ defaultGitIdentityId: value ?? '' });
           if (!isRuntimeCurrent(runtime) || mutationGeneration !== defaultIdentityMutationGeneration) return false;
           set({ defaultGitIdentityId: committed });
           return true;
@@ -175,6 +184,7 @@ export const useGitIdentitiesStore = create<GitIdentitiesStore>()(
       },
 
       createProfile: async (profileData) => {
+        if (!active()) return false;
         const profile: GitIdentityProfile = {
           ...profileData,
           id: profileData.id || `profile-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
@@ -184,7 +194,7 @@ export const useGitIdentitiesStore = create<GitIdentitiesStore>()(
         const token = startProfileMutation(profile.id);
         try {
           reportSettingsSaveState('saving');
-          const created = gitIdentityProfileSchema.parse(await createGitIdentity(profile));
+          const created = gitIdentityProfileSchema.parse(await api.createGitIdentity(profile, directory));
           if (created.id !== profile.id) throw new Error('Created Git identity profile ID does not match the request');
           if (!isProfileMutationCurrent(token, profile.id)) return false;
           set((state) => ({ profiles: [...state.profiles.filter((entry) => entry.id !== created.id), created] }));
@@ -199,12 +209,14 @@ export const useGitIdentitiesStore = create<GitIdentitiesStore>()(
       },
 
       updateProfile: async (id, updates) => {
+        if (!active()) return false;
         const existing = get().profiles.find((profile) => profile.id === id);
         if (!existing) return false;
         const token = startProfileMutation(id);
         try {
           reportSettingsSaveState('saving');
-          const updated = gitIdentityProfileSchema.parse(await updateGitIdentity(id, { ...existing, ...updates, id }));
+          const profile = { ...existing, ...updates, id };
+          const updated = gitIdentityProfileSchema.parse(await api.updateGitIdentity(id, profile, directory));
           if (updated.id !== id) throw new Error('Updated Git identity profile ID does not match the request');
           if (!isProfileMutationCurrent(token, id)) return false;
           set((state) => ({ profiles: state.profiles.map((profile) => profile.id === id ? updated : profile) }));
@@ -219,10 +231,11 @@ export const useGitIdentitiesStore = create<GitIdentitiesStore>()(
       },
 
       deleteProfile: async (id) => {
+        if (!active()) return false;
         const token = startProfileMutation(id);
         try {
           reportSettingsSaveState('saving');
-          await deleteGitIdentity(id);
+          await api.deleteGitIdentity(id, directory);
           if (!isProfileMutationCurrent(token, id)) return false;
           set((state) => ({
             profiles: state.profiles.filter((profile) => profile.id !== id),
@@ -262,6 +275,8 @@ export const useGitIdentitiesStore = create<GitIdentitiesStore>()(
         });
       },
     }),
-    { name: 'git-identities-store' },
-  ),
-);
+    { name: 'git-identities-store', enabled: directory ? false : undefined },
+  ));
+}
+
+export const useGitIdentitiesStore = createGitIdentitiesStore();

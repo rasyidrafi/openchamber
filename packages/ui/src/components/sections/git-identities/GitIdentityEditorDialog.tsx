@@ -1,4 +1,5 @@
 import React from 'react';
+import { useStore } from 'zustand';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SettingsChipGroup, SettingsStackedField, SETTINGS_FIELD_LABEL_CLASS, SETTINGS_HELPER_CLASS } from '@/components/sections/shared/SettingsSection';
@@ -24,7 +25,8 @@ import { useRuntimeAPIs } from '@/hooks/useRuntimeAPIs';
 import { buildManagedAccountOptions, getManagedCredentialSourceLabelKey } from '@/lib/source-control/identity';
 import { useSourceControlDescriptorOf, useSourceControlProviders } from '@/lib/source-control/providers/registry';
 import { ProviderIcon } from '@/components/sourceControl/ProviderIcon';
-import type { GitIdentityTransport } from '@/lib/api/types';
+import type { GitIdentityTransport, SourceControlIdentity } from '@/lib/api/types';
+import { SettingsDirectoryContext } from '@/hooks/useSettingsDirectory';
 import { cn } from '@/lib/utils';
 import { useI18n } from '@/lib/i18n';
 
@@ -68,21 +70,24 @@ const EditorRow: React.FC<{ label: React.ReactNode; info?: React.ReactNode; chil
 );
 
 interface GitIdentityEditorDialogProps {
+  identitiesStore?: typeof useGitIdentitiesStore;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   profileId: string | null;
 }
 
 export const GitIdentityEditorDialog: React.FC<GitIdentityEditorDialogProps> = ({
+  identitiesStore = useGitIdentitiesStore,
   open,
   onOpenChange,
   profileId,
 }) => {
   const { t } = useI18n();
-  const getProfileById = useGitIdentitiesStore((s) => s.getProfileById);
-  const createProfile = useGitIdentitiesStore((s) => s.createProfile);
-  const updateProfile = useGitIdentitiesStore((s) => s.updateProfile);
-  const deleteProfile = useGitIdentitiesStore((s) => s.deleteProfile);
+  const directory = React.useContext(SettingsDirectoryContext) ?? undefined;
+  const getProfileById = useStore(identitiesStore, (s) => s.getProfileById);
+  const createProfile = useStore(identitiesStore, (s) => s.createProfile);
+  const updateProfile = useStore(identitiesStore, (s) => s.updateProfile);
+  const deleteProfile = useStore(identitiesStore, (s) => s.deleteProfile);
 
   const [selectedProfile, setSelectedProfile] = React.useState<GitIdentityProfile | null>(null);
   const isNewProfile = profileId === 'new';
@@ -105,18 +110,29 @@ export const GitIdentityEditorDialog: React.FC<GitIdentityEditorDialogProps> = (
   const { sourceControl } = useRuntimeAPIs();
   const providers = useSourceControlProviders();
   const descriptorOf = useSourceControlDescriptorOf();
-  const identities = useSourceControlAuthStore((state) => state.identities);
+  const localIdentities = useSourceControlAuthStore((state) => state.identities);
+  const [remoteIdentities, setRemoteIdentities] = React.useState<SourceControlIdentity[]>([]);
+  const identities = directory ? remoteIdentities : localIdentities;
   const authEntries = useSourceControlAuthStore((state) => state.entries);
   const refreshAccounts = useSourceControlAuthStore((state) => state.refreshAll);
+  const refreshStatus = useSourceControlAuthStore((state) => state.refreshStatus);
   React.useEffect(() => {
-    if (open && !isGlobalProfile) void refreshAccounts(sourceControl);
-  }, [open, isGlobalProfile, refreshAccounts, sourceControl]);
+    if (!open || isGlobalProfile) return;
+    if (!directory) { void refreshAccounts(sourceControl); return; }
+    let current = true;
+    void sourceControl.authInstances(directory).then(instances => {
+      if (!current) return;
+      setRemoteIdentities(instances);
+      for (const identity of instances) void refreshStatus(sourceControl, { ...identity, directory }, { force: true });
+    }).catch(() => { if (current) toast.error(t('common.unavailable')); });
+    return () => { current = false; };
+  }, [open, isGlobalProfile, directory, refreshAccounts, refreshStatus, sourceControl, t]);
 
   const accountOptions = React.useMemo(() => identities.flatMap((identity) => {
-    const entry = authEntries[getSourceControlAuthKey(identity)];
+    const entry = authEntries[getSourceControlAuthKey({ ...identity, directory })];
     if (!entry?.hasChecked || entry.status?.status !== 'connected') return [];
     return buildManagedAccountOptions(identity, descriptorOf(identity.provider), entry.status.accounts, (account) => t(getManagedCredentialSourceLabelKey(account.source)));
-  }), [authEntries, descriptorOf, identities, t]);
+  }), [authEntries, descriptorOf, identities, directory, t]);
   const selectedAccount = accountOptions.find((option) => option.key === accountKey) ?? null;
   const storedAccount = selectedProfile?.account && accountKey === accountOptionKey(selectedProfile.account)
     ? selectedProfile.account
@@ -408,7 +424,7 @@ export const GitIdentityEditorDialog: React.FC<GitIdentityEditorDialogProps> = (
 
                 <EditorRow label={t('settings.gitIdentities.editor.field.sshKey')} info={t('settings.sourceControl.ssh.hostSetupHint')}>
                   {transport === 'ssh' ? (
-                    <ManagedSshCredentials selection={{ value: sshCredentialId, onChange: setSshCredentialId }} />
+                    <ManagedSshCredentials directory={directory} selection={{ value: sshCredentialId, onChange: setSshCredentialId }} />
                   ) : (
                     <div className="flex min-w-0 flex-1 flex-col gap-2">
                       <SettingsStackedField label={t('settings.sourceControl.ssh.passphrase')}
