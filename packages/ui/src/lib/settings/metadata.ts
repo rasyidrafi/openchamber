@@ -90,7 +90,7 @@ export const SETTINGS_PAGE_METADATA: readonly SettingsPageMeta[] = [
   {
     slug: 'remote-instances',
     title: 'Machines',
-    group: 'projects',
+    group: 'general',
     kind: 'single',
     keywords: ['machine', 'machines', 'computer', 'ssh', 'remote', 'instance', 'instances', 'tunnel', 'tunnels', 'forwarding', 'connection', 'hub'],
     isAvailable: (ctx) => !ctx.isVSCode && (ctx.remoteMachines !== false || ctx.devicesBlocked !== true),
