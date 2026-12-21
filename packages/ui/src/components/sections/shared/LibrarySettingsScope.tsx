@@ -13,6 +13,7 @@ import type { LibraryPage, LibraryTarget } from '@/lib/settings/library-target';
 import { captureSettingsTarget, selectSettingsTarget, SettingsTargetAreaContext, SettingsTargetSelection, useSettingsTarget } from '@/lib/settings/machine-target';
 import { useProjectsStore } from '@/stores/useProjectsStore';
 import { SettingsProjectSelector } from './SettingsProjectSelector';
+import { SettingsScopeLayout } from './SettingsPageLayout';
 import { MachineSelect, SettingsScopeBar, SettingsScopeLabel, SettingsScopeTrigger } from './SettingsScopeBar';
 import { useHubName } from '@/hooks/useHub';
 import { LibraryBulkText } from './LibraryBulkText';
@@ -22,8 +23,9 @@ const ALL = 'all';
 const LOCAL = 'local';
 const GLOBAL = 'global';
 
-export function LibrarySettingsScope({ page, bulk, bulkProject, dirty, setBulk, setBulkProject, setDirty, children }: {
+export function LibrarySettingsScope({ page, layout, bulk, bulkProject, dirty, setBulk, setBulkProject, setDirty, children }: {
   page: LibraryPage;
+  layout: 'form' | 'split';
   bulk: boolean;
   bulkProject: string | null;
   dirty: boolean;
@@ -67,8 +69,8 @@ export function LibrarySettingsScope({ page, bulk, bulkProject, dirty, setBulk, 
   const projectLabel = (name: string) => <SettingsScopeLabel icon={<Icon name="folder" className="h-3.5 w-3.5 shrink-0" />}>{name}</SettingsScopeLabel>;
   const projectScoped = Boolean(bulk ? bulkProject : target.directory);
   return (
-    <div className="flex h-full w-full min-h-0 min-w-0 flex-1 flex-col">
-      <div className="@container shrink-0 space-y-2 px-4 py-3">
+    <SettingsScopeLayout layout={bulk ? 'bulk' : layout} header={(
+      <>
         <SettingsScopeBar project={bulk ? (
             <Select value={bulkProject ?? GLOBAL} onValueChange={(value) => { if (value && !dirty) setBulkProject(value === GLOBAL ? null : value); }}>
               <SettingsScopeTrigger disabled={dirty} aria-label={t('settings.common.scope.project')}>
@@ -86,12 +88,11 @@ export function LibrarySettingsScope({ page, bulk, bulkProject, dirty, setBulk, 
             </Select>
           )} machine={<MachineSelect bulk nodes={[...nodes.values()]} value={bulk ? ALL : target.machine ?? LOCAL} disabled={dirty} onChange={changeMachine} />} />
         <p className="typography-meta text-muted-foreground">{t(projectScoped ? 'settings.library.scope.projectOverrides' : 'settings.library.scope.globalDefaults')}</p>
-      </div>
-      <div className="min-h-0 flex-1 overflow-hidden">
-        {bulk ? <BulkScope key={JSON.stringify([page, bulkProject])} page={page} projectPath={bulkProject} projectId={selected?.id ?? null} dirty={dirty} setDirty={setDirty} /> : children}
-      </div>
+      </>
+    )}>
+      {bulk ? <BulkScope key={JSON.stringify([page, bulkProject])} page={page} projectPath={bulkProject} projectId={selected?.id ?? null} dirty={dirty} setDirty={setDirty} /> : children}
       {dialog}
-    </div>
+    </SettingsScopeLayout>
   );
 }
 

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import { ScrollableOverlay } from '@/components/ui/ScrollableOverlay';
+import { SettingsContentFrame } from '@/components/sections/shared/SettingsPageLayout';
 
 export const SettingsSplitStage = ({ showSidebar, sidebar, content }: {
   showSidebar: boolean;
@@ -15,9 +16,9 @@ export const SettingsSplitStage = ({ showSidebar, sidebar, content }: {
       </ScrollableOverlay>
     </div>
     {content === null ? null : (
-      <ScrollableOverlay outerClassName="flex-1 min-h-0" className="bg-background" disableHorizontal>
+      <SettingsContentFrame outerClassName="flex-1 min-h-0">
         <ErrorBoundary>{content}</ErrorBoundary>
-      </ScrollableOverlay>
+      </SettingsContentFrame>
     )}
   </div>
 );

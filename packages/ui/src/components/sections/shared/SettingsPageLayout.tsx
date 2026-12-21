@@ -11,6 +11,52 @@ import {
   SETTINGS_PAGE_TITLE_CLASS,
 } from '@/components/sections/shared/SettingsSection';
 
+const FORM_WIDTH = 'mx-auto max-w-[840px] px-6 @3xl:px-12';
+const ScopedForm = React.createContext(false);
+
+export function SettingsContentFrame({ outerClassName, verticalTrackStart, children }: {
+  outerClassName: string;
+  verticalTrackStart?: number;
+  children: React.ReactNode;
+}) {
+  const scoped = React.useContext(ScopedForm);
+  return (
+    <ScrollableOverlay
+      outerClassName={cn(outerClassName, scoped && 'overlay-scrollbar-wrapper--no-gutter')}
+      className="bg-background"
+      disableHorizontal
+      verticalTrackStart={verticalTrackStart}
+    >
+      {children}
+    </ScrollableOverlay>
+  );
+}
+
+export function SettingsScopeLayout({ layout, header, children }: {
+  layout: 'form' | 'split' | 'bulk';
+  header: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  const form = layout === 'form';
+  const headerClass = {
+    form: cn(FORM_WIDTH, 'pt-6 @3xl:pt-8 pb-5'),
+    split: 'px-3 pt-3 pb-1',
+    bulk: 'px-4 pt-3 pb-2',
+  }[layout];
+  return (
+    <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
+      <div className={cn('@container shrink-0', form && 'overlay-scrollbar-wrapper')}>
+        <div className={cn('space-y-2', headerClass)}>
+          {header}
+        </div>
+      </div>
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        <ScopedForm.Provider value={form}>{children}</ScopedForm.Provider>
+      </div>
+    </div>
+  );
+}
+
 interface SettingsPageLayoutProps {
   children: React.ReactNode;
   title?: React.ReactNode;
@@ -41,6 +87,7 @@ export const SettingsPageLayout: React.FC<SettingsPageLayoutProps> = ({
   fillHeight = false,
 }) => {
   const scrollbarTopClearance = React.useContext(SettingsScrollbarTopClearanceContext);
+  const scoped = React.useContext(ScopedForm);
   const { isMobile } = useDeviceInfo();
   const hasHeader = title != null || description != null || headerEnd != null || showSaveStatus;
   const isPlainTitle = typeof title === 'string' || typeof title === 'number';
@@ -54,7 +101,8 @@ export const SettingsPageLayout: React.FC<SettingsPageLayoutProps> = ({
     >
       <div
         className={cn(
-          'mx-auto max-w-[840px] space-y-0 px-6 py-6 @3xl:px-12 @3xl:py-8',
+          FORM_WIDTH, 'space-y-0 pb-6 @3xl:pb-8',
+          !scoped && 'pt-6 @3xl:pt-8',
           fillHeight && 'flex w-full flex-1 flex-col',
           '[&>section:first-of-type]:border-t-0 [&>section:first-of-type]:pt-0',
           className

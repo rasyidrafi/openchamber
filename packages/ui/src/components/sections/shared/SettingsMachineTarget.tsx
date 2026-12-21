@@ -2,6 +2,7 @@ import React from 'react';
 import { useHubName } from '@/hooks/useHub';
 import { useMachines } from '@/hooks/useMachines';
 import { SettingsProjectSelector } from './SettingsProjectSelector';
+import { SettingsScopeLayout } from './SettingsPageLayout';
 import { MachineSelect, SettingsScopeBar } from './SettingsScopeBar';
 import { MachineCredentialLock, useMachineSettingsSupport } from '@/hooks/useMachineSettingsSupport';
 import { SettingsDirectoryContext } from '@/hooks/useSettingsDirectory';
@@ -13,15 +14,15 @@ import { retryMachine } from '@/lib/locations/nodes-api';
 import { refreshRecentGlobalSessions } from '@/stores/useGlobalSessionsStore';
 import { type MachineUnavailableReason, SettingsMachineUnavailable } from './SettingsMachineUnavailable';
 
-export function SettingsMachineTarget({ area, children, scope }: { area: SettingsTargetArea | null; children: React.ReactNode; scope: 'checkout' | 'machine' }) {
+export function SettingsMachineTarget({ area, children, scope, layout }: { area: SettingsTargetArea | null; children: React.ReactNode; scope: 'checkout' | 'machine'; layout: 'form' | 'split' }) {
   if (!area) return children;
-  if (area === 'usage') return <SettingsPageScope area={area}>{children}</SettingsPageScope>;
+  if (area === 'usage') return <SettingsPageScope area={area} layout={layout}>{children}</SettingsPageScope>;
   const content = <MachineTargetGate area={area} scope={scope}>{children}</MachineTargetGate>;
   return <SettingsTargetAreaContext.Provider value={area}>{area === 'opencode'
-    ? <SettingsPageScope area={area} checkout={scope === 'checkout'}>{content}</SettingsPageScope> : content}</SettingsTargetAreaContext.Provider>;
+    ? <SettingsPageScope area={area} layout={layout} checkout={scope === 'checkout'}>{content}</SettingsPageScope> : content}</SettingsTargetAreaContext.Provider>;
 }
 
-function SettingsPageScope({ area, checkout, children }: { area: 'opencode' | 'usage'; checkout?: boolean; children: React.ReactNode }) {
+function SettingsPageScope({ area, checkout, children, layout }: { area: 'opencode' | 'usage'; checkout?: boolean; children: React.ReactNode; layout: 'form' | 'split' }) {
   const target = useSettingsTarget(area, checkout ? 'checkout' : 'machine');
   const select = React.useContext(SettingsTargetSelection);
   const nodes = useMachines();
@@ -29,10 +30,9 @@ function SettingsPageScope({ area, checkout, children }: { area: 'opencode' | 'u
   const machine = nodes.length || target.machine ? <MachineSelect nodes={nodes} value={target.machine ?? 'local'}
     onChange={id => select?.(area, id === 'local' ? null : id, null)} /> : null;
   if (!machine && !project) return children;
-  return <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
-    <div className="shrink-0 px-4 py-3"><SettingsScopeBar project={project} machine={machine} /></div>
-    <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">{children}</div>
-  </div>;
+  return <SettingsScopeLayout layout={layout} header={<SettingsScopeBar project={project} machine={machine} />}>
+    {children}
+  </SettingsScopeLayout>;
 }
 
 function MachineTargetGate({ area, children, scope }: { area: SettingsTargetArea; children: React.ReactNode; scope: 'checkout' | 'machine' }) {

@@ -56,7 +56,7 @@ import type { OpenChamberSection } from '@/components/sections/openchamber/types
 import { OpenChamberPage } from '@/components/sections/openchamber/OpenChamberPage';
 import { useSettingsSearchAvailability } from '@/lib/settings/search-availability';
 import { AboutSettings } from '@/components/sections/openchamber/AboutSettings';
-import { SettingsPageLayout } from '@/components/sections/shared/SettingsPageLayout';
+import { SettingsContentFrame, SettingsPageLayout } from '@/components/sections/shared/SettingsPageLayout';
 import { SettingsScrollbarTopClearanceContext } from '@/components/sections/shared/settingsScrollbarClearance';
 import {
   SETTINGS_SECTION_TITLE_CLASS,
@@ -853,11 +853,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
     );
   };
 
+  const scopeLayout = activePageMeta?.kind === 'split' && !(isMobile && mobileStage === 'page-content') ? 'split' : 'form';
   const withMachineTarget = (content: React.ReactNode) => runtimeCtx.isVSCode ? content :
-    <SettingsMachineTarget area={settingsSlug === 'usage' ? 'usage' : area} scope={scope}>{content}</SettingsMachineTarget>;
+    <SettingsMachineTarget area={settingsSlug === 'usage' ? 'usage' : area} scope={scope} layout={scopeLayout}>{content}</SettingsMachineTarget>;
 
   const renderTargetedContent = (content: React.ReactNode) => targeted && isLibraryPage(settingsSlug)
-    ? <LibrarySettingsScope key={libraryRuntime} page={settingsSlug} bulk={libraryBulk} bulkProject={bulkProject} setBulkProject={setBulkProject} dirty={libraryDirty} setBulk={setLibraryBulk} setDirty={setLibraryDirty}>
+    ? <LibrarySettingsScope key={libraryRuntime} page={settingsSlug} layout={scopeLayout} bulk={libraryBulk} bulkProject={bulkProject} setBulkProject={setBulkProject} dirty={libraryDirty} setBulk={setLibraryBulk} setDirty={setLibraryDirty}>
         {!libraryBulk && withMachineTarget(content)}
       </LibrarySettingsScope>
     : withMachineTarget(content);
@@ -888,12 +889,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
       );
     }
 
-    const content = renderPageContent(settingsSlug);
-
     return (
-      <ScrollableOverlay outerClassName="flex-1 min-h-0" className="bg-background" disableHorizontal>
-        <ErrorBoundary>{content}</ErrorBoundary>
-      </ScrollableOverlay>
+      <SettingsContentFrame outerClassName="flex-1 min-h-0">
+        <ErrorBoundary>{renderPageContent(settingsSlug)}</ErrorBoundary>
+      </SettingsContentFrame>
     );
   };
 
@@ -923,9 +922,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
     }
 
     return (
-      <ScrollableOverlay outerClassName="h-full min-h-0" className="bg-background" disableHorizontal verticalTrackStart={scrollbarTopClearance}>
+      <SettingsContentFrame outerClassName="h-full min-h-0" verticalTrackStart={scrollbarTopClearance}>
         {content}
-      </ScrollableOverlay>
+      </SettingsContentFrame>
     );
   };
 

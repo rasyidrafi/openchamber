@@ -23,8 +23,12 @@ export function SettingsScopeBar({ project, machine }: { project?: React.ReactNo
   return <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 typography-ui-label text-muted-foreground">
     <span>{t('settings.scope.applying')}</span>
     {project}
-    {project && machine && <span>{t('settings.library.scope.across')}</span>}
-    {machine}
+    {project && machine ? (
+      <div className="flex min-w-0 items-center gap-3">
+        <span>{t('settings.library.scope.across')}</span>
+        {machine}
+      </div>
+    ) : machine}
   </div>;
 }
 
