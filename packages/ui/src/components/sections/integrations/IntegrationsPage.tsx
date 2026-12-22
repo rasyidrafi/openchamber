@@ -1,7 +1,7 @@
 import React from 'react';
 import { SettingsPageLayout } from '@/components/sections/shared/SettingsPageLayout';
 import { SettingsSection, SettingsLoading } from '@/components/sections/shared/SettingsSection';
-import { MachineSelect } from '../shared/SettingsScopeBar';
+import { MachineSelect, SettingsScopeBar } from '../shared/SettingsScopeBar';
 import { useMachines } from '@/hooks/useMachines';
 import { useStore } from 'zustand';
 import { ExtensionScope, useExtensionScope } from '../extensions/extensionScope';
@@ -49,7 +49,11 @@ export const IntegrationsPage: React.FC = () => {
       namedBySidebar
       showSaveStatus
       headerEnd={canBrowseCatalog || selectable ? <>
-        {selectable ? <div className="me-auto flex min-w-0"><MachineSelect nodes={nodes} value={machine} onChange={setMachine} /></div> : null}
+        {selectable ? (
+          <div className="me-auto flex min-w-0">
+            <SettingsScopeBar machine={<MachineSelect nodes={nodes} value={machine} onChange={setMachine} />} />
+          </div>
+        ) : null}
         {canBrowseCatalog ? (
         <Button
           type="button"

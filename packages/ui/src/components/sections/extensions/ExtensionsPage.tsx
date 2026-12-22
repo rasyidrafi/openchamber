@@ -1,7 +1,7 @@
 import React from 'react';
 import { useStore } from 'zustand';
 import { useMachines } from '@/hooks/useMachines';
-import { MachineSelect } from '../shared/SettingsScopeBar';
+import { MachineSelect, SettingsScopeBar } from '../shared/SettingsScopeBar';
 import { SettingsLoading } from '../shared/SettingsSection';
 import { ExtensionScope, useExtensionScope, closeExtensionTabs, useGuestIconSrc } from './extensionScope';
 import { isVSCodeRuntime } from '@/lib/desktop';
@@ -1105,7 +1105,7 @@ const ExtensionList = ({ onMachine }: { onMachine: (id: string) => void }) => {
           <div className="flex w-full min-w-0 items-center justify-end gap-2">
             {!isVSCodeRuntime() && (nodes.length > 0 || directory) ? (
               <div className="me-auto flex min-w-0">
-                <MachineSelect nodes={nodes} value={machine} onChange={onMachine} disabled={busy} />
+                <SettingsScopeBar machine={<MachineSelect nodes={nodes} value={machine} onChange={onMachine} disabled={busy} />} />
               </div>
             ) : null}
             {enterpriseMode ? null : (
