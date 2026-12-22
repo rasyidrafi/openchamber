@@ -1,7 +1,8 @@
 import { useUIStore } from '@/stores/useUIStore';
 import type { SettingsSearchItem } from './search';
+import { agentTools } from './agentTools';
 
-export const OPENCHAMBER_TOOLS_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
+const items: readonly SettingsSearchItem[] = [
   {
     id: 'sessions.agent-control-tool',
     page: 'general',
@@ -164,9 +165,16 @@ export const OPENCHAMBER_TOOLS_SEARCH_ITEMS: readonly SettingsSearchItem[] = [
   {
     id: 'sessions.lead-auto-compact',
     page: 'general',
-    titleKey: 'settings.openchamber.tools.field.leadCompaction',
+    titleKey: 'settings.openchamber.tools.name.compact',
     descriptionKey: 'settings.openchamber.tools.field.leadCompactionSummary',
     keywords: ['lead', 'leads', 'compact', 'compaction', 'shorten', 'context', 'sleep', 'idle', 'automatic', 'auto'],
     isAvailable: (ctx) => !ctx.isVSCode,
   },
 ];
+
+export const OPENCHAMBER_TOOLS_SEARCH_ITEMS: readonly SettingsSearchItem[] = items.map(item => {
+  const tool = agentTools.find(entry => entry.item === item.id);
+  if (!tool || item.titleKey === undefined) return item;
+  const aliases = tool.action === 'openchamber' ? ['openchamber_lead', 'openchamber_squad', 'delegation'] : [];
+  return { ...item, titleKey: tool.label, keywords: [...(item.keywords ?? []), tool.action, ...aliases] };
+});

@@ -1,18 +1,21 @@
 import React from 'react';
 import { useI18n, type I18nKey } from '@/lib/i18n';
+import { agentToolGroups } from '@/lib/settings/agentTools';
+import { ToolAccess, ToolAccessScope } from './ToolAccess';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ModelSelector } from '../agents/ModelSelector';
 import { AgentSelector } from '../commands/AgentSelector';
 import { FieldLayers } from '../shared/FieldLayers';
-import { SettingsSection, SettingsFieldRow, SettingsCheckboxRow, SETTINGS_SELECT_ROW_TRIGGER_CLASS } from '../shared/SettingsSection';
+import { SettingsSection, SettingsControlGroup, SettingsFieldRow, SettingsCheckboxRow, SETTINGS_SELECT_ROW_TRIGGER_CLASS } from '../shared/SettingsSection';
 import type { Editor } from './MachineScope';
 import type { Value } from './machineFields';
 
 type Choice = readonly [string | number, string];
 type FieldProps = {
   editor: Editor; field: string; label: I18nKey; item?: string;
+  description?: string; footer?: React.ReactNode;
   options?: readonly Choice[]; picker?: 'model' | 'agent'; disabled?: boolean;
 };
 
@@ -36,7 +39,7 @@ function Draft({ label, value, mixed, disabled, submit }: {
   </>;
 }
 
-export function MachineField({ editor, field, label, options, picker, item, disabled: blocked }: FieldProps) {
+export function MachineField({ editor, field, label, options, picker, item, description, footer, disabled: blocked }: FieldProps) {
   const { t } = useI18n();
   const { rows, save } = editor;
   const first = rows[0];
@@ -51,7 +54,7 @@ export function MachineField({ editor, field, label, options, picker, item, disa
   const layers = mixed && <FieldLayers label={title} disabled={disabled} apply={() => submit(value)}
     entries={rows.map(({ id, name, fields }) => ({ id, name, raw: fields[field], value: display(fields[field]) }))} />;
   if (value === true || value === false) return <SettingsCheckboxRow settingsItem={item} label={title} ariaLabel={title} labelAccessory={layers}
-    checked={!mixed && value} indeterminate={mixed} disabled={disabled} onChange={submit} />;
+    description={description} footer={footer} checked={!mixed && value} indeterminate={mixed} disabled={disabled} onChange={submit} />;
   const current = mixed ? '' : String(value);
   const slash = current.indexOf('/');
   return <SettingsFieldRow settingsItem={item} label={title} labelAccessory={layers}>
@@ -134,6 +137,18 @@ export function ContextFields({ editor }: { editor: Editor }) {
 
 export function GeneralFields({ editor }: { editor: Editor }) {
   const { t } = useI18n();
+  const tools = agentToolGroups.map(group => {
+    const available = group.tools.filter(tool => editor.rows.every(row => row.fields[tool.enabled] === true || row.fields[tool.enabled] === false));
+    if (!available.length) return null;
+    return <SettingsControlGroup key={group.title} title={t(group.title)} contentClassName="space-y-3">
+      {available.map(tool => <MachineField key={tool.action} editor={editor} field={tool.enabled} label={tool.label} item={tool.item}
+        description={t(tool.summary)} footer={<>
+          {editor.rows.length === 1 && editor.rows[0].fields[tool.enabled] === true && <ToolAccess item={tool.item} />}
+          {tool.action === 'openchamber' && <MachineField editor={editor} field="leadsAutoCompact" item="sessions.lead-auto-compact" label="settings.openchamber.tools.name.compact" />}
+          {tool.action === 'openchamber_memory' && editor.rows.every(row => row.fields.agentMemoryToolEnabled) && <MachineField editor={editor} field="agentMemoryDreamingEnabled" label="settings.openchamber.tools.dreaming.label" />}
+        </>} />)}
+    </SettingsControlGroup>;
+  });
   const shells = ['auto', 'bash', 'zsh', 'sh', 'fish', 'pwsh', 'powershell', 'cmd', 'dash', 'ksh', 'nu'];
   return <>
     <SettingsSection title={t('settings.openchamber.opencodeCli.title')}>
@@ -148,13 +163,8 @@ export function GeneralFields({ editor }: { editor: Editor }) {
     <SettingsSection title={t('settings.outboundProxy.title')}>
       <MachineField editor={editor} field="outboundProxyUrl" label="settings.outboundProxy.url" />
     </SettingsSection>
-    <SettingsSection title={t('settings.openchamber.tools.title')}>
-      {(['Control', 'Schedule', 'Web', 'Render', 'Image', 'Notify', 'Usage', 'Knowledge', 'Memory', 'Secret', 'Workflow'] as const).map(tool =>
-        <MachineField key={tool} editor={editor} field={`agent${tool}ToolEnabled`} label={`settings.openchamber.tools.field.agent${tool}ToolAria`} />)}
-      <MachineField editor={editor} field="agentTerminalToolEnabled" label="settings.openchamber.tools.field.agentTerminalTool" />
-      <MachineField editor={editor} field="agentActionsToolEnabled" label="settings.openchamber.tools.field.agentActionsTool" />
-      <MachineField editor={editor} field="leadsAutoCompact" label="settings.openchamber.tools.field.leadCompaction" />
-      {editor.rows.every(row => row.fields.agentMemoryToolEnabled) && <MachineField editor={editor} field="agentMemoryDreamingEnabled" label="settings.openchamber.tools.dreaming.label" />}
+    <SettingsSection title={t('settings.openchamber.tools.title')} contentClassName="space-y-6">
+      {editor.rows.length === 1 ? <ToolAccessScope machine={editor.rows[0].id}>{tools}</ToolAccessScope> : tools}
     </SettingsSection>
   </>;
 }

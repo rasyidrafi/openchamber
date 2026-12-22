@@ -1106,6 +1106,16 @@ the documented way to keep a server configured but inactive, and the page's
 
 ### Agent permissions
 
+The Hub's OpenChamber Tools switches apply to the machine. Counts describe
+the visible agents in the indicated OpenCode scope only. One `agent.list`
+read supplies the ordered permission rules and omits disabled agents. A failed
+or empty catalog cannot establish that all agents deny a tool. An Ask rule or
+a resource exception can keep an action available. Lead and Squad share the
+`openchamber` permission and still depend on the session role. A link from a
+project count opens that project's agent editor; ordinary visits start global.
+Neither direction changes permissions or enables tools. Paired agent settings
+and VS Code must not use the Hub's local switches to infer availability.
+
 Settings lists hidden custom agents so their files remain editable, renameable, and deletable. Hidden built-in agents stay out of Settings, and all hidden agents stay out of the composer pickers. Duplicate and rename read the stored entry and preserve its `hidden` flag.
 
 OpenCode 2 replaced the v1 `permission` map (`bash`/`task`/`list`/`lsp` keys with

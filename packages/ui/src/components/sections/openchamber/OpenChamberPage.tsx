@@ -1,4 +1,6 @@
 import React from 'react';
+import { ToolOrigin } from '@/hooks/useToolAccess';
+import { nodeIdOfLocation } from '@/lib/locations/location';
 import { OpenChamberVisualSettings } from './OpenChamberVisualSettings';
 import { DeletionDialogSetting, SessionRetentionSettings } from './SessionRetentionSettings';
 import { SessionCostSettings } from './SessionCostSettings';
@@ -46,16 +48,17 @@ const useRuntimeEndpointEpoch = (): number => {
 
 interface OpenChamberPageProps {
     section: OpenChamberSection;
+    toolDirectory?: string | null;
 }
 
-export const OpenChamberPage: React.FC<OpenChamberPageProps> = ({ section }) => {
+export const OpenChamberPage: React.FC<OpenChamberPageProps> = ({ section, toolDirectory }) => {
     const { t } = useI18n();
     const runtimeEndpointEpoch = useRuntimeEndpointEpoch();
 
     const renderSectionContent = () => {
         switch (section) {
             case 'general':
-                return <GeneralSectionContent />;
+                return <GeneralSectionContent key={runtimeEndpointEpoch} toolDirectory={toolDirectory} />;
             case 'visual':
                 return <VisualSectionContent />;
             case 'chat':
@@ -109,7 +112,9 @@ const ShortcutsSectionContent: React.FC = () => {
     return <KeyboardShortcutsSettings />;
 };
 
-const GeneralSectionContent: React.FC = () => {
+const GeneralSectionContent: React.FC<Pick<OpenChamberPageProps, 'toolDirectory'>> = ({ toolDirectory }) => {
+    const [origin] = React.useState(toolDirectory);
+    const initialMachine = nodeIdOfLocation(origin) ?? undefined;
     const { t } = useI18n();
     const paired = useHasPairedMachines() && !isVSCodeRuntime();
     const isVSCode = isVSCodeRuntime();
@@ -135,16 +140,16 @@ const GeneralSectionContent: React.FC = () => {
             <GeneralConnectionAndPrivacySettings />
         </>
     );
-    if (!paired) return preferences;
-    return <ScopeTabs page="general" tabs={[
+    if (!paired && !initialMachine) return <ToolOrigin.Provider value={origin}>{preferences}</ToolOrigin.Provider>;
+    return <ToolOrigin.Provider value={origin}><ScopeTabs page="general" tabs={[
       { label: t('helpDialog.section.interface'), content: preferences },
-      { label: t('settings.library.scope.machine'), content: <MachineScope bulk>{target => target.machine === 'local' ? <>
+      { label: t('settings.library.scope.machine'), content: <MachineScope bulk initialMachine={initialMachine}>{target => target.machine === 'local' ? <>
         <OpenCodeCliSettings /><TerminalSection shellOnly />
         <SettingsAnchorGate id="general.outbound-proxy"><OutboundProxySettings /></SettingsAnchorGate>
         <OpenChamberToolsSettings />
       </> : <MachineEditor area="general" target={target}>{editor => <GeneralFields editor={editor} />}</MachineEditor>}</MachineScope> },
       { label: t('settings.environment.user.title'), content: <MachineScope>{target => <EnvironmentVariablesSettings directory={target.targets[0].directory} />}</MachineScope> },
-    ]} />;
+    ]} /></ToolOrigin.Provider>;
 };
 
 const VisualSectionContent: React.FC = () => {

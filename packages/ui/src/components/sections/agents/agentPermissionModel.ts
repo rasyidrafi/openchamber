@@ -1,5 +1,6 @@
 import type { PermissionEffect, PermissionRule } from '@/stores/useAgentsStore';
-
+import { matchesWildcard } from '@/lib/opencode/projection';
+import { agentTools } from '@/lib/settings/agentTools';
 
 export const EFFECTS: PermissionEffect[] = ['allow', 'ask', 'deny'];
 
@@ -18,7 +19,23 @@ export const BUILTIN_ACTIONS = [
   'external_directory',
 ] as const;
 
-export const OPENCHAMBER_ACTIONS = ['openchamber', 'openchamber_schedule', 'openchamber_web', 'openchamber_memory', 'openchamber_knowledge', 'openchamber_notify', 'openchamber_usage', 'openchamber_actions', 'openchamber_render', 'openchamber_image', 'openchamber_secret'] as const;
+export const OPENCHAMBER_ACTIONS = agentTools.map(tool => tool.action);
+
+export function toolPermission(action: string, rules: readonly PermissionRule[]): PermissionEffect | 'mixed' {
+  let effect: PermissionEffect = 'allow';
+  const exceptions: PermissionRule[] = [];
+  for (let index = rules.length - 1; index >= 0; index--) {
+    const rule = rules[index];
+    if (rule.action !== '*' && rule.action !== action && !matchesWildcard(action, rule.action, false)) continue;
+    if (/^\*+(?: \*)?$/.test(rule.resource)) {
+      effect = rule.effect;
+      break;
+    }
+    if (!exceptions.some(later => later.resource === rule.resource ||
+      (!/[?*]/.test(rule.resource) && matchesWildcard(rule.resource, later.resource, false)))) exceptions.push(rule);
+  }
+  return exceptions.some(rule => rule.effect !== effect) ? 'mixed' : effect;
+}
 
 const LEGACY_ACTIONS: ReadonlySet<string> = new Set([
   'bash',

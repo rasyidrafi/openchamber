@@ -78,7 +78,7 @@ import {
   type SettingsPageMeta,
 } from '@/lib/settings/metadata';
 import { buildSettingsSearchResults, type SettingsSearchResult } from '@/lib/settings/search';
-import { findSettingsSearchAnchor } from '@/lib/settings/search-notifications';
+import { useSettingsHighlight } from '@/hooks/useSettingsHighlight';
 import { useTrackerDescriptors } from '@/lib/trackers/registry';
 import { useSourceControlProviders } from '@/lib/source-control/providers/registry';
 import { acknowledgeNewSettingPage, getNewSettingPages } from '@/lib/settings/newSettings';
@@ -87,7 +87,6 @@ import { MOBILE_HEADER_BUTTON_CLASS, MOBILE_HEADER_CLASS, MOBILE_HEADER_TITLE_CL
 const SETTINGS_SPLIT_SIDEBAR_WIDTH = 280;
 const SETTINGS_CLOSE_BUTTON_CLEARANCE = 32;
 
-const PENDING_ITEM_MAX_FRAMES = 30;
 
 type MobileStage = 'nav' | 'page-sidebar' | 'page-content';
 interface SettingsViewProps {
@@ -175,6 +174,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
 
   const [settingsSearchQuery, setSettingsSearchQuery] = React.useState('');
   const [pendingSearchItemId, setPendingSearchItemId] = React.useState<string | null>(null);
+  const [toolDirectory, setToolDirectory] = React.useState<string | null>();
   const [activeSearchResultIndex, setActiveSearchResultIndex] = React.useState(0);
   const containerRef = React.useRef<HTMLDivElement>(null);
   const shouldFocusMobilePageContentRef = React.useRef(false);
@@ -370,6 +370,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
     if (!await enterPage(result.page, confirmReplacement)) return;
     if (result.id.startsWith('snippets.') && !await confirmReplacement()) return;
     const targetId = prepareSettingsSearchTarget(result);
+    setToolDirectory(undefined);
     setPendingSearchItemId(targetId);
     openPage(result.page);
     if (isMobile) {
@@ -427,6 +428,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
       return;
     }
     useUIStore.getState().clearSettingsJumpRequest();
+    setToolDirectory(settingsJumpRequest.toolDirectory);
     if (settingsJumpRequest.itemId) openSettingsTabFor(settingsJumpRequest.itemId);
     setPendingSearchItemId(settingsJumpRequest.itemId);
     openPage(resolveSettingsSlug(settingsJumpRequest.page));
@@ -435,39 +437,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
     }
   }, [isMobile, openPage, settingsJumpRequest]);
 
-  React.useEffect(() => {
-    const targetId = pendingSearchItemId;
-    if (!targetId) {
-      return;
-    }
-
-    let cancelled = false;
-    let attempts = 0;
-    let frame = 0;
-    const reveal = () => {
-      if (cancelled) {
-        return;
-      }
-      const target = findSettingsSearchAnchor(containerRef.current, targetId);
-      if (!target) {
-        attempts += 1;
-        if (attempts < PENDING_ITEM_MAX_FRAMES) frame = window.requestAnimationFrame(reveal);
-        return;
-      }
-      setPendingSearchItemId(null);
-      target.scrollIntoView({ block: 'center', behavior: 'smooth' });
-      target.setAttribute('data-settings-search-highlight', 'true');
-      window.setTimeout(() => {
-        target.removeAttribute('data-settings-search-highlight');
-      }, 1600);
-    };
-    frame = window.requestAnimationFrame(reveal);
-
-    return () => {
-      cancelled = true;
-      window.cancelAnimationFrame(frame);
-    };
-  }, [pendingSearchItemId, settingsSlug]);
+  useSettingsHighlight(containerRef, pendingSearchItemId, settingsSlug, toolDirectory, setPendingSearchItemId);
 
   const renderUnavailable = React.useCallback(() => {
     return (
@@ -562,13 +532,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
       case 'tunnel':
       case 'isolated-spaces': {
         const section = openChamberSectionBySlug[slug] ?? 'visual';
-        return <OpenChamberPage section={section} />;
+        return <OpenChamberPage section={section} toolDirectory={pendingSearchItemId ? toolDirectory : undefined} />;
       }
       case 'home':
       default:
         return null;
     }
-  }, [openChamberSectionBySlug, renderUnavailable, runtimeCtx, t]);
+  }, [openChamberSectionBySlug, pendingSearchItemId, renderUnavailable, runtimeCtx, t, toolDirectory]);
 
   React.useEffect(() => {
     if (!isMobile) {
@@ -855,6 +825,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
   const renderTargetedContent = (content: React.ReactNode) => runtimeCtx.isVSCode ? content :
     settingsSlug === 'projects' ? <ProjectMachineScope layout={scopeLayout}>{content}</ProjectMachineScope> :
     <SettingsMachineTarget key={machineScope === 'grid' ? settingsSlug : undefined} area={machineArea} scope={machineScope} layout={scopeLayout}
+      initialProject={settingsSlug === 'agents' && !!toolDirectory && pendingSearchItemId?.startsWith('agents.permissions.openchamber')}
       bulk={behavior && { ...behavior, editor: <BulkBehaviorPage setBusy={behavior.setBusy} /> }}>{content}</SettingsMachineTarget>;
 
   const renderMobileStage = () => {

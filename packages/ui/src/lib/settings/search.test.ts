@@ -32,6 +32,17 @@ const runtimeCtx = {
 };
 
 describe('settings search', () => {
+  test('agent tool IDs point to the switch that provides them', () => {
+    for (const [query, id, label] of [
+      ['openchamber_lead', 'sessions.agent-control-tool', 'OpenChamber Control'],
+      ['openchamber_squad', 'sessions.agent-control-tool', 'OpenChamber Control'],
+      ['openchamber_terminal', 'sessions.agent-terminal-tool', 'Terminal access'],
+    ]) {
+      const results = buildSettingsSearchResults({ query, runtimeCtx, t: key => enDict[key], getPageTitle: page => page });
+      expect(results.find(result => result.id === id)).toMatchObject({ page: 'general', title: label });
+    }
+  });
+
   test('finds the desktop activity switch on every Notifications page that has it', () => {
     for (const [context, expected] of [
       [runtimeCtx, true],

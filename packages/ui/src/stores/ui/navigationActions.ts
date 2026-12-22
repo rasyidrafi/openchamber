@@ -345,8 +345,8 @@ export const createNavigationActions: UIStoreSlice<
     set({ settingsProvidersOpenRequested: providerId });
   },
 
-  requestSettingsJump: (page, itemId = null) => {
-    set({ settingsJumpRequest: { page, itemId } });
+  requestSettingsJump: (page, itemId = null, toolDirectory) => {
+    set({ settingsJumpRequest: { page, itemId, toolDirectory } });
   },
 
   openSettingsAt: (page, itemId = null) => {

@@ -196,7 +196,7 @@ export interface UIStore {
   settingsProvidersConnectRequested: boolean;
   settingsProvidersClassificationRequested: boolean;
   settingsProvidersOpenRequested: string | null;
-  settingsJumpRequest: { page: string; itemId: string | null } | null;
+  settingsJumpRequest: { page: string; itemId: string | null; toolDirectory?: string | null } | null;
   settingsRemoteInstancesSelectedId: string | null;
   eventStreamStatus: EventStreamStatus;
   eventStreamHint: string | null;
@@ -491,7 +491,7 @@ export interface UIStore {
   setSettingsProvidersConnectRequested: (requested: boolean) => void;
   setSettingsProvidersClassificationRequested: (requested: boolean) => void;
   setSettingsProvidersOpenRequested: (providerId: string | null) => void;
-  requestSettingsJump: (page: string, itemId?: string | null) => void;
+  requestSettingsJump: (page: string, itemId?: string | null, toolDirectory?: string | null) => void;
   openSettingsAt: (page: string, itemId?: string | null) => void;
   clearSettingsJumpRequest: () => void;
   setSettingsRemoteInstancesSelectedId: (instanceId: string | null) => void;

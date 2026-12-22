@@ -25,6 +25,7 @@ const { act, StrictMode } = await import('react');
 const { createRoot } = await import('react-dom/client');
 const { I18nProvider } = await import('@/lib/i18n');
 const { useAgentsStore } = await import('@/stores/useAgentsStore');
+const { useUIStore } = await import('@/stores/useUIStore');
 type PermissionRule = import('@/stores/useAgentsStore').PermissionRule;
 plugin({
   name: 'agent-settings-provider-logos',
@@ -235,6 +236,29 @@ test('an override replaced on disk is kept and shown instead of being removed', 
   await click(modeButton('Primary'));
   expect(disk.stored).toEqual({ description: 'Replaced' });
   expect(container.querySelector<HTMLTextAreaElement>('textarea[rows="2"]')?.value).toBe('Replaced');
+});
+
+test('a disabled machine tool warns only where permitted and links without modifying permissions', async () => {
+  const { writes } = builtInAgentOnDisk({ permissions: [
+    { action: 'openchamber_*', resource: '*', effect: 'deny' },
+    { action: 'openchamber_terminal', resource: '*', effect: 'ask' },
+  ] });
+  const previous = useUIStore.getState();
+  try {
+    useUIStore.setState({ agentTerminalToolEnabled: false, agentScheduleToolEnabled: false });
+    await renderPage();
+    const row = (key: string) => container.querySelector(`[data-settings-item="agents.permissions.openchamber_${key}"]`);
+    expect(row('schedule')?.textContent).toContain('Scheduled tasks');
+    expect(row('schedule')?.textContent).not.toContain('off on this machine');
+    expect(row('terminal')?.textContent).toContain('off on this machine');
+    await click([...row('terminal')!.querySelectorAll('button')].find(button => button.textContent === 'OpenChamber Tools'));
+    expect(useUIStore.getState().settingsJumpRequest).toEqual({ page: 'general', itemId: 'sessions.agent-terminal-tool', toolDirectory: null });
+    await act(async () => { useUIStore.setState({ agentTerminalToolEnabled: true }); });
+    expect(row('terminal')?.textContent).not.toContain('off on this machine');
+    expect(writes).toEqual([]);
+  } finally {
+    await act(async () => { useUIStore.setState(previous); });
+  }
 });
 
 test('clearing the last permission rule removes the override', async () => {

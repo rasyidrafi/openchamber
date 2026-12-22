@@ -7,6 +7,7 @@ import {
   modelsEqual,
   parseRules,
   serializeRules,
+  toolPermission,
 } from './agentPermissionModel';
 
 const rule = (action: string, resource: string, effect: PermissionRule['effect']): PermissionRule => ({ action, resource, effect });
@@ -28,6 +29,23 @@ const decide = (rules: readonly PermissionRule[], action: string, resource: stri
 };
 
 describe('per-tool view of an ordered rule list', () => {
+  test('a shadowed resource exception does not grant access', () => {
+    const rules = [rule('*', '*', 'deny'), rule('openchamber_web', 'example.org', 'allow')];
+    expect(toolPermission('openchamber_web', [...rules, rule('openchamber_*', '*.org', 'deny')])).toBe('deny');
+    expect(toolPermission('openchamber_web', [...rules, rule('*', 'example.org', 'deny')])).toBe('deny');
+    expect(toolPermission('openchamber_web', [...rules, rule('*', 'other.org', 'deny')])).toBe('mixed');
+  });
+  test('tool availability follows inherited rules, exceptions and later overrides', () => {
+    const rules = [rule('*', '*', 'allow'), rule('openchamber_*', '*', 'deny')];
+    expect(toolPermission('openchamber', rules)).toBe('allow');
+    expect(toolPermission('openchamber_web', rules)).toBe('deny');
+    rules.push(rule('openchamber_web', 'example.org', 'ask'));
+    expect(toolPermission('openchamber_web', rules)).toBe('mixed');
+    rules.push(rule('openchamber_???', '*', 'ask'));
+    expect(toolPermission('openchamber_web', rules)).toBe('ask');
+    rules.push(rule('*', '*', 'deny'));
+    expect(toolPermission('openchamber_web', rules)).toBe('deny');
+  });
   test('an empty ruleset is an empty model and serializes back to nothing', () => {
     expect(parseRules([])).toEqual({ global: null, keys: {}, source: [] });
     expect(serializeRules(parseRules([]))).toEqual([]);

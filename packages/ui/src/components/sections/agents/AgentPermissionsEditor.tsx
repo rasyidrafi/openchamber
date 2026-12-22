@@ -1,4 +1,7 @@
 import React from 'react';
+import { useDisabledAgentTools } from '@/hooks/useToolAccess';
+import { agentTools } from '@/lib/settings/agentTools';
+import { useUIStore } from '@/stores/useUIStore';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Icon } from '@/components/icon/Icon';
@@ -36,6 +39,7 @@ import {
   modelsEqual,
   parseRules,
   serializeRules,
+  toolPermission,
   type KeyState,
   type PermissionModel,
 } from './agentPermissionModel';
@@ -99,6 +103,7 @@ export const AgentPermissionsEditor: React.FC<AgentPermissionsEditorProps> = ({
 
   const agentName = agent.name;
   const settingsDirectory = useSettingsDirectory();
+  const off = useDisabledAgentTools(settingsDirectory);
 
   const loadMcpConfigs = useMcpConfigStore((state) => state.loadMcpConfigs);
   const mcpServers = useMcpConfigStore((state) => selectMcpServersForDirectory(state, settingsDirectory));
@@ -185,10 +190,7 @@ export const AgentPermissionsEditor: React.FC<AgentPermissionsEditorProps> = ({
     }
   };
 
-  const effectiveFor = React.useCallback(
-    (key: string): PermissionEffect => effectiveEffect(key, { global: globalRules, agentGlobal: model.global }),
-    [globalRules, model.global],
-  );
+  const effectiveFor = (key: string) => effectiveEffect(key, { global: globalRules, agentGlobal: model.global });
 
   const setGlobal = (effect: PermissionEffect | null) => {
     setModel((current) => ({ ...current, global: effect }));
@@ -309,13 +311,17 @@ export const AgentPermissionsEditor: React.FC<AgentPermissionsEditorProps> = ({
     );
   }
 
+  const permissionRules = [...globalRules, ...serializeRules(model)];
   const renderRow = (key: string, label: string, statusLabel: string | null): React.ReactNode => {
+    const tool = agentTools.find(entry => entry.action === key);
+    const effect = tool ? toolPermission(key, permissionRules) : effectiveFor(key);
+    const disabledTool = tool && off.includes(tool) && effect !== 'deny' ? tool : null;
     const state = model.keys[key] ?? EMPTY_KEY;
     const supportsPatterns = PATTERN_HINT_ACTIONS.has(key) || state.patterns.length > 0;
     const isExpanded = expandedKeys[key] === true;
 
     return (
-      <div key={key} className="border-t border-edge-muted py-2">
+      <div key={key} data-settings-item={tool ? `agents.permissions.${key}` : undefined} className="border-t border-edge-muted py-2">
         <div className="flex flex-col gap-2 @xl:flex-row @xl:items-center @xl:justify-between">
           <button
             type="button"
@@ -327,14 +333,14 @@ export const AgentPermissionsEditor: React.FC<AgentPermissionsEditorProps> = ({
               name={isExpanded && supportsPatterns ? 'arrow-down-s' : 'arrow-right-s'}
               className={cn('h-3.5 w-3.5 shrink-0 text-muted-foreground', !supportsPatterns && 'opacity-0')}
             />
-            <span className={SETTINGS_FIELD_LABEL_CLASS}>{label}</span>
-            <span className="typography-micro font-mono text-muted-foreground">{key}</span>
+            <span className={SETTINGS_FIELD_LABEL_CLASS}>{tool ? t(tool.label) : label}</span>
+            <span dir="ltr" className="typography-micro font-mono text-muted-foreground wrap-anywhere">{key}</span>
             {statusLabel && (
               <span className="typography-micro rounded bg-muted px-1 text-muted-foreground">{statusLabel}</span>
             )}
             {state.effect === null && (
               <span className="typography-micro text-muted-foreground">
-                {t('settings.agents.page.permissionsEditor.effectiveHint', { action: effectLabel(effectiveFor(key)) })}
+                {t('settings.agents.page.permissionsEditor.effectiveHint', { action: effect === 'mixed' ? t('settings.scope.mixed') : effectLabel(effect) })}
               </span>
             )}
             {state.patterns.length > 0 && (
@@ -350,6 +356,15 @@ export const AgentPermissionsEditor: React.FC<AgentPermissionsEditorProps> = ({
           )}
         </div>
 
+        {disabledTool && (
+          <div className="flex flex-wrap items-center gap-1.5 ps-5 typography-meta text-muted-foreground">
+            <Icon name="error-warning" className="size-4 shrink-0 text-[var(--status-warning)]" />
+            {t('settings.openchamber.tools.access.off')}
+            <Button size="xs" variant="link" onClick={() => useUIStore.getState().requestSettingsJump('general', disabledTool.item, settingsDirectory)}>
+              {t('settings.openchamber.tools.title')}<Icon name="arrow-right" className="size-3.5" />
+            </Button>
+          </div>
+        )}
         {isExpanded && supportsPatterns && (
           <div className="mt-2 space-y-2 ps-5">
             {state.patterns.map((rule, index) => (

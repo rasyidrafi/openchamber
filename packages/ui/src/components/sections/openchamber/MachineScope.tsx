@@ -24,18 +24,18 @@ export function ScopeTabs({ page, tabs }: { page: ScopePage; tabs: { label: stri
   </>;
 }
 
-export function MachineScope({ children, bulk = false, fallback }: {
-  bulk?: boolean; fallback?: React.ReactNode; children: (target: Target) => React.ReactNode;
+export function MachineScope({ children, bulk = false, fallback, initialMachine }: {
+  initialMachine?: string; bulk?: boolean; fallback?: React.ReactNode; children: (target: Target) => React.ReactNode;
 }) {
   const runtime = React.useSyncExternalStore(subscribeRuntimeEndpointChanged, getRuntimeKey, getRuntimeKey);
-  return <Selection key={runtime} bulk={bulk} fallback={fallback}>{children}</Selection>;
+  return <Selection key={runtime} initialMachine={initialMachine} bulk={bulk} fallback={fallback}>{children}</Selection>;
 }
 
-function Selection({ children, bulk, fallback }: React.ComponentProps<typeof MachineScope>) {
+function Selection({ children, bulk, fallback, initialMachine }: React.ComponentProps<typeof MachineScope>) {
   const { t } = useI18n();
   const hub = useHubName();
   const machines = useMachines();
-  const [machine, setMachine] = React.useState('local');
+  const [machine, setMachine] = React.useState(initialMachine ?? 'local');
   const [busy, setBusy] = React.useState(false);
   const targets = React.useMemo(() => [
     { id: 'local', name: hub },

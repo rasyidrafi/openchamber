@@ -26,6 +26,7 @@ import { useEnterprisePolicyStore } from '@/stores/useEnterprisePolicyStore';
 import { useManagedByText } from '@/hooks/useManagedByText';
 import { useI18n } from '@/lib/i18n';
 import { isDesktopShell } from '@/lib/desktop';
+import { ToolAccess, ToolAccessScope } from './ToolAccess';
 
 type WorkflowAutoApproveMode = 'ask' | 'leads' | 'all';
 
@@ -33,7 +34,6 @@ interface ToolRowProps {
   icon: IconName;
   title: string;
   summary: string;
-  ariaLabel: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
   settingsItem: string;
@@ -45,19 +45,20 @@ interface ToolRowProps {
 const TOOL_LIST_CLASS = 'max-w-[44rem] space-y-1';
 const TOOL_OPTION_TRIGGER_CLASS = 'ms-auto w-auto min-w-0 max-w-[16rem]';
 
-const ToolRow: React.FC<ToolRowProps> = ({ icon, title, summary, ariaLabel, checked, onChange, settingsItem, children, reveals = [], managedBy = null }) => (
+const ToolRow: React.FC<ToolRowProps> = ({ icon, title, summary, checked, onChange, settingsItem, children, reveals = [], managedBy = null }) => (
   <div className="py-2">
     <div data-settings-item={settingsItem} className="flex items-start gap-3">
       <Icon name={icon} className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 items-center gap-1.5">
-          <div className="min-w-0 truncate typography-ui-label text-foreground">{title}</div>
+          <div className="min-w-0 typography-ui-label text-foreground">{title}</div>
           <SettingsNewBadge items={checked ? [settingsItem] : [settingsItem, ...reveals]} />
         </div>
         <p className="typography-meta text-muted-foreground">{summary}</p>
+        {checked && <ToolAccess item={settingsItem} />}
         {managedBy ? <p className="typography-meta text-muted-foreground">{managedBy}</p> : null}
       </div>
-      <Switch checked={checked} onCheckedChange={onChange} disabled={managedBy !== null} aria-label={ariaLabel} className="mt-0.5" />
+      <Switch checked={checked} onCheckedChange={onChange} disabled={managedBy !== null} aria-label={title} className="mt-0.5" />
     </div>
     {children}
   </div>
@@ -255,6 +256,7 @@ export const OpenChamberToolsSettings: React.FC = () => {
 
   return (
     <SettingsSection title={t('settings.openchamber.tools.title')} contentClassName="space-y-6">
+      <ToolAccessScope>
       <SettingsControlGroup title={t('settings.openchamber.tools.group.work')} contentClassName={TOOL_LIST_CLASS}>
         <ToolRow
           icon="node-tree"
@@ -263,8 +265,14 @@ export const OpenChamberToolsSettings: React.FC = () => {
           onChange={handleAgentControlToolChange}
           title={t('settings.openchamber.tools.name.control')}
           summary={t('settings.openchamber.tools.field.agentControlToolSummary')}
-          ariaLabel={t('settings.openchamber.tools.field.agentControlToolAria')}
-        />
+        >
+          <div data-settings-item="sessions.lead-auto-compact" className="mt-2 flex items-center gap-2 ps-7">
+            <Switch checked={leadsAutoCompact} onCheckedChange={handleLeadsAutoCompactChange} aria-label={t('settings.openchamber.tools.name.compact')} />
+            <span className="typography-meta">{t('settings.openchamber.tools.name.compact')}</span>
+            <SettingsNewBadge items={['sessions.lead-auto-compact']} />
+            <SettingsInfoHint>{t('settings.openchamber.tools.field.leadCompactionSummary')}</SettingsInfoHint>
+          </div>
+        </ToolRow>
         {agentWorkflowAvailable ? (
           <ToolRow
             icon="flow-chart"
@@ -273,7 +281,6 @@ export const OpenChamberToolsSettings: React.FC = () => {
             onChange={handleAgentWorkflowToolChange}
             title={t('settings.openchamber.tools.name.workflow')}
             summary={t('settings.openchamber.tools.field.agentWorkflowToolSummary')}
-            ariaLabel={t('settings.openchamber.tools.field.agentWorkflowToolAria')}
             reveals={['sessions.agent-workflow-auto-approve']}
             managedBy={workflowPolicy.enabled ? null : managedBy}
           >
@@ -300,23 +307,15 @@ export const OpenChamberToolsSettings: React.FC = () => {
           </ToolRow>
         ) : null}
         <ToolRow
-          icon="lead"
-          settingsItem="sessions.lead-auto-compact"
-          checked={leadsAutoCompact}
-          onChange={handleLeadsAutoCompactChange}
-          title={t('settings.openchamber.tools.field.leadCompaction')}
-          summary={t('settings.openchamber.tools.field.leadCompactionSummary')}
-          ariaLabel={t('settings.openchamber.tools.field.leadCompactionAria')}
-        />
-        <ToolRow
           icon="calendar-schedule"
           settingsItem="sessions.agent-schedule-tool"
           checked={agentScheduleToolEnabled}
           onChange={handleAgentScheduleToolChange}
           title={t('settings.openchamber.tools.name.schedule')}
           summary={t('settings.openchamber.tools.field.agentScheduleToolSummary')}
-          ariaLabel={t('settings.openchamber.tools.field.agentScheduleToolAria')}
         />
+      </SettingsControlGroup>
+      <SettingsControlGroup title={t('settings.openchamber.tools.group.execution')} contentClassName={TOOL_LIST_CLASS}>
         <ToolRow
           icon="global"
           settingsItem="sessions.agent-web-tool"
@@ -325,7 +324,6 @@ export const OpenChamberToolsSettings: React.FC = () => {
           onChange={handleAgentWebToolChange}
           title={t('settings.openchamber.tools.name.web')}
           summary={t('settings.openchamber.tools.field.agentWebToolSummary')}
-          ariaLabel={t('settings.openchamber.tools.field.agentWebToolAria')}
         >
           {agentWebToolEnabled ? (
             <ToolOption
@@ -385,9 +383,8 @@ export const OpenChamberToolsSettings: React.FC = () => {
           settingsItem="sessions.agent-terminal-tool"
           checked={agentTerminalToolEnabled}
           onChange={handleAgentTerminalToolChange}
-          title={t('settings.openchamber.tools.field.agentTerminalTool')}
+          title={t('settings.openchamber.tools.name.terminal')}
           summary={t('settings.openchamber.tools.field.agentTerminalToolSummary')}
-          ariaLabel={t('settings.openchamber.tools.field.agentTerminalTool')}
         />
         <ToolRow
           icon="play"
@@ -396,7 +393,6 @@ export const OpenChamberToolsSettings: React.FC = () => {
           onChange={handleAgentActionsToolChange}
           title={t('settings.openchamber.tools.field.agentActionsTool')}
           summary={t('settings.openchamber.tools.field.agentActionsToolSummary')}
-          ariaLabel={t('settings.openchamber.tools.field.agentActionsTool')}
         />
       </SettingsControlGroup>
 
@@ -408,7 +404,6 @@ export const OpenChamberToolsSettings: React.FC = () => {
           onChange={handleAgentRenderToolChange}
           title={t('settings.openchamber.tools.name.render')}
           summary={t('settings.openchamber.tools.field.agentRenderToolSummary')}
-          ariaLabel={t('settings.openchamber.tools.field.agentRenderToolAria')}
         />
         <ToolRow
           icon="image"
@@ -418,7 +413,6 @@ export const OpenChamberToolsSettings: React.FC = () => {
           onChange={handleAgentImageToolChange}
           title={t('settings.openchamber.tools.name.image')}
           summary={t('settings.openchamber.tools.field.agentImageToolSummary')}
-          ariaLabel={t('settings.openchamber.tools.field.agentImageToolAria')}
         >
           {agentImageToolEnabled ? (
             <ToolOption
@@ -471,7 +465,6 @@ export const OpenChamberToolsSettings: React.FC = () => {
           onChange={handleAgentSecretToolChange}
           title={t('settings.openchamber.tools.name.secret')}
           summary={t('settings.openchamber.tools.field.agentSecretToolSummary')}
-          ariaLabel={t('settings.openchamber.tools.field.agentSecretToolAria')}
         />
         <ToolRow
           icon="notification-3"
@@ -480,7 +473,6 @@ export const OpenChamberToolsSettings: React.FC = () => {
           onChange={handleAgentNotifyToolChange}
           title={t('settings.openchamber.tools.name.notify')}
           summary={t('settings.openchamber.tools.field.agentNotifyToolSummary')}
-          ariaLabel={t('settings.openchamber.tools.field.agentNotifyToolAria')}
         />
       </SettingsControlGroup>
 
@@ -494,7 +486,6 @@ export const OpenChamberToolsSettings: React.FC = () => {
             onChange={handleAgentMemoryToolChange}
             title={t('settings.openchamber.tools.name.memory')}
             summary={t('settings.openchamber.tools.field.agentMemoryToolSummary')}
-            ariaLabel={t('settings.openchamber.tools.field.agentMemoryToolAria')}
           >
             {agentMemoryToolEnabled ? (
               <div data-settings-item="sessions.agent-memory-dreaming" className="mt-2 flex min-w-0 items-center gap-2 ps-7">
@@ -535,8 +526,9 @@ export const OpenChamberToolsSettings: React.FC = () => {
           onChange={handleAgentKnowledgeToolChange}
           title={t('settings.openchamber.tools.name.knowledge')}
           summary={t('settings.openchamber.tools.field.agentKnowledgeToolSummary')}
-          ariaLabel={t('settings.openchamber.tools.field.agentKnowledgeToolAria')}
         />
+      </SettingsControlGroup>
+      <SettingsControlGroup title={t('settings.openchamber.tools.group.provider')} contentClassName={TOOL_LIST_CLASS}>
         <ToolRow
           icon="bar-chart-2"
           settingsItem="sessions.agent-usage-tool"
@@ -544,9 +536,9 @@ export const OpenChamberToolsSettings: React.FC = () => {
           onChange={handleAgentUsageToolChange}
           title={t('settings.openchamber.tools.name.usage')}
           summary={t('settings.openchamber.tools.field.agentUsageToolSummary')}
-          ariaLabel={t('settings.openchamber.tools.field.agentUsageToolAria')}
         />
       </SettingsControlGroup>
+      </ToolAccessScope>
     </SettingsSection>
   );
 };

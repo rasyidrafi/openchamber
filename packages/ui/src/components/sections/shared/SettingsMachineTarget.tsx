@@ -18,14 +18,14 @@ import { type MachineUnavailableReason, SettingsMachineUnavailable } from './Set
 
 type BulkEditor = { all: boolean; setAll: (all: boolean) => void; busy: boolean; editor: React.ReactNode };
 
-export function SettingsMachineTarget({ area, children, scope, layout, bulk }: { area: SettingsTargetArea | null; children: React.ReactNode; scope: 'checkout' | 'machine' | 'grid' | EditorCatalog; layout: 'form' | 'split'; bulk?: BulkEditor }) {
+export function SettingsMachineTarget({ area, children, scope, layout, bulk, initialProject }: { area: SettingsTargetArea | null; children: React.ReactNode; scope: 'checkout' | 'machine' | 'grid' | EditorCatalog; layout: 'form' | 'split'; bulk?: BulkEditor; initialProject?: boolean }) {
   if (!area) return children;
   if (area === 'library') return <SettingsTargetAreaContext.Provider value={area}>
     <LibraryScope grid={scope === 'grid'} layout={layout}>
       <MachineTargetGate area={area} scope="checkout">{children}</MachineTargetGate>
     </LibraryScope>
   </SettingsTargetAreaContext.Provider>;
-  if (scope !== 'checkout' && scope !== 'machine') return <GlobalFirstTarget key={scope} catalog={scope === 'grid' ? undefined : scope} layout={layout}>{children}</GlobalFirstTarget>;
+  if (scope !== 'checkout' && scope !== 'machine') return <GlobalFirstTarget key={scope} initialProject={initialProject} catalog={scope === 'grid' ? undefined : scope} layout={layout}>{children}</GlobalFirstTarget>;
   if (area === 'usage') return <SettingsPageScope area={area} layout={layout}>{children}</SettingsPageScope>;
   const checkout = area !== 'git' && scope === 'checkout';
   const content = <MachineTargetGate area={area} scope={checkout ? 'checkout' : 'machine'}>{children}</MachineTargetGate>;
@@ -53,8 +53,8 @@ function SettingsEditorContent({ catalog, children }: { catalog: EditorCatalog; 
   return children;
 }
 
-function GlobalFirstTarget({ children, catalog, layout }: { children: React.ReactNode; catalog?: EditorCatalog; layout: 'form' | 'split' }) {
-  const [showProject, setShowProject] = React.useState(false);
+function GlobalFirstTarget({ children, catalog, layout, initialProject = false }: { children: React.ReactNode; catalog?: EditorCatalog; layout: 'form' | 'split'; initialProject?: boolean }) {
+  const [showProject, setShowProject] = React.useState(initialProject);
   const target = useSettingsTarget('opencode');
   const select = React.useContext(SettingsTargetSelection);
   const checkout = showProject && !!target.directory;
