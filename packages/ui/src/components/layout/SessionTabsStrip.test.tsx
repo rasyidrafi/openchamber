@@ -25,7 +25,7 @@ beforeEach(async () => {
   const globals = {
     window: dom, document: dom.document, navigator: dom.navigator, localStorage: dom.localStorage,
     matchMedia: (query: string) => query === motion.media ? motion : dom.matchMedia(query),
-    Node: dom.Node, Element: dom.Element, HTMLElement: dom.HTMLElement,
+    Node: dom.Node, Element: dom.Element, HTMLElement: dom.HTMLElement, DOMRect: dom.DOMRect,
     Event: dom.Event, CustomEvent: dom.CustomEvent, MouseEvent: dom.MouseEvent, KeyboardEvent: dom.KeyboardEvent,
     MutationObserver: dom.MutationObserver, ResizeObserver: dom.ResizeObserver,
     getComputedStyle: dom.getComputedStyle.bind(dom),
@@ -125,6 +125,40 @@ const tab = (id: string) => {
   return element;
 };
 const dimmed = (id: string) => [...tab(id).querySelectorAll('.waiting-dim')];
+
+test('dragging a tab to the composer references it without reordering, returning to the row sorts instead', async () => {
+  await renderStrip();
+  const composer = document.createElement('form');
+  composer.setAttribute('data-session-drop-target', '');
+  document.body.append(composer);
+  const drops: unknown[] = [];
+  composer.addEventListener('openchamber-session-drop', (event) => {
+    if (event instanceof CustomEvent) drops.push(event.detail);
+  });
+  document.elementFromPoint = (_, y) => y >= 300 ? composer : null;
+  tab('waiting').getBoundingClientRect = () => new DOMRect(0, 0, 176, 28);
+  tab('other').getBoundingClientRect = () => new DOMRect(182, 0, 176, 28);
+  const mouse = (type: string, clientX: number, clientY: number) => act(async () => {
+    const target = type === 'mousedown' ? tab('waiting') : document;
+    target.dispatchEvent(new MouseEvent(type, { bubbles: true, button: 0, clientX, clientY }));
+  });
+  const dragOut = async () => {
+    await mouse('mousedown', 80, 14);
+    await mouse('mousemove', 96, 14);
+    await mouse('mousemove', 260, 320);
+    expect(composer.hasAttribute('data-session-drop-over')).toBe(true);
+  };
+  await dragOut();
+  await mouse('mouseup', 260, 320);
+  expect(composer.hasAttribute('data-session-drop-over')).toBe(false);
+  expect(drops).toEqual([[{ sessionId: 'waiting' }]]);
+  expect(host.querySelector('[data-session-tab]')).toBe(tab('waiting'));
+  await dragOut();
+  await mouse('mousemove', 260, 14);
+  await mouse('mouseup', 260, 14);
+  expect(drops).toHaveLength(1);
+  expect(host.querySelector('[data-session-tab]')).toBe(tab('other'));
+});
 
 for (const [name, pending, label] of [
   ['permission', { permissions: [permission] }, 'Permission required'],
