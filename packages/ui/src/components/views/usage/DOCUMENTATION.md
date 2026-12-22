@@ -80,13 +80,13 @@ it is grouped, priced and drawn.
   row listing that OpenCode project; until that answer arrives, or when it
   fails, it matches the sidebar project's id. The Project grouping is hidden
   while one project is selected.
-- Opening the page shows the saved history at once, then asks the server to
+- Opening Stats starts on Overview and reads saved history in the background, then asks the server to
   sync and shows the saved rows again, also after a sync that failed for some
   projects, with the failure in the section's status line. A failed read keeps
   what is shown. A runtime switch drops the history and the open page reads
   it again from the new runtime; a run started for the old runtime stops at
   its next step. VS Code has no OpenChamber server and shows no History
-  section. The History section stays on screen while the live report loads.
+  tab. Saved history can open even when the live report is loading or failed.
 - The project grouping names `global` "Without a project" and `chats` "Chats";
   other keys take the sidebar project's label, else the folder name.
 - Usage OpenCode recorded outside any model (compaction) is its own group in
@@ -97,8 +97,8 @@ it is grouped, priced and drawn.
   and a hint, never added to the billed figure. The price is the provider's
   own catalog price, else the price every models.dev entry of the same model
   id agrees on; with no price or conflicting ones the tokens stay unpriced and
-  the hint says how many. The chart draws cost with estimates when any exists,
-  otherwise tokens.
+  the hint says how many. Saved history plots tokens on the first axis and
+  adds cost including estimates on the second axis when any cost is known.
 
 ## Decisions
 
@@ -172,17 +172,17 @@ week. This keeps every bucket honest without a server change, at the cost of
 more small requests. The cleaner alternative, tokens on OpenCode's daily
 activity, needs a newer OpenCode route and is not available here.
 
-### Why token bars load in place instead of behind a spinner
+### Why token curves have gaps
 
 A 90-day token chart can take several rounds to fill. Hiding the chart until
 every bucket returns made a normal wait look broken and a single failed bucket
-erase the bars that had already loaded. Each bucket now fills when its answer
-arrives, and a failure keeps a dashed slot with a retry, so partial data stays
-readable and never becomes a zero.
+erase the points that had already loaded. The curve stops at unread buckets.
+A failed bucket keeps a dashed marker and a retry. Only loaded zeroes sit on
+the baseline. Smoothing keeps each segment between its two measured values.
 
 ### Why the activity chart has a Y-axis
 
-The bars answer "which day was expensive", and a bare bar has no magnitude.
+The line shows when activity peaked. The axis shows how large that peak was.
 The axis rounds the tallest loaded bucket to five whole steps or compact token
 labels such as 1亿, so the same geometry reads at every range and in both
 metrics.

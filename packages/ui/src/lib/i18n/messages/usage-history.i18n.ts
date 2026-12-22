@@ -1,7 +1,10 @@
 /** The saved usage history on the Usage page. Merged into each locale's main dictionary. */
 export const usageHistoryI18n = {
   en: {
-    'usageStats.history.title': 'History',
+    'usageStats.history.title': 'Saved history',
+    'usageStats.history.trend': 'Usage trend',
+    'usageStats.history.breakdown': 'Cost breakdown',
+    'usageStats.history.share': 'Share',
     'usageStats.history.groupBy': 'Group history by',
     'usageStats.history.byProvider': 'Provider',
     'usageStats.history.byModel': 'Model',
@@ -29,6 +32,9 @@ export const usageHistoryI18n = {
     'usageStats.history.rowValue': '{tokens} tokens · {cost}',
   },
   ar: {
+    'usageStats.history.trend': 'اتجاه الاستخدام',
+    'usageStats.history.breakdown': 'تفاصيل التكلفة',
+    'usageStats.history.share': 'الحصة',
     'usageStats.history.title': 'السجل',
     'usageStats.history.groupBy': 'تجميع السجل حسب',
     'usageStats.history.byProvider': 'المزوّد',
@@ -57,6 +63,9 @@ export const usageHistoryI18n = {
     'usageStats.history.rowValue': '{tokens} رمز · {cost}',
   },
   de: {
+    'usageStats.history.trend': 'Nutzungsverlauf',
+    'usageStats.history.breakdown': 'Kostenaufteilung',
+    'usageStats.history.share': 'Anteil',
     'usageStats.history.title': 'Verlauf',
     'usageStats.history.groupBy': 'Verlauf gruppieren nach',
     'usageStats.history.byProvider': 'Anbieter',
@@ -85,6 +94,9 @@ export const usageHistoryI18n = {
     'usageStats.history.rowValue': '{tokens} Tokens · {cost}',
   },
   es: {
+    'usageStats.history.trend': 'Tendencia de uso',
+    'usageStats.history.breakdown': 'Desglose de costes',
+    'usageStats.history.share': 'Proporción',
     'usageStats.history.title': 'Historial',
     'usageStats.history.groupBy': 'Agrupar historial por',
     'usageStats.history.byProvider': 'Proveedor',
@@ -113,6 +125,9 @@ export const usageHistoryI18n = {
     'usageStats.history.rowValue': '{tokens} tokens · {cost}',
   },
   fr: {
+    'usageStats.history.trend': 'Évolution de l’utilisation',
+    'usageStats.history.breakdown': 'Répartition des coûts',
+    'usageStats.history.share': 'Part',
     'usageStats.history.title': 'Historique',
     'usageStats.history.groupBy': "Regrouper l'historique par",
     'usageStats.history.byProvider': 'Fournisseur',
@@ -141,6 +156,9 @@ export const usageHistoryI18n = {
     'usageStats.history.rowValue': '{tokens} jetons · {cost}',
   },
   he: {
+    'usageStats.history.trend': 'מגמת השימוש',
+    'usageStats.history.breakdown': 'פירוט העלויות',
+    'usageStats.history.share': 'חלק יחסי',
     'usageStats.history.title': 'היסטוריה',
     'usageStats.history.groupBy': 'קיבוץ ההיסטוריה לפי',
     'usageStats.history.byProvider': 'ספק',
@@ -169,6 +187,9 @@ export const usageHistoryI18n = {
     'usageStats.history.rowValue': '{tokens} טוקנים · {cost}',
   },
   ja: {
+    'usageStats.history.trend': '使用量の推移',
+    'usageStats.history.breakdown': 'コストの内訳',
+    'usageStats.history.share': '割合',
     'usageStats.history.title': '履歴',
     'usageStats.history.groupBy': '履歴のグループ化',
     'usageStats.history.byProvider': 'プロバイダー',
@@ -197,6 +218,9 @@ export const usageHistoryI18n = {
     'usageStats.history.rowValue': '{tokens} トークン · {cost}',
   },
   ko: {
+    'usageStats.history.trend': '사용량 추이',
+    'usageStats.history.breakdown': '비용 내역',
+    'usageStats.history.share': '비율',
     'usageStats.history.title': '기록',
     'usageStats.history.groupBy': '기록 그룹 기준',
     'usageStats.history.byProvider': '제공자',
@@ -225,6 +249,9 @@ export const usageHistoryI18n = {
     'usageStats.history.rowValue': '{tokens} 토큰 · {cost}',
   },
   nl: {
+    'usageStats.history.trend': 'Gebruiksverloop',
+    'usageStats.history.breakdown': 'Kostenverdeling',
+    'usageStats.history.share': 'Aandeel',
     'usageStats.history.title': 'Geschiedenis',
     'usageStats.history.groupBy': 'Geschiedenis groeperen op',
     'usageStats.history.byProvider': 'Provider',
@@ -253,6 +280,9 @@ export const usageHistoryI18n = {
     'usageStats.history.rowValue': '{tokens} tokens · {cost}',
   },
   pl: {
+    'usageStats.history.trend': 'Trend użycia',
+    'usageStats.history.breakdown': 'Podział kosztów',
+    'usageStats.history.share': 'Udział',
     'usageStats.history.title': 'Historia',
     'usageStats.history.groupBy': 'Grupuj historię według',
     'usageStats.history.byProvider': 'Dostawca',
@@ -281,6 +311,9 @@ export const usageHistoryI18n = {
     'usageStats.history.rowValue': '{tokens} tokenów · {cost}',
   },
   'pt-BR': {
+    'usageStats.history.trend': 'Tendência de uso',
+    'usageStats.history.breakdown': 'Detalhamento de custos',
+    'usageStats.history.share': 'Participação',
     'usageStats.history.title': 'Histórico',
     'usageStats.history.groupBy': 'Agrupar histórico por',
     'usageStats.history.byProvider': 'Provedor',
@@ -309,6 +342,9 @@ export const usageHistoryI18n = {
     'usageStats.history.rowValue': '{tokens} tokens · {cost}',
   },
   tr: {
+    'usageStats.history.trend': 'Kullanım eğilimi',
+    'usageStats.history.breakdown': 'Maliyet dağılımı',
+    'usageStats.history.share': 'Pay',
     'usageStats.history.title': 'Geçmiş',
     'usageStats.history.groupBy': 'Geçmişi şuna göre grupla',
     'usageStats.history.byProvider': 'Sağlayıcı',
@@ -337,6 +373,9 @@ export const usageHistoryI18n = {
     'usageStats.history.rowValue': '{tokens} token · {cost}',
   },
   uk: {
+    'usageStats.history.trend': 'Динаміка використання',
+    'usageStats.history.breakdown': 'Розподіл витрат',
+    'usageStats.history.share': 'Частка',
     'usageStats.history.title': 'Історія',
     'usageStats.history.groupBy': 'Групувати історію за',
     'usageStats.history.byProvider': 'Провайдер',
@@ -365,6 +404,9 @@ export const usageHistoryI18n = {
     'usageStats.history.rowValue': '{tokens} токенів · {cost}',
   },
   'zh-CN': {
+    'usageStats.history.trend': '用量趋势',
+    'usageStats.history.breakdown': '费用明细',
+    'usageStats.history.share': '占比',
     'usageStats.history.title': '历史',
     'usageStats.history.groupBy': '历史分组方式',
     'usageStats.history.byProvider': '提供商',
@@ -393,6 +435,9 @@ export const usageHistoryI18n = {
     'usageStats.history.rowValue': '{tokens} token · {cost}',
   },
   'zh-TW': {
+    'usageStats.history.trend': '用量趨勢',
+    'usageStats.history.breakdown': '費用明細',
+    'usageStats.history.share': '占比',
     'usageStats.history.title': '歷史',
     'usageStats.history.groupBy': '歷史分組方式',
     'usageStats.history.byProvider': '供應商',
@@ -421,6 +466,9 @@ export const usageHistoryI18n = {
     'usageStats.history.rowValue': '{tokens} token · {cost}',
   },
   it: {
+    'usageStats.history.trend': 'Andamento utilizzo',
+    'usageStats.history.breakdown': 'Ripartizione dei costi',
+    'usageStats.history.share': 'Quota',
     'usageStats.history.title': "Cronologia",
     'usageStats.history.groupBy': "Raggruppa la cronologia per",
     'usageStats.history.byProvider': "Provider",
@@ -449,6 +497,9 @@ export const usageHistoryI18n = {
     'usageStats.history.rowValue': "{tokens} token · {cost}",
   },
   gl: {
+    'usageStats.history.trend': 'Tendencia de uso',
+    'usageStats.history.breakdown': 'Desagregación de custos',
+    'usageStats.history.share': 'Proporción',
     "usageStats.history.title": "Historial",
     "usageStats.history.groupBy": "Agrupar o historial por",
     "usageStats.history.byProvider": "Provedor",

@@ -53,7 +53,7 @@ import { ActivityChart } from './ActivityChart';
 import { UsageHistorySection } from './UsageHistorySection';
 import { isVSCodeRuntime } from '@/lib/desktop';
 import { useUsageHistoryOnOpen } from '@/hooks/useUsageHistoryOnOpen';
-import { Section } from './UsageStatsSection';
+import { Section, UsageBreakdown, UsageSummary } from './UsageStatsSection';
 import { parseDay, type Formats } from './usageStatsFormat';
 
 const ALL_PROJECTS = '__all__';
@@ -123,6 +123,7 @@ export function UsageStatsView({ className }: { className?: string }): React.Rea
   const stats = entry?.stats ?? null;
   const loading = entry?.loading ?? true;
   const historyAvailable = !isVSCodeRuntime();
+  const [report, setReport] = React.useState<'overview' | 'history'>('overview');
   const refreshHistory = useUsageHistoryOnOpen(historyAvailable);
   const refreshAll = () => {
     refresh();
@@ -140,7 +141,7 @@ export function UsageStatsView({ className }: { className?: string }): React.Rea
       decimal: new Intl.NumberFormat(intlLocale, { maximumFractionDigits: 1 }),
       percent: new Intl.NumberFormat(intlLocale, { style: 'percent', maximumFractionDigits: 1 }),
       cost: new Intl.NumberFormat(intlLocale, { style: 'currency', currency: 'USD', maximumFractionDigits: 2 }),
-      costCompact: new Intl.NumberFormat(intlLocale, { style: 'currency', currency: 'USD', notation: 'compact', maximumFractionDigits: 1 }),
+      costCompact: new Intl.NumberFormat(intlLocale, { style: 'currency', currency: 'USD', notation: 'compact', maximumSignificantDigits: 3 }),
       day: new Intl.DateTimeFormat(intlLocale, { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }),
       milliseconds: new Intl.NumberFormat(intlLocale, { style: 'unit', unit: 'millisecond', unitDisplay: 'short', maximumFractionDigits: 0 }),
       seconds: new Intl.NumberFormat(intlLocale, { style: 'unit', unit: 'second', unitDisplay: 'short', maximumFractionDigits: 1 }),
@@ -149,7 +150,7 @@ export function UsageStatsView({ className }: { className?: string }): React.Rea
     };
   }, [intlLocale]);
 
-  const history = historyAvailable ? (
+  const history = historyAvailable && report === 'history' ? (
     <UsageHistorySection
       range={range}
       project={selectedProject ? { id: selectedProject.id, path: selectedProject.path } : null}
@@ -160,7 +161,8 @@ export function UsageStatsView({ className }: { className?: string }): React.Rea
 
   return (
     <ScrollableOverlay outerClassName={cn('h-full', className)} disableHorizontal>
-      <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 py-4 sm:px-6">
+      <div className="@container mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 py-4 sm:px-6">
+        <div className="flex flex-col-reverse gap-3">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <SettingsChipGroup
             value={isPresetRange(range) ? range : CUSTOM_RANGE}
@@ -178,7 +180,7 @@ export function UsageStatsView({ className }: { className?: string }): React.Rea
             />
           </SettingsChipGroup>
           <Select value={selectedProject ? selectedProject.id : ALL_PROJECTS} onValueChange={setProjectChoice}>
-            <SelectTrigger className="w-fit min-w-[140px] max-w-64" aria-label={t('usageStats.scope.label')}>
+            <SelectTrigger className="max-w-64" aria-label={t('usageStats.scope.label')}>
               <SelectValue>
                 {() => (selectedProject ? projectDisplayName(selectedProject) : t('usageStats.scope.all'))}
               </SelectValue>
@@ -192,8 +194,20 @@ export function UsageStatsView({ className }: { className?: string }): React.Rea
               ))}
             </SelectContent>
           </Select>
+          {stats && !history && <span className="ms-auto typography-micro text-muted-foreground">
+            {formats.day.formatRange(parseDay(localDateKey(new Date(stats.range.from))), parseDay(localDateKey(new Date(stats.range.to - 1))))}
+          </span>}
+        </div>
+        <div className="flex items-center gap-2">
+          {historyAvailable && <SettingsChipGroup<'overview' | 'history'>
+            value={report} onChange={setReport} aria-label={t('usageStats.title')}
+            options={[
+              { value: 'overview', label: t('overview.title') },
+              { value: 'history', label: t('usageStats.history.title') },
+            ]}
+          />}
           <div className="ms-auto flex min-w-0 items-center gap-1.5">
-            {stats && entry?.fetchedAt ? (
+            {!history && stats && entry?.fetchedAt ? (
               <span
                 className="truncate typography-micro text-muted-foreground"
                 title={entry.error ?? undefined}
@@ -212,7 +226,7 @@ export function UsageStatsView({ className }: { className?: string }): React.Rea
                   size="icon"
                   className="h-7 w-7 text-muted-foreground"
                   onClick={refreshAll}
-                  disabled={loading}
+                  disabled={!history && loading}
                   aria-label={t('usageStats.refresh.action')}
                 >
                   <Icon name="refresh" className={cn('size-4', loading && 'animate-spin')} />
@@ -222,16 +236,14 @@ export function UsageStatsView({ className }: { className?: string }): React.Rea
             </Tooltip>
           </div>
         </div>
+        </div>
 
-        {entry?.stats ? (
+        {history ?? (entry?.stats ? (
           isEmptyReport(entry.stats) ? (
-            <>
               <div className="flex flex-col items-center gap-1 py-16 text-center">
                 <p className="typography-ui-label font-semibold text-foreground">{t('usageStats.empty.title')}</p>
                 <p className="typography-micro text-muted-foreground">{t('usageStats.empty.description')}</p>
               </div>
-              {history}
-            </>
           ) : (
             <UsageReport
               stats={entry.stats}
@@ -240,19 +252,14 @@ export function UsageStatsView({ className }: { className?: string }): React.Rea
               projectDirectory={selectedProject?.path ?? null}
               formats={formats}
               tools={tools}
-              history={history}
             />
           )
         ) : loading ? (
-          <>
             <div className="flex items-center justify-center gap-2 py-16 text-muted-foreground" role="status">
               <Icon name="loader-4" className="size-4 animate-spin" />
               <span className="typography-ui-label">{t('usageStats.loading')}</span>
             </div>
-            {history}
-          </>
         ) : (
-          <>
             <div className="flex flex-col items-center gap-3 py-16 text-center" role="alert">
               <p className="typography-ui-label font-semibold text-foreground">{t('usageStats.error.title')}</p>
               <p className="max-w-md break-words typography-micro text-muted-foreground">{entry?.error}</p>
@@ -260,9 +267,7 @@ export function UsageStatsView({ className }: { className?: string }): React.Rea
                 {t('usageStats.error.retry')}
               </Button>
             </div>
-            {history}
-          </>
-        )}
+        ))}
       </div>
     </ScrollableOverlay>
   );
@@ -363,7 +368,6 @@ function UsageReport({
   projectDirectory,
   formats,
   tools,
-  history,
 }: {
   stats: UsageStats;
   timeZone: string;
@@ -371,59 +375,42 @@ function UsageReport({
   projectDirectory: string | null;
   formats: Formats;
   tools: ToolsState;
-  history: React.ReactNode;
 }): React.ReactNode {
   const { t } = useI18n();
   const cache = stats.tokens.cacheRead + stats.tokens.cacheWrite;
   const today = range === '1d';
   return (
     <>
-      <div className={cn('grid grid-cols-2 gap-2', today ? 'sm:grid-cols-2' : 'sm:grid-cols-3')}>
-        <StatTile
-          label={t('usageStats.metric.sessions')}
-          value={formats.integer.format(stats.sessions)}
-          hint={t('usageStats.metric.subagents', { count: formats.integer.format(stats.subagents) })}
-        />
-        <StatTile label={t('usageStats.metric.prompts')} value={formats.integer.format(stats.prompts)} />
-        <StatTile
-          label={t('usageStats.metric.tokens')}
-          value={formats.compact.format(stats.tokens.total)}
-          hint={t('usageStats.metric.tokensBreakdown', {
-            input: formats.compact.format(stats.tokens.input),
-            output: formats.compact.format(stats.tokens.output + stats.tokens.reasoning),
+      <UsageSummary items={[
+        { label: t('usageStats.metric.sessions'), value: formats.integer.format(stats.sessions),
+          hint: t('usageStats.metric.subagents', { count: formats.integer.format(stats.subagents) }) },
+        { label: t('usageStats.metric.prompts'), value: formats.integer.format(stats.prompts) },
+        { label: t('usageStats.metric.tokens'), value: formats.compact.format(stats.tokens.total),
+          hint: t('usageStats.metric.tokensBreakdown', {
+            input: formats.compact.format(stats.tokens.input), output: formats.compact.format(stats.tokens.output + stats.tokens.reasoning),
             cache: formats.compact.format(cache),
-          })}
-        />
-        <StatTile label={t('usageStats.metric.cost')} value={formats.cost.format(stats.cost)} />
-        {today ? null : (
-          <>
-            <StatTile label={t('usageStats.metric.activeDays')} value={formats.integer.format(stats.activeDays)} />
-            <StatTile label={t('usageStats.metric.streak')} value={formats.integer.format(stats.streak)} />
-          </>
-        )}
-      </div>
+          }) },
+        { label: t('usageStats.metric.cost'), value: formats.cost.format(stats.cost) },
+      ]} />
 
       {today ? null : <ActivityChart stats={stats} timeZone={timeZone} formats={formats} projectDirectory={projectDirectory} />}
 
-      {history}
+      <ModelUsage models={stats.models} formats={formats} />
 
       <TokenComposition stats={stats} formats={formats} />
 
       <EfficiencyTiles stats={stats} formats={formats} />
-
-      <ModelUsage models={stats.models} formats={formats} />
 
       <ToolsSection state={tools} formats={formats} />
     </>
   );
 }
 
-function StatTile({ label, value, hint }: { label: string; value: string; hint?: string }): React.ReactNode {
+function StatTile({ label, value }: { label: string; value: string }): React.ReactNode {
   return (
-    <div className="flex min-w-0 flex-col gap-0.5 rounded-lg border border-edge bg-[var(--surface-elevated)] px-3 py-2.5">
+    <div className="oc-tile flex min-w-0 flex-col gap-0.5 rounded-lg px-3 py-2.5">
       <span className="truncate typography-micro text-muted-foreground">{label}</span>
       <span className="truncate text-xl font-semibold tabular-nums text-foreground">{value}</span>
-      {hint ? <span className="truncate typography-micro text-muted-foreground" title={hint}>{hint}</span> : null}
     </div>
   );
 }
@@ -596,7 +583,6 @@ function ModelUsage({ models, formats }: { models: UsageModel[]; formats: Format
     [dimension],
   );
   const ranked = React.useMemo(() => [...models].sort((a, b) => valueOf(b) - valueOf(a)), [models, valueOf]);
-  const max = ranked.reduce((peak, model) => Math.max(peak, valueOf(model)), 0);
 
   return (
     <Section
@@ -615,48 +601,26 @@ function ModelUsage({ models, formats }: { models: UsageModel[]; formats: Format
       {models.length === 0 ? (
         <p className="typography-micro text-muted-foreground">{t('usageStats.models.empty')}</p>
       ) : (
-        <ul className="flex flex-col gap-3">
-          {ranked.map((model) => {
+        <UsageBreakdown formats={formats}
+          headers={[t('usageStats.history.byModel'), t('usageStats.models.byTokens'), t('usageStats.models.bySteps'), t('usageStats.models.byCost')]}
+          rows={ranked.map((model) => {
             const provider = providers.find((entry) => entry.id === model.providerID);
             const providerName = provider?.name || model.providerID;
             const name = getProviderModelDisplayName(provider, model.modelID) || model.modelID;
-            const share = max > 0 ? (valueOf(model) / max) * 100 : 0;
-            return (
-              <li key={`${model.providerID}/${model.modelID}#${model.variant ?? ''}`} className="flex min-w-0 flex-col gap-1">
-                <div className="flex min-w-0 items-center gap-2">
+            return {
+              key: `${model.providerID}/${model.modelID}#${model.variant ?? ''}`,
+              amount: valueOf(model),
+              values: [formats.compact.format(model.tokens.total), formats.integer.format(model.steps), formats.cost.format(model.cost)],
+              name: <>
                   <ProviderLogo providerId={model.providerID} alt={providerName} className="size-4 shrink-0" />
                   <span className="flex min-w-0 flex-1 items-baseline gap-1.5 truncate" title={`${providerName} · ${model.providerID}/${model.modelID}`}>
                     <span className="truncate typography-ui-label text-foreground">{name}</span>
                     {model.variant ? <span className="shrink-0 typography-micro text-muted-foreground">{model.variant}</span> : null}
-                    <span className="hidden shrink-0 typography-micro text-muted-foreground sm:inline">{providerName}</span>
                   </span>
-                  <span className="shrink-0 typography-micro tabular-nums text-muted-foreground">
-                    {dimension === 'steps'
-                      ? `${formats.integer.format(model.steps)} · ${formats.cost.format(model.cost)}`
-                      : `${formats.compact.format(model.tokens.total)} · ${formats.cost.format(model.cost)}`}
-                  </span>
-                </div>
-                <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-edge" aria-hidden="true">
-                  {dimension === 'tokens' ? (
-                    <div className="flex h-full" style={{ width: `${share}%` }}>
-                      {tokenSegments(model.tokens)
-                        .filter((segment) => segment.value > 0)
-                        .map((segment) => (
-                          <div
-                            key={segment.key}
-                            className={cn('h-full', TOKEN_SEGMENT_CLASSES[segment.key])}
-                            style={{ width: `${(segment.value / model.tokens.total) * 100}%` }}
-                          />
-                        ))}
-                    </div>
-                  ) : share > 0 ? (
-                    <div className="h-full bg-chart-1" style={{ width: `${share}%` }} />
-                  ) : null}
-                </div>
-              </li>
-            );
+              </>,
+            };
           })}
-        </ul>
+        />
       )}
     </Section>
   );
