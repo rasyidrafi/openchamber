@@ -10,7 +10,7 @@ import { useMachinePreferences } from '@/hooks/useMachinePreferences';
 import { captureRuntimeInstance, getRuntimeKey } from '@/lib/runtime-switch';
 import { refreshHub, useHubName } from '@/hooks/useHub';
 import { MachineSelect, SettingsScopeBar } from '../shared/SettingsScopeBar';
-import { SettingsSection, SettingsStackedField, SETTINGS_NUMBER_INPUT_CLASS } from '../shared/SettingsSection';
+import { SettingsLoading, SettingsSection, SettingsStackedField, SETTINGS_NUMBER_INPUT_CLASS } from '../shared/SettingsSection';
 import { FieldLayers } from '../shared/FieldLayers';
 import { MachineDevices } from './MachineDevices';
 
@@ -76,7 +76,7 @@ function Editor({ scope, targets, busy, setBusy, fallback }: { scope: string; ta
   const [retry, setRetry] = React.useState<Edit | null>(null);
   const [invalid, setInvalid] = React.useState(false);
   const pending = React.useRef(false);
-  if (!rows) return <p className="typography-meta text-muted-foreground">{t('common.loading')}</p>;
+  if (!rows) return <SettingsLoading />;
   const missing = targets.filter(target => !rows.has(target.id));
   const hub = rows.get('local');
   const current = rows.get(scope === 'all' ? 'local' : scope);

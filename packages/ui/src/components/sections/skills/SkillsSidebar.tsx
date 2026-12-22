@@ -70,6 +70,7 @@ export const SkillsSidebar: React.FC<SkillsSidebarProps> = ({ onItemSelect }) =>
   })));
 
   const settingsDirectory = useSettingsDirectory();
+  const sidebar = React.useRef<HTMLDivElement>(null);
   const skills = useSkillsStore((state) => selectSkillsForDirectory(state, settingsDirectory));
   const policies = useSkillsStore((state) => selectSkillPoliciesForDirectory(state, settingsDirectory));
   const offReason = (skill: DiscoveredSkill): SkillOffReason => {
@@ -141,6 +142,7 @@ export const SkillsSidebar: React.FC<SkillsSidebarProps> = ({ onItemSelect }) =>
     }
 
     const detail = await getSkillDetail(skill.name, settingsDirectory);
+    if (!sidebar.current) return;
     if (!detail) {
       toast.error(t('settings.skills.sidebar.toast.duplicateLoadFailed'));
       return;
@@ -190,7 +192,7 @@ export const SkillsSidebar: React.FC<SkillsSidebarProps> = ({ onItemSelect }) =>
     const success = await renameSkill(renameDialogSkill.name, sanitizedName, settingsDirectory);
     if (success) {
       toast.success(t('settings.skills.sidebar.toast.skillRenamed', { name: sanitizedName }));
-      setSelectedSkill(sanitizedName);
+      if (sidebar.current) setSelectedSkill(sanitizedName);
     } else {
       toast.error(t('settings.skills.sidebar.toast.renameFailed'));
     }
@@ -228,7 +230,7 @@ export const SkillsSidebar: React.FC<SkillsSidebarProps> = ({ onItemSelect }) =>
   const groupedUserSkills = useMemo(() => groupSkillsByFolder(userSkills), [userSkills]);
 
   return (
-    <div className={cn('flex h-full flex-col', bgClass)}>
+    <div ref={sidebar} className={cn('flex h-full flex-col', bgClass)}>
       <div className="border-b px-3 pt-4 pb-3">
         <h2 className={`${SETTINGS_SECTION_TITLE_CLASS} mb-3`}>{t('settings.skills.sidebar.title')}</h2>
         <div className="flex items-center justify-between gap-2">

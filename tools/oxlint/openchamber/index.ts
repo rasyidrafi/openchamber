@@ -21,6 +21,7 @@ import { noVirtualizerReturnFromHooksRule } from "./rules/no-virtualizer-return-
 import { noWireClientImportsRule } from "./rules/no-wire-client-imports.ts";
 import { originCheckAwaitedRule } from "./rules/origin-check-awaited.ts";
 import { serverJsSpecifiersRule } from "./rules/server-js-specifiers.ts";
+import { settingsConsistencyRule } from "./rules/settings-consistency.ts";
 
 /**
  * OpenChamber's own lint rules. `oxlint.config.ts` runs the ones the code
@@ -37,6 +38,7 @@ const openchamberPlugin = eslintCompatPlugin({
     "no-direct-simple-git": noDirectSimpleGitRule,
     "no-effects-in-components": noEffectsInComponentsRule,
     "no-focus-within-reveal": noFocusWithinRevealRule,
+    "settings-consistency": settingsConsistencyRule,
     "no-module-mocks-in-tests": noModuleMocksInTestsRule,
     "no-opendir": noOpendirRule,
     "no-physical-sides": noPhysicalSidesRule,

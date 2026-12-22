@@ -5,6 +5,7 @@ import { toast } from '@/components/ui';
 import { Icon } from '@/components/icon/Icon';
 import type { IconName } from '@/components/icon/icons';
 import { SettingsPageLayout } from '@/components/sections/shared/SettingsPageLayout';
+import { SettingsGridScope } from '@/components/sections/shared/SettingsGridScope';
 import { SETTINGS_DESCRIPTION_CLASS } from '@/components/sections/shared/SettingsSection';
 import {
   SETTINGS_CARD_GRID_CLASS,
@@ -106,6 +107,7 @@ export const PluginsGrid: React.FC<{
   onDelete: (target: PluginDeleteTarget) => void;
 }> = ({ onAdd, onDelete }) => {
   const { directory: getPluginsConfigDirectory } = React.useContext(PluginStoreContext);
+  const scopeControls = React.useContext(SettingsGridScope);
   const { t } = useI18n();
   const { entries, files, setSelected, loadPlugins } = usePluginsStore(useShallow((state) => ({
     entries: state.entries,
@@ -114,6 +116,7 @@ export const PluginsGrid: React.FC<{
     loadPlugins: state.loadPlugins,
   })));
   const isLoadingRegistry = usePluginsStore((state) => state.isLoadingRegistry);
+  const isLoading = usePluginsStore((state) => state.isLoading);
   const loadRegistryInfo = usePluginsStore((state) => state.loadRegistryInfo);
   const isCheckingUpdates = usePluginsStore((state) => state.isCheckingUpdates);
   const checkUpdates = usePluginsStore((state) => state.checkUpdates);
@@ -297,7 +300,9 @@ export const PluginsGrid: React.FC<{
       title={t('settings.page.plugins.title')}
       namedBySidebar
     >
+      {scopeControls}
       <SettingsCardToolbar
+        emptyLabel={isLoading ? t('common.loading') : t('settings.plugins.grid.empty')}
         search={items.length > 0 ? { value: query, onChange: setQuery, placeholder: t('settings.plugins.grid.searchPlaceholder') } : null}
         actions={(
           <>
@@ -323,9 +328,7 @@ export const PluginsGrid: React.FC<{
       ) : null}
       <p className={cn(SETTINGS_DESCRIPTION_CLASS, 'mb-4')}>{t('settings.plugins.grid.description')}</p>
 
-      {items.length === 0 ? (
-        <p className="py-6 typography-meta text-muted-foreground">{t('settings.plugins.grid.empty')}</p>
-      ) : filtered.length === 0 ? (
+      {items.length > 0 && filtered.length === 0 ? (
         <p className="py-6 typography-meta text-muted-foreground">{t('settings.plugins.grid.noMatches', { query: query.trim() })}</p>
       ) : null}
 

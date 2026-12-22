@@ -1,16 +1,13 @@
 import React from 'react';
-import { Button } from '@/components/ui/button';
-import { Icon } from '@/components/icon/Icon';
-import { useI18n } from '@/lib/i18n';
 import { useHubName } from '@/hooks/useHub';
 import { useMachines } from '@/hooks/useMachines';
 import { SettingsProjectSelector } from './SettingsProjectSelector';
-import { ProviderScopeControls } from './providerScopeControls';
+import { SettingsGridScope } from './SettingsGridScope';
 import { SettingsScopeLayout } from './SettingsPageLayout';
-import { MachineSelect, SettingsScopeBar } from './SettingsScopeBar';
+import { MachineSelect, SettingsScopeBar, SettingsScopeControls } from './SettingsScopeBar';
 import { MachineCredentialLock, useMachineSettingsSupport } from '@/hooks/useMachineSettingsSupport';
 import { SettingsDirectoryContext, useSettingsDirectory } from '@/hooks/useSettingsDirectory';
-import { clearSettingsEditor, useSettingsEditorCatalog } from '@/hooks/useSettingsPageTarget';
+import { clearSettingsEditor, useSettingsEditorCatalog, type EditorCatalog } from '@/hooks/useSettingsPageTarget';
 import { GuestMachine } from '@/lib/guests/GuestMachine';
 import { useNodesStore } from '@/lib/locations/nodes-store';
 import { getRuntimeKey } from '@/lib/runtime-switch';
@@ -21,11 +18,9 @@ import { type MachineUnavailableReason, SettingsMachineUnavailable } from './Set
 
 type BulkEditor = { all: boolean; setAll: (all: boolean) => void; busy: boolean; editor: React.ReactNode };
 
-type EditorCatalog = 'agents' | 'commands';
-
-export function SettingsMachineTarget({ area, children, scope, layout, bulk }: { area: SettingsTargetArea | null; children: React.ReactNode; scope: 'checkout' | 'machine' | 'providers' | EditorCatalog; layout: 'form' | 'split'; bulk?: BulkEditor }) {
+export function SettingsMachineTarget({ area, children, scope, layout, bulk }: { area: SettingsTargetArea | null; children: React.ReactNode; scope: 'checkout' | 'machine' | 'grid' | EditorCatalog; layout: 'form' | 'split'; bulk?: BulkEditor }) {
   if (!area) return children;
-  if (scope === 'providers' || scope === 'agents' || scope === 'commands') return <GlobalFirstTarget key={scope} catalog={scope === 'providers' ? undefined : scope} layout={layout}>{children}</GlobalFirstTarget>;
+  if (scope !== 'checkout' && scope !== 'machine') return <GlobalFirstTarget key={scope} catalog={scope === 'grid' ? undefined : scope} layout={layout}>{children}</GlobalFirstTarget>;
   if (area === 'usage') return <SettingsPageScope area={area} layout={layout}>{children}</SettingsPageScope>;
   const checkout = area !== 'git' && scope === 'checkout';
   const content = <MachineTargetGate area={area} scope={checkout ? 'checkout' : 'machine'}>{children}</MachineTargetGate>;
@@ -39,7 +34,6 @@ function SettingsEditorContent({ catalog, children }: { catalog: EditorCatalog; 
 }
 
 function GlobalFirstTarget({ children, catalog, layout }: { children: React.ReactNode; catalog?: EditorCatalog; layout: 'form' | 'split' }) {
-  const { t } = useI18n();
   const [showProject, setShowProject] = React.useState(false);
   const target = useSettingsTarget('opencode');
   const select = React.useContext(SettingsTargetSelection);
@@ -47,21 +41,17 @@ function GlobalFirstTarget({ children, catalog, layout }: { children: React.Reac
   const active = useSettingsDirectory();
   const directory = target.directory ?? (active && target.directories.includes(active) ? active : target.directories[0]);
   const bar = useScopeBar('opencode', checkout, target);
-  const toggle = directory && (
-    <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" onClick={() => {
-      if (catalog) clearSettingsEditor(catalog);
-      if (!checkout && !target.directory) select?.('opencode', target.machine, directory);
-      setShowProject(!checkout);
-    }}>
-      <Icon name={checkout ? 'close' : 'box-3'} className="size-4" />
-      {checkout ? t('settings.providers.scope.global') : t('settings.providers.scope.project')}
-    </Button>
-  );
-  const controls = bar || toggle ? <div className={`flex flex-wrap items-center justify-between gap-2 ${catalog ? 'pe-7' : 'mb-5'}`}>{bar}{toggle}</div> : null;
+  const toggle = directory ? () => {
+    if (catalog) clearSettingsEditor(catalog);
+    if (!checkout && !target.directory) select?.('opencode', target.machine, directory);
+    setShowProject(!checkout);
+  } : undefined;
+  const grid = !catalog || catalog === 'mcp';
+  const controls = bar || toggle ? <SettingsScopeControls edge={!grid} project={checkout} onToggle={toggle}>{bar}</SettingsScopeControls> : null;
   const content = <MachineTargetGate area="opencode" scope={checkout ? 'checkout' : 'machine'}>
     {catalog ? <SettingsEditorContent catalog={catalog}>{children}</SettingsEditorContent> : children}
   </MachineTargetGate>;
-  if (!catalog) return <ProviderScopeControls.Provider value={controls}>{content}</ProviderScopeControls.Provider>;
+  if (grid) return <SettingsGridScope.Provider value={controls}>{content}</SettingsGridScope.Provider>;
   return controls ? <SettingsScopeLayout layout={layout} header={controls}>{content}</SettingsScopeLayout> : content;
 }
 
@@ -87,7 +77,7 @@ function SettingsPageScope({ area, checkout, children, layout, bulk }: { area: S
 }
 
 function MachineTargetGate({ area, children, scope }: { area: SettingsTargetArea; children: React.ReactNode; scope: 'checkout' | 'machine' }) {
-  const controls = React.useContext(ProviderScopeControls);
+  const controls = React.useContext(SettingsGridScope);
   const hubName = useHubName();
   const target = useSettingsTarget(area, scope);
   const { machine } = target;

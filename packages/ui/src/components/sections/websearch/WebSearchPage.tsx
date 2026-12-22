@@ -29,7 +29,7 @@ import {
 import { getWebSearchScopeKey, useWebSearchStore, type WebSearchSnapshot } from '@/stores/useWebSearchStore';
 import { useEnterpriseMode } from '@/stores/useEnterprisePolicyStore';
 import { MachineCredentialLock } from '@/hooks/useMachineSettingsSupport';
-import { ProviderScopeControls } from '../shared/providerScopeControls';
+import { SettingsGridScope } from '../shared/SettingsGridScope';
 import { hasSettingsCheckout, useSettingsDirectory } from '@/hooks/useSettingsDirectory';
 import { isVSCodeRuntime } from '@/lib/desktop';
 
@@ -341,7 +341,7 @@ export const WebSearchPage: React.FC = () => {
   const load = useWebSearchStore((store) => store.load);
   const [openId, setOpenId] = React.useState<string | null>(null);
 
-  const controls = React.useContext(ProviderScopeControls);
+  const controls = React.useContext(SettingsGridScope);
   const directory = useSettingsDirectory();
   const machineOnly = !isVSCodeRuntime() && !hasSettingsCheckout(directory);
   const scope = getWebSearchScopeKey(machineOnly);

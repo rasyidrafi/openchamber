@@ -20,6 +20,7 @@ import {
 } from '@/components/sections/shared/SettingsAutosave';
 import {
   SettingsSection,
+  SettingsLoading,
   SettingsFieldRow,
   SettingsStackedField,
   SETTINGS_FIELD_LABEL_CLASS,
@@ -557,9 +558,7 @@ const SkillsInstalledPage: React.FC = () => {
   if (isLoading) {
     return (
       <div className="flex h-full items-center justify-center px-4">
-        <div className="text-center text-muted-foreground">
-          <p className="typography-ui-label">{t('settings.skills.page.loading.details')}</p>
-        </div>
+        <SettingsLoading />
       </div>
     );
   }

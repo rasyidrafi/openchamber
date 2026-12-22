@@ -12,6 +12,7 @@ import {
 import { toast } from '@/components/ui';
 import { Icon } from '@/components/icon/Icon';
 import { SettingsPageLayout } from '@/components/sections/shared/SettingsPageLayout';
+import { SettingsGridScope } from '@/components/sections/shared/SettingsGridScope';
 import {
   SETTINGS_CARD_GRID_CLASS,
   SettingsAddCard,
@@ -68,6 +69,7 @@ const StatusPill: React.FC<{
 export const McpGrid: React.FC = () => {
   const { t } = useI18n();
   const settingsDirectory = useSettingsDirectory();
+  const scopeControls = React.useContext(SettingsGridScope);
   const { setSelectedMcp, setMcpDraft, loadMcpConfigs, deleteMcp } = useMcpConfigStore(useShallow((state) => ({
     setSelectedMcp: state.setSelectedMcp,
     setMcpDraft: state.setMcpDraft,
@@ -169,8 +171,10 @@ export const McpGrid: React.FC = () => {
       title={t('settings.page.mcp.title')}
       namedBySidebar
     >
+      {scopeControls}
       <SettingsCardToolbar
         search={rows.length > 0 ? { value: query, onChange: setQuery, placeholder: t('settings.mcp.grid.searchPlaceholder') } : null}
+        emptyLabel={configFailed ? t('common.unavailable') : configsLoaded ? t('settings.mcp.grid.empty') : t('common.loading')}
         actions={(
           <>
             <Button
@@ -188,9 +192,7 @@ export const McpGrid: React.FC = () => {
         )}
       />
 
-      {configFailed ? <p role="status">{t('common.unavailable')}</p> : rows.length === 0 ? (
-        <p className="py-6 typography-meta text-muted-foreground">{t('settings.mcp.grid.empty')}</p>
-      ) : filtered.length === 0 ? (
+      {configFailed && rows.length > 0 ? <p role="status" className="typography-meta text-muted-foreground">{t('common.unavailable')}</p> : rows.length > 0 && filtered.length === 0 ? (
         <p className="py-6 typography-meta text-muted-foreground">{t('settings.mcp.grid.noMatches', { query: query.trim() })}</p>
       ) : null}
 

@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Icon } from '@/components/icon/Icon';
 import type { IconName } from '@/components/icon/icons';
 import { cn } from '@/lib/utils';
+import { SETTINGS_HELPER_CLASS } from './SettingsSection';
 
 
 export const SETTINGS_CARD_GRID_CLASS = 'grid grid-cols-1 gap-3 @xl:grid-cols-2 @3xl:grid-cols-3';
@@ -220,11 +221,13 @@ export const SettingsCardSearch: React.FC<{
 
 export const SettingsCardToolbar: React.FC<{
   search: { value: string; onChange: (value: string) => void; placeholder: string } | null;
+  emptyLabel?: string;
   actions: React.ReactNode;
-}> = ({ search, actions }) => (
-  <div className="mb-4 flex flex-wrap items-center gap-2">
-    {search ? <SettingsCardSearch {...search} compact className="mb-0 min-w-0 flex-1 basis-56" /> : null}
-    <div className="ms-auto flex shrink-0 items-center gap-2">{actions}</div>
+}> = ({ search, emptyLabel, actions }) => (
+  <div className="mb-4 flex items-center gap-2">
+    {search ? <SettingsCardSearch {...search} compact className="mb-0 min-w-0 flex-1" /> :
+      emptyLabel ? <p role="status" className={SETTINGS_HELPER_CLASS}>{emptyLabel}</p> : null}
+    {actions && <div className="ms-auto flex shrink-0 items-center gap-2">{actions}</div>}
   </div>
 );
 

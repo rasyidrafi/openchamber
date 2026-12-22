@@ -34,7 +34,7 @@ import type { IconName } from "@/components/icon/icons";
 import { cn } from '@/lib/utils';
 import { useI18n } from '@/lib/i18n';
 import { SettingsPageLayout } from '@/components/sections/shared/SettingsPageLayout';
-import { SettingsSection } from '@/components/sections/shared/SettingsSection';
+import { SettingsLoading, SettingsSection } from '@/components/sections/shared/SettingsSection';
 
 const ICON_MAP: Record<string, IconName> = {
   branch: 'git-branch',
@@ -146,7 +146,7 @@ export const GitPage: React.FC = () => {
             {t('common.unavailable')}
             <Button size="sm" variant="outline" onClick={() => { setLoaded(null); setRetry(value => value + 1); }}>{t('settings.machineUnavailable.retry')}</Button>
           </div>}
-          {!loaded && <p role="status" className="typography-ui-label text-muted-foreground">{t('common.loading')}</p>}
+          {!loaded && <SettingsLoading />}
           {loaded && <div className={cn('flex flex-col', !isMobile && 'overflow-hidden rounded-lg bg-[var(--surface-elevated)]/70')}>
             {loaded.global && globalIdentity && (
               <IdentityRow

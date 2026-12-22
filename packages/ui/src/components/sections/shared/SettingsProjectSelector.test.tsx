@@ -13,7 +13,7 @@ import { SettingsProjectSelector } from './SettingsProjectSelector';
 import { SettingsMachineTarget } from './SettingsMachineTarget';
 import { ProviderGrid } from '../providers/ProviderGrid';
 import { useSettingsDirectory } from '@/hooks/useSettingsDirectory';
-import { selectSettingsTarget, settingsTarget, SettingsTargetSelection } from '@/lib/settings/machine-target';
+import { captureSettingsDirectory, selectSettingsTarget, settingsTarget, SettingsTargetSelection } from '@/lib/settings/machine-target';
 
 test('mobile picker lists every project in the sidebar order and changes only the Settings directory', async () => {
   const win = new Window({ url: 'http://localhost' });
@@ -49,6 +49,8 @@ test('mobile picker lists every project in the sidebar order and changes only th
     expect(rows[54].textContent).toBe('Project 54');
     await act(async () => rows[54].click());
     expect(settingsTarget('opencode').directory).toBe('/projects/54');
+    expect(captureSettingsDirectory('opencode', null)()).toBeNull();
+    expect(captureSettingsDirectory('opencode', '/projects/0')).toThrow();
     expect(useProjectsStore.getState().activeProjectId).toBe('project-0');
     expect(document.querySelector('[role="dialog"]')).toBeNull();
     expect(trigger?.textContent).toBe('Project 54');
@@ -67,7 +69,7 @@ test('mobile picker lists every project in the sidebar order and changes only th
     await act(async () => root.render(
       <ThemeSystemProvider><I18nProvider>
         <SettingsTargetSelection.Provider value={selectSettingsTarget}>
-          <SettingsMachineTarget area="opencode" scope="providers" layout="form"><Providers /></SettingsMachineTarget>
+          <SettingsMachineTarget area="opencode" scope="grid" layout="form"><Providers /></SettingsMachineTarget>
         </SettingsTargetSelection.Provider>
       </I18nProvider></ThemeSystemProvider>,
     ));
@@ -105,9 +107,10 @@ test('mobile picker lists every project in the sidebar order and changes only th
   }
 });
 
-test('a paired-machine session starts on its checkout for Settings and leaves Usage local', () => {
+test('Library starts globally on the paired machine and remembers its checkout while Usage stays local', () => {
   const previousNodes = useNodesStore.getState();
   const previousSession = useSessionUIStore.getState();
+  const previousTarget = settingsTarget('opencode');
   const machine = '123456abcdef';
   const directory = `/nodes/${machine}/repo`;
   const worktree = `/nodes/${machine}/worktrees/feature`;
@@ -119,12 +122,20 @@ test('a paired-machine session starts on its checkout for Settings and leaves Us
   try {
     previousNodes.applyMarks(marks);
     useSessionUIStore.setState({ currentSessionDirectory: worktree });
-    expect(settingsTarget('library')).toMatchObject({ machine, directory, routeDirectory: directory, available: true });
+    expect(settingsTarget('library')).toMatchObject({ machine, preferredProject: directory, directory: null, routeDirectory: `/nodes/${machine}@settings`, available: true });
+    selectSettingsTarget('library', machine, directory);
+    expect(settingsTarget('library').routeDirectory).toBe(directory);
     expect(settingsTarget('usage')).toMatchObject({ machine: null, directory: null });
+    selectSettingsTarget('opencode', machine, directory);
+    const globalPlugins = captureSettingsDirectory('opencode', `/nodes/${machine}@settings`);
+    expect(globalPlugins()).toBe(`/nodes/${machine}@settings`);
+    selectSettingsTarget('opencode', null, null);
+    expect(globalPlugins).toThrow();
     selectSettingsTarget('library', machine, null);
-    expect(settingsTarget('library')).toMatchObject({ machine, directory: null, routeDirectory: `/nodes/${machine}@settings` });
+    expect(settingsTarget('library')).toMatchObject({ machine, directory: null, preferredProject: directory, routeDirectory: `/nodes/${machine}@settings` });
   } finally {
     selectSettingsTarget('library', null, null);
+    selectSettingsTarget('opencode', previousTarget.machine, previousTarget.directory);
     useSessionUIStore.setState(previousSession);
     useNodesStore.setState(previousNodes);
   }

@@ -18,7 +18,7 @@ import {
   type MagicPromptScopesView,
 } from '@/lib/magicPrompts';
 import { getRuntimeKey, subscribeRuntimeEndpointChanged } from '@/lib/runtime-switch';
-import { useSettingsDirectory } from '@/hooks/useSettingsDirectory';
+import { SettingsDirectoryContext, useSettingsDirectory } from '@/hooks/useSettingsDirectory';
 import { useProjectsStore } from '@/stores/useProjectsStore';
 import { useSettingsTarget } from '@/lib/settings/machine-target';
 import { useNodesStore } from '@/lib/locations/nodes-store';
@@ -27,11 +27,11 @@ import { useMagicPromptsStore } from '@/stores/useMagicPromptsStore';
 import { useThemeSystem } from '@/contexts/useThemeSystem';
 import { useI18n, type I18nKey } from '@/lib/i18n';
 import { ProjectLabel } from '@/components/chat/composer/ui/DraftTargetSelectors';
-import { useWaitingBlink } from '@/hooks/useDurationTicker';
-import { cn } from '@/lib/utils';
 import { SettingsPageLayout } from '@/components/sections/shared/SettingsPageLayout';
 import {
   SettingsChipGroup,
+  SettingsLoading,
+  SETTINGS_HELPER_CLASS,
   SettingsSection,
   SettingsStackedField,
 } from '@/components/sections/shared/SettingsSection';
@@ -296,17 +296,6 @@ const resetAllInContext = async (context: EditorContext): Promise<ContextData> =
 
 const useRuntimeKey = (): string => React.useSyncExternalStore(subscribeRuntimeEndpointChanged, getRuntimeKey, getRuntimeKey);
 
-const MagicPromptsLoading: React.FC = () => {
-  const { t } = useI18n();
-  const blink = useWaitingBlink(true);
-  return (
-    <div className="flex items-center gap-2 text-muted-foreground">
-      <span className={cn('inline-block h-1.5 w-1.5 rounded-full bg-current', blink)} aria-label={t('settings.magicPrompts.page.loading.aria')} />
-      <span className="typography-ui">{t('settings.magicPrompts.page.loading.text')}</span>
-    </div>
-  );
-};
-
 export const MagicPromptsPage: React.FC = () => {
   const { t } = useI18n();
   const { currentTheme } = useThemeSystem();
@@ -326,7 +315,9 @@ export const MagicPromptsPage: React.FC = () => {
     }, [projects, settingsDirectory, node],
   );
   const projectId = project?.id ?? null;
-  const [scope, setScope] = React.useState<Scope>('global');
+  const [localScope, setScope] = React.useState<Scope>('global');
+  const managed = React.useContext(SettingsDirectoryContext) !== undefined && !isVSCodeRuntime();
+  const scope = managed ? (settingsDirectory ? 'project' : 'global') : localScope;
   const [loads, setLoads] = React.useState<ReadonlyMap<string, ContextLoad>>(() => new Map());
   const [drafts, setDrafts] = React.useState<PerPrompt<string>>(() => new Map());
   const [writes, setWrites] = React.useState<ReadonlyMap<string, ContextWrite>>(() => new Map());
@@ -461,7 +452,7 @@ export const MagicPromptsPage: React.FC = () => {
     ? `${contextLoad.data.view.project.path}/${contextLoad.data.view.project.file}`
     : project?.path ?? '';
 
-  const scopeHint = !project
+  const scopeHint = managed && scope === 'global' ? t('settings.magicPrompts.page.scope.globalHint') : !project
     ? t('settings.magicPrompts.page.scope.noProject')
     : scope === 'global'
       ? t('settings.magicPrompts.page.scope.globalHint')
@@ -491,9 +482,7 @@ export const MagicPromptsPage: React.FC = () => {
       return null;
     }
     if (!contextLoad || contextLoad.status === 'loading') {
-      return (
-        <MagicPromptsLoading />
-      );
+      return <SettingsLoading />;
     }
     if (contextLoad.status === 'failed') {
       return renderError(context, t('settings.magicPrompts.page.error.loadFailed', { reason: contextLoad.reason }));
@@ -606,7 +595,7 @@ export const MagicPromptsPage: React.FC = () => {
       )}
       showSaveStatus={false}
     >
-      <SettingsSection>
+      {managed ? <div data-settings-item="magic-prompts.scope" className={SETTINGS_HELPER_CLASS}>{scopeHint}</div> : <SettingsSection>
         <SettingsStackedField
           label={t('settings.magicPrompts.page.scope.label')}
           info={t('settings.magicPrompts.page.scope.info')}
@@ -628,7 +617,7 @@ export const MagicPromptsPage: React.FC = () => {
             ]}
           />
         </SettingsStackedField>
-      </SettingsSection>
+      </SettingsSection>}
       {renderBody()}
     </SettingsPageLayout>
   );

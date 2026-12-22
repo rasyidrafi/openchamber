@@ -1,7 +1,7 @@
 import React from 'react';
 import type { IntegrationCatalog } from '@/lib/opencode/integration-catalog';
 import { SettingsPageLayout } from '@/components/sections/shared/SettingsPageLayout';
-import { ProviderScopeControls } from '@/components/sections/shared/providerScopeControls';
+import { SettingsGridScope } from '@/components/sections/shared/SettingsGridScope';
 import { ProviderLogo } from '@/components/ui/ProviderLogo';
 import { Icon } from '@/components/icon/Icon';
 import { useI18n, type I18nKey } from '@/lib/i18n';
@@ -188,7 +188,7 @@ export const ProviderGrid: React.FC<ProviderGridProps> = ({ providers, catalog, 
   const hasQuery = query.trim().length > 0;
   const locked = useEnterpriseMode();
   const machineLock = React.useContext(MachineCredentialLock);
-  const scopeControls = React.useContext(ProviderScopeControls);
+  const scopeControls = React.useContext(SettingsGridScope);
 
   return (
     <SettingsPageLayout

@@ -17,7 +17,7 @@ import {
   SettingsSection,
   SettingsChipGroup,
   SETTINGS_FIELD_LABEL_CLASS,
-  SETTINGS_HELPER_CLASS,
+  SettingsLoading,
 } from '@/components/sections/shared/SettingsSection';
 import { SettingsInfoHint } from '@/components/sections/shared/SettingsInfoHint';
 import {
@@ -289,7 +289,7 @@ export const AgentPermissionsEditor: React.FC<AgentPermissionsEditorProps> = ({
   if (isLoading) {
     return (
       <SettingsSection title={t('settings.agents.page.section.toolPermissions')}>
-        <p className={SETTINGS_HELPER_CLASS}>{t('common.loading')}</p>
+        <SettingsLoading />
       </SettingsSection>
     );
   }

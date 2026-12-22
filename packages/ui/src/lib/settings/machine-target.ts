@@ -11,12 +11,12 @@ import { useMcpConfigStore } from '@/stores/useMcpConfigStore';
 import { useSkillsStore } from '@/stores/useSkillsStore';
 import { useUIStore } from '@/stores/useUIStore';
 import { useSessionUIStore } from '@/sync/session-ui-store';
-import { resolveSettingsDirectory } from '@/hooks/useSettingsDirectory';
+import { hasSettingsCheckout, resolveSettingsDirectory } from '@/hooks/useSettingsDirectory';
 import { getSafeStorage } from '@/stores/utils/safeStorage';
 import { captureDraftGuard } from './draft-guard';
 
 export type SettingsTargetArea = 'opencode' | 'library' | 'usage' | 'git';
-type Choice = { runtime: string; machine: string | null; directory: string | null };
+type Choice = { runtime: string; machine: string | null; directory: string | null; lastProject?: string | null };
 
 const USAGE_TARGET_KEY = 'openchamber.settings.usageMachine.v1';
 const usageChoiceSchema = z.object({ runtime: z.string(), machine: z.string().regex(/^[0-9a-f]{12}$/) });
@@ -55,10 +55,13 @@ export function settingsTargetArea(group: string | undefined): SettingsTargetAre
 export function selectSettingsTarget(area: SettingsTargetArea, machine: string | null, directory: string | null) {
   const nodes = useNodesStore.getState();
   const unpaired = machine !== null && nodes.loaded && !nodes.nodes.has(machine);
-  const choice = { runtime: getRuntimeKey(), machine: unpaired ? null : machine, directory: unpaired ? null : directory };
+  const choice: Choice = { runtime: getRuntimeKey(), machine: unpaired ? null : machine, directory: unpaired ? null : directory };
   const previous = useChoice.getState()[area];
   if (previous?.runtime === choice.runtime && previous.machine === choice.machine && previous.directory === choice.directory) return;
   if (area === 'library') {
+    if (previous?.runtime === choice.runtime && previous.machine === choice.machine) {
+      choice.lastProject = previous.directory ?? previous.lastProject;
+    }
     useSkillsStore.setState({ selectedSkillName: null, skillDraft: null });
   } else if (area === 'opencode') {
     useAgentsStore.setState({ selectedAgentName: null, agentDraft: null });
@@ -111,14 +114,15 @@ function resolveTarget(
   const directories = machine
     ? nodes.reportedCheckouts.get(machine) ?? []
     : localProjects.map((project) => project.path);
+  const currentProject = machine ? machineProjectOfSession(node ?? null, { directory: sessionDirectory }, NO_SESSION_EVIDENCE)?.directory ?? null
+    : resolveSettingsDirectory(settingsProjectPath, localProjects, activeProjectId);
   const directory = scope === 'machine' || machineOnly ? null
-    : choice ? choice.directory
-      : machine ? machineProjectOfSession(node ?? null, { directory: sessionDirectory }, NO_SESSION_EVIDENCE)?.directory ?? null
-        : resolveSettingsDirectory(settingsProjectPath, localProjects, activeProjectId);
+    : choice ? choice.directory : area === 'library' ? null : currentProject;
+  const preferredProject = choice?.lastProject && directories.includes(choice.lastProject) ? choice.lastProject : currentProject;
   const available = (!machine || (node?.reach === 'online' && (!directory || node.projectsKnown !== false)))
     && (!directory || directories.includes(directory));
   const pending = machine !== null && !node && !nodes.loaded;
-  return { machine, directory, directories, available, pending, routeDirectory: directory ?? (machine ? `/nodes/${machine}@settings` : null) };
+  return { machine, directory, directories, preferredProject, available, pending, routeDirectory: directory ?? (machine ? `/nodes/${machine}@settings` : null) };
 }
 
 export function useSettingsTarget(area: SettingsTargetArea, scope: 'checkout' | 'machine' = 'checkout') {
@@ -140,8 +144,9 @@ export function settingsTarget(area: SettingsTargetArea, scope: 'checkout' | 'ma
 }
 
 export function captureSettingsDirectory(area: SettingsTargetArea, directory: string | null, runtimeActive = captureRuntimeInstance()) {
+  const scope = area === 'opencode' && !hasSettingsCheckout(directory) ? 'machine' : 'checkout';
   return () => {
-    const target = settingsTarget(area);
+    const target = settingsTarget(area, scope);
     if (!runtimeActive() || !target.available || target.routeDirectory !== directory) throw new Error('The selected checkout is unavailable.');
     return directory;
   };

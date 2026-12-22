@@ -43,6 +43,11 @@ export const SETTINGS_FIELD_LABEL_CLASS =
 export const SETTINGS_DESCRIPTION_CLASS =
   'typography-settings-description text-muted-foreground';
 export const SETTINGS_HELPER_CLASS = 'typography-meta text-muted-foreground';
+
+export function SettingsLoading() {
+  const { t } = useI18n();
+  return <p role="status" className={SETTINGS_HELPER_CLASS}>{t('common.loading')}</p>;
+}
 export const SETTINGS_CALLOUT_TITLE_CLASS = 'typography-meta font-medium text-foreground';
 export const SETTINGS_BRAND_TITLE_CLASS =
   'typography-settings-section-title text-foreground';

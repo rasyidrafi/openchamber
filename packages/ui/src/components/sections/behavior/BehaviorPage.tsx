@@ -32,6 +32,7 @@ import {
 } from '@/components/sections/shared/SettingsAutosave';
 import {
   SettingsSection,
+  SettingsLoading,
   SettingsCheckboxRow,
   SettingsFieldRow,
   SETTINGS_SELECT_ROW_TRIGGER_CLASS,
@@ -361,7 +362,7 @@ export function BulkBehaviorPage({ setBusy }: { setBusy: (busy: boolean) => void
   const submit = () => void save(edit.prompt === undefined || errors.length ? edit : { ...edit, prompt: normalizeAgentsMdContent(edit.prompt) });
   return <SettingsPageLayout title={t('settings.behavior.page.title')} namedBySidebar showSaveStatus>
     {blocked.length > 0 && <p role="status">{blocked.join(', ')}: {t('common.unavailable')} {!dirty && <Button size="sm" variant="outline" onClick={reset}>{t('settings.machines.retry')}</Button>}</p>}
-    {!rows.length && !blocked.length && <p>{t('common.loading')}</p>}
+    {!rows.length && !blocked.length && <SettingsLoading />}
     {ready && <>
         <BehaviorFields values={{ ...baseline, ...edit }} agentsMdPath="AGENTS.md" disabled={saving || errors.length > 0 || !!blocked.length}
           mixed={mixed} layers={layers} setPrompt={prompt => setEdit({ ...edit, prompt })}

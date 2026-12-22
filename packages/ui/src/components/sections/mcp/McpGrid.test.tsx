@@ -35,7 +35,7 @@ const runtimeStatuses = {
 };
 
 /** Renders the grid with one configured server and the runtime-added Console one. */
-const renderGrid = async (options?: { configsLoaded?: boolean }): Promise<string> => {
+const renderGrid = async (options?: { configsLoaded?: boolean; empty?: boolean }): Promise<string> => {
   await act(async () => root?.unmount());
   useMcpConfigStore.setState({
     selectedMcpName: null,
@@ -43,11 +43,12 @@ const renderGrid = async (options?: { configsLoaded?: boolean }): Promise<string
     isLoading: false,
     loadMcpConfigs: async () => true,
     // An absent key means the directory's config catalog has not been read yet.
-    serversByDirectory: options?.configsLoaded === false ? {} : { __default__: [configuredServer] },
+    serversByDirectory: options?.configsLoaded === false ? {} : { __default__: options?.empty ? [] : [configuredServer] },
   });
+  const statuses = options?.empty ? {} : runtimeStatuses;
   useMcpStore.setState({
     refresh: async () => {},
-    getStatusForDirectory: () => runtimeStatuses,
+    getStatusForDirectory: () => statuses,
     diagnosticsByDirectory: {},
   });
   const container = document.createElement('div');
@@ -78,5 +79,13 @@ test('a runtime row waits for the config catalog instead of flashing read-only r
   // The status map can be populated from elsewhere while this directory's
   // config is still loading; every server would then read as runtime-only.
   const body = await renderGrid({ configsLoaded: false });
+  expect(body).toContain('Loading');
   expect(body).not.toContain('opencode_console');
+});
+
+test('the empty grid puts its message beside Refresh instead of reserving a search row', async () => {
+  await renderGrid({ empty: true });
+  const message = document.querySelector('[role="status"]');
+  expect(message?.textContent).toContain('No MCP servers');
+  expect(message?.parentElement?.querySelector('button[aria-label="Refresh MCP status"]')).toBeTruthy();
 });

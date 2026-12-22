@@ -247,7 +247,7 @@ location, which nobody had read yet: it booted there and answered
 "Integration not found", so every first connect failed and the retry worked.
 `credential.*` routes are not location-bound and stay unscoped.
 
-The Providers and Web Search grids start with the selected machine's global catalog. Their
+The Providers, Web Search, Plugins and MCP grids start with the selected machine's global catalog. Their
 scope controls scroll with the grid and stay off the connection and detail
 pages. View project configuration uses the Settings checkout for the catalog
 and integrations. Back to global keeps the machine and leaves the checkout
@@ -1017,7 +1017,9 @@ click away. A chip group rather than radios because the labels are short and
 and reset button. Storage and resolution belong to
 `packages/web/server/lib/magic-prompts/DOCUMENTATION.md`.
 
-The page opens on the Global scope. The Project scope edits the project the
+The Library header selects the scope for both panes. A second scope selector
+could show Global while the header named a project, so only the standalone
+editor keeps its own scope chips. The Project scope edits the project the
 Settings project selector names, matched by exact path, so a worktree
 registered as its own project keeps its own id. Choosing it never moves the
 chat. Saving the built-in text in Global removes the global override; in
@@ -1268,10 +1270,11 @@ that deletes the tunnels the page never read.
 
 ### Drafts, selection and policies
 
-- `SettingsScopeBar` places project, machine or both above the page. OpenCode and Library keep independent choices, starting on the current project. Global is an explicit choice. A selected machine going offline makes its pages unavailable. Library bulk mode is an explicit choice scoped to the current runtime and replaces the single-target list and editor, so their create, delete, install and autosave controls cannot write in All machines.
+- OpenCode and Library start globally and remember separate checkouts for project views. Opening a specific skill can target its checkout directly. A selected machine going offline makes its pages unavailable. Library bulk mode is an explicit choice scoped to the current runtime and replaces the single-target list and editor, so their create, delete, install and autosave controls cannot write in All machines.
+- `SettingsScopeControls` stays above both panes on split pages. Skills catalog puts it inside the scrollable page in both single-machine and bulk views, so it moves with search and Sources.
 - Library bulk project scope requires one reported checkout per machine with the exact repository identity and repository-relative prefix. A remembered, unread, ambiguous or offline checkout cannot receive bulk writes. The bulk editor keeps its original destinations while a draft is pending. Each attempt checks the current runtime and full destination set before it writes. Per-machine retry results preserve successful writes and pending drafts.
 - Usage uses the machine-only scope bar. Its choice starts at the Hub and survives a reload (`openchamber.settings.usageMachine.v1`, kept with its runtime). The sidebar and page read that machine's usage scope (`stores/DOCUMENTATION.md`, *Usage per machine*). The unavailable state offers a return to the Hub for Usage alone. Usage credentials (Cursor, exe.dev, ZenMux) and Claude Code sign-in are set up on the machine that holds them. The Hub's policy refuses those remote writes. A Z.ai gift reset goes to the machine whose usage is shown.
-- Without paired machines, OpenCode and Usage hide the machine selector. Machines and Library still show the Hub. Settings reads the recent session page when machine marks have not loaded yet. Until it answers, a saved machine with no mark stays pending. If the loaded list omits it, its area returns to the Hub and forgets that choice, including the saved Usage preference.
+- Without paired machines, OpenCode, Library and Usage hide the machine selector. Machines still shows the Hub. Settings reads the recent session page when machine marks have not loaded yet. Until it answers, a saved machine with no mark stays pending. If the loaded list omits it, its area returns to the Hub and forgets that choice, including the saved Usage preference.
 - Settings project selection leaves the chat, session list and file tree in place. Provider detail selection is page-local because the chat's provider selection records a manual model choice.
 - An agent override without a stored mode keeps its resolved mode, so an unrelated edit cannot turn a built-in agent into a subagent. Choosing the inherited mode again clears the mode override. For an override already on disk that mode comes from the server (`builtInMode`), because the catalog only has the effective one. Clearing the last field or permission rule of an override for a runtime-provided agent asks the server to remove its file or entry; custom definitions keep theirs. `useAgentOverride` owns that request: it names the revision the form read or last wrote, the permission editor writes through it too, and a refusal (the override changed on disk) reads the agent again. A built-in agent id translates to its localized label only when its source was confirmed built-in; a failed source read keeps the folder's last known answer, and an unknown one shows the agent's own name. Duplicating carries the stored permission rules into creation.
 - The last agent available to a chat cannot be switched off. Disabled custom agents remain manageable while OpenCode removes them from its runtime list.

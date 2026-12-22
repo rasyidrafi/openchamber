@@ -13,8 +13,9 @@ import type { LibraryPage, LibraryTarget } from '@/lib/settings/library-target';
 import { captureSettingsTarget, selectSettingsTarget, SettingsTargetAreaContext, SettingsTargetSelection, useSettingsTarget } from '@/lib/settings/machine-target';
 import { useProjectsStore } from '@/stores/useProjectsStore';
 import { SettingsProjectSelector } from './SettingsProjectSelector';
-import { SettingsScopeLayout } from './SettingsPageLayout';
-import { MachineSelect, SettingsScopeBar, SettingsScopeLabel, SettingsScopeTrigger } from './SettingsScopeBar';
+import { SettingsPageLayout, SettingsScopeLayout } from './SettingsPageLayout';
+import { SettingsGridScope } from './SettingsGridScope';
+import { MachineSelect, SettingsScopeBar, SettingsScopeControls, SettingsScopeLabel, SettingsScopeTrigger } from './SettingsScopeBar';
 import { useHubName } from '@/hooks/useHub';
 import { LibraryBulkText } from './LibraryBulkText';
 import { useLibraryBulkEditorGuard, useLibraryBulkScope } from '@/hooks/useLibraryBulkScope';
@@ -65,13 +66,22 @@ export function LibrarySettingsScope({ page, layout, bulk, bulkProject, dirty, s
     }
     if (machine !== target.machine) select?.('library', machine, null);
   };
-  const allProjectsLabel = t('sessions.sidebar.header.projectDisplay.all');
+  const allProjectsLabel = t('settings.common.scope.global');
   const projectLabel = (name: string) => <SettingsScopeLabel icon={<Icon name="folder" className="h-3.5 w-3.5 shrink-0" />}>{name}</SettingsScopeLabel>;
   const projectScoped = Boolean(bulk ? bulkProject : target.directory);
-  return (
-    <SettingsScopeLayout layout={bulk ? 'bulk' : layout} header={(
-      <>
-        <SettingsScopeBar project={bulk ? (
+  const catalog = page === 'skills.catalog';
+  const preferred = target.preferredProject;
+  const checkout = bulk ? selected?.path ?? localProjects.find(project => project.path === preferred)?.path ?? localProjects[0]?.path
+    : preferred && target.directories.includes(preferred) ? preferred : target.directories[0];
+  const toggle = () => {
+    if (dirty) return;
+    const next = projectScoped ? null : checkout ?? null;
+    if (bulk) setBulkProject(next);
+    else select?.('library', target.machine, next);
+  };
+  const header = (
+    <SettingsScopeControls edge={!catalog} project={projectScoped} disabled={dirty} onToggle={projectScoped || checkout ? toggle : undefined}>
+        <SettingsScopeBar project={!projectScoped ? null : bulk ? (
             <Select value={bulkProject ?? GLOBAL} onValueChange={(value) => { if (value && !dirty) setBulkProject(value === GLOBAL ? null : value); }}>
               <SettingsScopeTrigger disabled={dirty} aria-label={t('settings.common.scope.project')}>
                 {projectLabel(selected?.label || selected?.path || bulkProject || allProjectsLabel)}
@@ -81,19 +91,17 @@ export function LibrarySettingsScope({ page, layout, bulk, bulkProject, dirty, s
                 {localProjects.map((project) => <SelectItem key={project.path} value={project.path}>{projectLabel(project.label || project.path)}</SelectItem>)}
               </SelectContent>
             </Select>
-          ) : target.directories.length || target.directory ? <SettingsTargetAreaContext.Provider value="library"><SettingsProjectSelector className="min-w-0 @md:max-w-48" globalLabel={allProjectsLabel} /></SettingsTargetAreaContext.Provider> : (
-            <Select value={GLOBAL}>
-              <SettingsScopeTrigger aria-label={t('settings.common.scope.project')}>{projectLabel(allProjectsLabel)}</SettingsScopeTrigger>
-              <SelectContent><SelectItem value={GLOBAL}>{projectLabel(allProjectsLabel)}</SelectItem></SelectContent>
-            </Select>
-          )} machine={<MachineSelect bulk nodes={[...nodes.values()]} value={bulk ? ALL : target.machine ?? LOCAL} disabled={dirty} onChange={changeMachine} />} />
-        <p className="typography-meta text-muted-foreground">{t(projectScoped ? 'settings.library.scope.projectOverrides' : 'settings.library.scope.globalDefaults')}</p>
-      </>
-    )}>
-      {bulk ? <BulkScope key={JSON.stringify([page, bulkProject])} page={page} projectPath={bulkProject} projectId={selected?.id ?? null} dirty={dirty} setDirty={setDirty} /> : children}
-      {dialog}
-    </SettingsScopeLayout>
+          ) : <SettingsTargetAreaContext.Provider value="library"><SettingsProjectSelector className="min-w-0 max-w-48" /></SettingsTargetAreaContext.Provider>}
+          machine={nodes.size || target.machine || bulk ? <MachineSelect bulk nodes={[...nodes.values()]} value={bulk ? ALL : target.machine ?? LOCAL} disabled={dirty} onChange={changeMachine} /> : null} />
+    </SettingsScopeControls>
   );
+  const content = bulk ? <BulkScope key={JSON.stringify([page, bulkProject])} page={page} projectPath={bulkProject} projectId={selected?.id ?? null} dirty={dirty} setDirty={setDirty} /> : children;
+  return <>
+    {catalog ? <SettingsGridScope.Provider value={header}>
+      {bulk ? <SettingsPageLayout title={t('settings.skills.catalog.page.title')} namedBySidebar>{header}{content}</SettingsPageLayout> : content}
+    </SettingsGridScope.Provider> : <SettingsScopeLayout layout={bulk ? 'bulk' : layout} header={header}>{content}</SettingsScopeLayout>}
+    {dialog}
+  </>;
 }
 
 function BulkScope({ page, projectPath, projectId, dirty, setDirty }: {
@@ -130,10 +138,11 @@ function BulkEditor({ page, snapshot, blocked, setDirty, assertCurrent }: {
 }) {
   const guard = useLibraryBulkEditorGuard(setDirty, assertCurrent);
   const props = { targets: snapshot.targets, blocked, ...guard };
+  if (page === 'skills.catalog') return <LibraryBulkCatalog {...props} />;
   return (
     <ScrollableOverlay outerClassName="min-h-0 min-w-0 flex-1" disableHorizontal>
       <div className="px-4 py-3">
-        {page === 'skills.catalog' ? <LibraryBulkCatalog {...props} /> : <LibraryBulkText {...props} kind={page === 'skills.installed' ? 'skills' : page} />}
+        <LibraryBulkText {...props} kind={page === 'skills.installed' ? 'skills' : page} />
       </div>
     </ScrollableOverlay>
   );

@@ -5,7 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { SettingsPageLayout } from '@/components/sections/shared/SettingsPageLayout';
-import { SettingsSection } from '@/components/sections/shared/SettingsSection';
+import { SettingsLoading, SettingsSection } from '@/components/sections/shared/SettingsSection';
+import { SettingsGridScope } from '@/components/sections/shared/SettingsGridScope';
 import { SortableTabsStrip } from '@/components/ui/sortable-tabs-strip';
 import {
   Dialog,
@@ -190,6 +191,7 @@ const CatalogContent: React.FC<SkillsCatalogPageProps> = ({ mode, onModeChange, 
   const searchInputRef = React.useRef<HTMLInputElement | null>(null);
   const deleteSkill = useSkillsStore((state) => state.deleteSkill);
   const settingsDirectory = useSettingsDirectory();
+  const scopeControls = React.useContext(SettingsGridScope);
 
   React.useEffect(() => {
     void loadCatalog();
@@ -380,6 +382,7 @@ const CatalogContent: React.FC<SkillsCatalogPageProps> = ({ mode, onModeChange, 
         showSaveStatus={false}
         namedBySidebar
       >
+      {scopeControls}
       {showModeTabs && (
             <div className="mb-4">
               <div className="h-7">
@@ -582,10 +585,7 @@ const CatalogContent: React.FC<SkillsCatalogPageProps> = ({ mode, onModeChange, 
           )}
 
           {isSelectedSourceLoading || (isLoadingSource && filtered.length === 0) || (isLoadingCatalog && sources.length === 0) ? (
-              <div className="py-8 text-center text-muted-foreground">
-                <Icon name="refresh" className="mx-auto mb-3 h-5 w-5 animate-spin opacity-50" />
-                <p className="typography-meta">{t('settings.skills.catalog.page.loading.skills')}</p>
-              </div>
+              <SettingsLoading />
             ) : filtered.length === 0 ? (
               <div className="py-8 text-center text-muted-foreground">
                 <p className="typography-ui-label">{t('settings.skills.catalog.page.empty.noSkillsTitle')}</p>

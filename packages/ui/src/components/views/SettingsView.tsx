@@ -216,7 +216,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
     refreshNewSettings();
   }, [isMobile, mobileStage, newSettingPages, settingsSlug, visiblePages, searchAvailabilityCtx]);
 
-  const { area, machineScope, machineArea, behavior, target, targeted, libraryRuntime, dirty, libraryBulk, bulkProject, setBulkProject, setLibraryBulk, setLibraryDirty } =
+  const { area, machineScope, machineArea, behavior, target, targeted, enterPage, libraryRuntime, dirty, libraryBulk, bulkProject, setBulkProject, setLibraryBulk, setLibraryDirty } =
     useSettingsPageTarget({ settingsSlug, isVSCode: runtimeCtx.isVSCode, isSettingsDialogOpen, isWindowed });
 
   const openPage = React.useCallback((slug: SettingsPageSlug) => {
@@ -314,9 +314,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
       useUIStore.getState().setSettingsProvidersClassificationRequested(true);
     }
 
-    if (result.id === 'plugins.create') {
-      return 'plugins.spec';
-    }
+    if (result.id === 'plugins.create') return 'plugins.spec';
 
     if (result.id === 'extensions.gitIdentity') {
       return 'extensions.add';
@@ -370,6 +368,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
 
   const { confirmReplacement, dialog: snippetDialog } = useConfirmSnippetReplacement();
   const openSearchResult = React.useCallback(async (result: SettingsSearchResult) => {
+    if (!await enterPage(result.page, confirmReplacement)) return;
     if (result.id.startsWith('snippets.') && !await confirmReplacement()) return;
     const targetId = prepareSettingsSearchTarget(result);
     setPendingSearchItemId(targetId);
@@ -382,7 +381,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
         window.dispatchEvent(new CustomEvent('openchamber:settings-open-plugin-add'));
       }, 50);
     }
-  }, [confirmReplacement, isMobile, openPage, prepareSettingsSearchTarget]);
+  }, [confirmReplacement, enterPage, isMobile, openPage, prepareSettingsSearchTarget]);
 
   const handleSettingsSearchKeyDown = React.useCallback((event: React.KeyboardEvent<HTMLInputElement>) => {
     if (!settingsSearchQuery.trim()) {
@@ -817,7 +816,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
                         <TooltipTrigger asChild>
                           <button
                             type="button"
-                            onClick={() => openPage(page.slug)}
+                            onClick={async () => { if (await enterPage(page.slug, confirmReplacement)) openPage(page.slug); }}
                             disabled={dirty}
                             aria-current={selected ? 'page' : undefined}
                             className={cn(
@@ -855,7 +854,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
 
   const scopeLayout = activePageMeta?.kind === 'split' && !(isMobile && mobileStage === 'page-content') ? 'split' : 'form';
   const withMachineTarget = (content: React.ReactNode) => runtimeCtx.isVSCode ? content :
-    <SettingsMachineTarget key={machineScope === 'providers' ? settingsSlug : undefined} area={machineArea} scope={machineScope} layout={scopeLayout}
+    <SettingsMachineTarget key={machineScope === 'grid' ? settingsSlug : undefined} area={machineArea} scope={machineScope} layout={scopeLayout}
       bulk={behavior && { ...behavior, editor: <BulkBehaviorPage setBusy={behavior.setBusy} /> }}>{content}</SettingsMachineTarget>;
   const renderTargetedContent = (content: React.ReactNode) => targeted && isLibraryPage(settingsSlug)
     ? <LibrarySettingsScope key={libraryRuntime} page={settingsSlug} layout={scopeLayout} bulk={libraryBulk} bulkProject={bulkProject} setBulkProject={setBulkProject} dirty={dirty} setBulk={setLibraryBulk} setDirty={setLibraryDirty}>

@@ -2,7 +2,7 @@ import React from 'react';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
-    SettingsCheckboxRow, SettingsStackedField, SettingsTwoColumn,
+    SettingsCheckboxRow, SettingsLoading, SettingsStackedField, SettingsTwoColumn,
     SETTINGS_FIELDS_STACK_CLASS, SETTINGS_SELECT_TRIGGER_CLASS,
 } from '@/components/sections/shared/SettingsSection';
 import { useI18n } from '@/lib/i18n';
@@ -33,7 +33,7 @@ export function VoiceCallSettings({ detail = false }: { detail?: boolean }) {
                     <span className="truncate text-muted-foreground">{accountVoice ? t('settings.voice.call.accountVoice') : config.voice}</span>
                 </div>}
                 {config && !config.canConfigure && <p className="typography-meta text-muted-foreground">{t('settings.voice.call.readOnly')}</p>}
-                {!config && !failed && <p role="status" className="typography-meta text-muted-foreground">{t('common.loading')}</p>}
+                {!config && !failed && <SettingsLoading />}
                 {error}
             </VoiceCard>
         );

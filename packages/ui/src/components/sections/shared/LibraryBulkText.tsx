@@ -11,7 +11,7 @@ import { skillAdapter } from '@/lib/settings/library-bulk-skills';
 import { snippetAdapter } from '@/lib/settings/library-bulk-snippets';
 import { listLibraryText, readLibraryText, reviewFailedLibraryText, summarizeLibraryText, writeLibraryText } from '@/lib/settings/library-bulk-text';
 import { libraryTargetKey, type LibraryBulkProps } from '@/lib/settings/library-target';
-import { SETTINGS_SELECT_ROW_TRIGGER_CLASS, SettingsFieldRow } from './SettingsSection';
+import { SETTINGS_SELECT_ROW_TRIGGER_CLASS, SettingsFieldRow, SettingsLoading } from './SettingsSection';
 
 const adapters = { 'magic-prompts': promptAdapter, snippets: snippetAdapter, skills: skillAdapter };
 
@@ -139,7 +139,7 @@ function BulkTextEditor(props: Props) {
           <SelectContent>{Array.from(data?.items ?? [], ([id, label]) => <SelectItem key={id} value={id}><span dir="auto">{label}</span></SelectItem>)}</SelectContent>
         </Select>
       </SettingsFieldRow>
-      {!data || (hasSelection && !rows) ? <p role="status" className="text-muted-foreground">{t('common.loading')}</p> : null}
+      {!data || (hasSelection && !rows) ? <SettingsLoading /> : null}
       {data && data.items.size === 0 && listFailures.length === 0 && <p>{t('settings.libraryText.none')}</p>}
       {listFailures.length > 0 && (
         <div role="status" className={errorClass}>

@@ -6,7 +6,7 @@ import { ProviderOAuthMethods } from '@/components/sections/providers/ProviderOA
 import { findIntegrationForProvider, getSignInMethods } from '@/components/sections/providers/providerAuth';
 import { trackerSettingsCopy } from '@/components/sections/integrations/trackerSettingsCopy';
 import { ClaudeCodeSignIn } from '@/components/sections/usage/ClaudeCodeSignIn';
-import { SettingsControlGroup, SETTINGS_HELPER_CLASS } from '@/components/sections/shared/SettingsSection';
+import { SettingsControlGroup, SettingsLoading, SETTINGS_HELPER_CLASS } from '@/components/sections/shared/SettingsSection';
 import { toast } from '@/components/ui';
 import { BusyDots } from '@/components/ui/busy-dots';
 import { Button } from '@/components/ui/button';
@@ -80,7 +80,6 @@ const SourceControlSignIn: React.FC<{ identity: SourceControlIdentity; legacy: b
 };
 
 const SourceControlDialogBody: React.FC<{ action: Extract<SignInAction, { type: 'source-control' }>; onDone: () => void; onOpenSettings: () => void }> = ({ action, onDone, onOpenSettings }) => {
-  const { t } = useI18n();
   const sourceControl = getRegisteredRuntimeAPIs()?.sourceControl;
   const descriptor = useSourceControlProviderRegistry((state) => state.byId.get(action.provider));
   const registryStatus = useSourceControlProviderRegistry((state) => state.status);
@@ -89,7 +88,7 @@ const SourceControlDialogBody: React.FC<{ action: Extract<SignInAction, { type: 
   if (!sourceControl) return <Unavailable onOpenSettings={onOpenSettings} />;
   if (!descriptor) {
     return registryStatus === 'idle' || registryStatus === 'loading'
-      ? <p className={SETTINGS_HELPER_CLASS}>{t('common.loading')}</p>
+      ? <SettingsLoading />
       : <Unavailable onOpenSettings={onOpenSettings} />;
   }
   const instance = action.instance ?? descriptor.instances.defaultInstance;
