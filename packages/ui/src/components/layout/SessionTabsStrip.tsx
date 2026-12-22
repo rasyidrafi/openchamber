@@ -1,4 +1,6 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
+import { clearSessionDropMark, dropSessionAtPoint, markSessionDropTarget } from '@/lib/sessionDrop';
 import { TooltipLabelWithShortcut } from '@/components/ui/action-toolbar';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { scrollTabsWithWheel } from '@/components/ui/tab-strip-wheel';
@@ -9,13 +11,14 @@ import { PendingRequestIcon } from '@/components/session/PendingRequestIcon';
 import { SessionActivityIndicator } from '@/components/session/SessionActivityIndicator';
 import {
   DndContext,
+  DragOverlay,
   MouseSensor,
   TouchSensor,
   closestCenter,
   useSensor,
   useSensors,
   type DragEndEvent,
-  type Modifier,
+  type CollisionDetection,
 } from '@dnd-kit/core';
 import {
   SortableContext,
@@ -53,8 +56,6 @@ import { useIsSessionAiRenamePending } from '@/sync/use-session-ai-rename';
 import { useMultiRunMemberIds } from '@/lib/multirun/useMultiRuns';
 import { SessionProjectIcon } from './SessionProjectIcon';
 import { SESSION_TAB_EDGE_FADE_PX, sessionTabRevealDelta } from './sessionTabReveal';
-
-const restrictToXAxis: Modifier = ({ transform }) => ({ ...transform, y: 0 });
 
 type SessionTab = { id: string; session: Session };
 
@@ -138,13 +139,14 @@ const SessionTabItem: React.FC<{
   return (
     <div
       ref={setNodeRef}
-      style={{ transform: DndCSS.Translate.toString(transform), transition }}
+      style={{ transform: DndCSS.Translate.toString(transform && { ...transform, y: 0 }), transition }}
       className={cn('app-region-no-drag session-tab-slot flex h-7 w-44 shrink-0 touch-none', isDragging && 'z-10 opacity-60')}
       data-active={isActive ? 'true' : 'false'}
       data-session-tab={tab.id}
       {...(isActive ? { 'data-active-session-tab': true } : {})}
       {...attributes}
       {...listeners}
+      onTouchStartCapture={(event) => listeners?.onTouchStart?.(event)}
     >
       <ContextMenuRoot
         open={contextMenuOpen}
@@ -369,14 +371,37 @@ export const SessionTabsStrip: React.FC<{
     useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 6 } }),
   );
 
+  const [previewId, setPreviewId] = React.useState<string | null>(null);
+  const outsidePoint = React.useRef<{ x: number; y: number } | null>(null);
+  const tabCollisions: CollisionDetection = (args) => {
+    const row = args.droppableRects.get(args.active.id);
+    const point = args.pointerCoordinates;
+    outsidePoint.current = row && point && (point.y < row.top || point.y > row.bottom) ? point : null;
+    return outsidePoint.current ? [] : closestCenter(args);
+  };
+
+  const resetDrag = React.useCallback(() => {
+    outsidePoint.current = null;
+    clearSessionDropMark();
+    setPreviewId(null);
+  }, []);
+
   const handleDragEnd = React.useCallback((event: DragEndEvent) => {
     const { active, over } = event;
-    if (over && active.id !== over.id) {
+    const point = outsidePoint.current;
+    resetDrag();
+    if (point) {
+      dropSessionAtPoint(point, { sessionId: String(active.id) });
+    } else if (over && active.id !== over.id) {
       reorderTabs(String(active.id), String(over.id));
     }
-  }, [reorderTabs]);
+  }, [reorderTabs, resetDrag]);
 
   const scrollRef = React.useRef<HTMLDivElement | null>(null);
+  const attachScroller = React.useCallback((node: HTMLDivElement | null) => {
+    scrollRef.current = node;
+    if (!node && outsidePoint.current) clearSessionDropMark();
+  }, []);
   const [edges, setEdges] = React.useState({ left: false, right: false });
   const updateEdges = React.useCallback(() => {
     const node = scrollRef.current;
@@ -430,7 +455,7 @@ export const SessionTabsStrip: React.FC<{
   return (
     <div className="flex h-full min-w-0 flex-1 items-center" role="tablist" aria-label={t('header.sessionTabs.stripAria')}>
       <div
-        ref={scrollRef}
+        ref={attachScroller}
         onScroll={updateEdges}
         onWheel={scrollTabsWithWheel}
         className="session-tabs-scroll flex min-w-0 flex-initial items-center gap-1.5 overflow-x-auto overscroll-x-contain"
@@ -440,8 +465,15 @@ export const SessionTabsStrip: React.FC<{
         <div role="presentation" className="flex h-full w-max flex-none items-center gap-1.5 overflow-clip">
           <DndContext
             sensors={sensors}
-            collisionDetection={closestCenter}
-            modifiers={[restrictToXAxis]}
+            collisionDetection={tabCollisions}
+            autoScroll={{ canScroll: () => !outsidePoint.current }}
+            onDragMove={({ active }) => {
+              const point = outsidePoint.current;
+              if (point) markSessionDropTarget(point);
+              else clearSessionDropMark();
+              setPreviewId(point ? String(active.id) : null);
+            }}
+            onDragCancel={resetDrag}
             onDragEnd={handleDragEnd}
           >
             <SortableContext items={tabIdsInOrder} strategy={isRtl ? rectSortingStrategy : horizontalListSortingStrategy}>
@@ -465,6 +497,14 @@ export const SessionTabsStrip: React.FC<{
                 </SessionTabItem>
               ))}
             </SortableContext>
+            {previewId && createPortal(
+              <DragOverlay dropAnimation={null} className="pointer-events-none">
+                <div aria-hidden="true" dir="auto" className="oc-surface-floating oc-glass-floating oc-ui-start-align h-7 -translate-y-10 truncate rounded-md px-2 text-[0.8125rem] font-medium leading-7">
+                  {sessionsById.get(previewId)?.title?.trim() || t('sessions.sidebar.session.untitled')}
+                </div>
+              </DragOverlay>,
+              document.body,
+            )}
           </DndContext>
           {showDraftTab ? (
             <div

@@ -520,6 +520,15 @@ drag through the header. Tab controls keep their no-drag class for the header's
 gesture handler; open dialogs and menus turn the gap regions off like the
 header's.
 
+### Why tab sorting uses the source row and not the drag preview
+
+Within the row a drag reorders tabs. Outside it the strip stops sorting and
+scrolling, and the composer under the pointer can receive the session link.
+The floating preview follows the pointer, so its bounds cannot tell when the
+pointer returns to the row. The source tab's drop rectangle stays in place.
+Hit testing uses viewport coordinates because drag deltas include edge scrolling.
+The strip captures touch start before the context menu stops propagation.
+
 ### Why the tab strip clips its content and not only its viewport
 
 A dragged tab is translated inside the scroller, and that translate counts
