@@ -6,7 +6,7 @@ import { getRegisteredRuntimeAPIs } from '@/contexts/runtimeAPIRegistry';
 import type { ProjectEntry, SettingsUpdatePayload } from '@/lib/api/types';
 import type { DesktopSettings } from '@/lib/desktop';
 import { loadDesktopSettings, type SettingsSyncedDetail, updateDesktopSettings } from '@/lib/persistence';
-import { createProjectIdFromPath } from '@/lib/projectId';
+import { createProjectIdFromPath, projectLabelFromPath } from '@/lib/projectId';
 import { parseNonEmptyTrimmedString } from '@/lib/settings/parsers';
 import { getDeferredSafeStorage } from './utils/safeStorage';
 import { useDirectoryStore } from './useDirectoryStore';
@@ -149,14 +149,7 @@ const normalizeProjectPath = (value: string): string => {
   return normalizePath(expanded) ?? '';
 };
 
-const deriveProjectLabel = (path: string): string => {
-  const normalized = normalizeProjectPath(path);
-  if (!normalized || normalized === '/') {
-    return 'Root';
-  }
-  const segments = normalized.split('/').filter(Boolean);
-  return segments[segments.length - 1] || normalized;
-};
+const deriveProjectLabel = (path: string): string => projectLabelFromPath(normalizeProjectPath(path));
 
 export const resolveUploadMime = (file: File): 'image/png' | 'image/jpeg' | 'image/svg+xml' | null => {
   const rawType = typeof file.type === 'string' ? file.type.trim().toLowerCase() : '';

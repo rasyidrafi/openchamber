@@ -4,7 +4,7 @@ import React, { act } from 'react';
 import type { Root } from 'react-dom/client';
 
 import type { ProjectEntry } from '@/lib/api/types';
-import { projectPathFromId } from '@/lib/projectId';
+import { createProjectIdFromPath, projectPathFromId } from '@/lib/projectId';
 import type { ProjectSettingsTab } from './projectSettingsTabs';
 
 type FetchStub = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
@@ -85,7 +85,7 @@ describe('ProjectsPage', () => {
 
   // Loaded after the DOM globals exist: the dialog's portal checks for a
   // document when its module loads.
-  const render = async ({ selectedId = 'beta', tab = 'general' }: { selectedId?: string; tab?: ProjectSettingsTab } = {}) => {
+  const render = async ({ selectedId = 'beta', tab = 'general', machine }: { selectedId?: string; tab?: ProjectSettingsTab; machine?: string } = {}) => {
     const { createRoot } = await import('react-dom/client');
     const { ThemeSystemProvider } = await import('@/contexts/ThemeSystemContext');
     const { I18nProvider } = await import('@/lib/i18n');
@@ -93,6 +93,8 @@ describe('ProjectsPage', () => {
     const { useUIStore } = await import('@/stores/useUIStore');
     const { useProjectSettingsTabStore } = await import('./projectSettingsTabs');
     const { ProjectsPage } = await import('./ProjectsPage');
+    const { MachineList } = await import('./ProjectMachineScope');
+    const { ProjectsSidebar } = await import('./ProjectsSidebar');
 
     const initialProjects = useProjectsStore.getState();
     const initialSelectedId = useUIStore.getState().settingsProjectsSelectedId;
@@ -111,7 +113,8 @@ describe('ProjectsPage', () => {
     const mountedRoot = createRoot(container);
     root = mountedRoot;
     await act(async () => {
-      mountedRoot.render(<ThemeSystemProvider><I18nProvider><ProjectsPage /></I18nProvider></ThemeSystemProvider>);
+      const page = machine ? <MachineList machine={machine}><ProjectsSidebar /><ProjectsPage /></MachineList> : <ProjectsPage />;
+      mountedRoot.render(<ThemeSystemProvider><I18nProvider>{page}</I18nProvider></ThemeSystemProvider>);
     });
   };
 
@@ -125,6 +128,28 @@ describe('ProjectsPage', () => {
     await act(async () => { closeButton.click(); });
     expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Close Beta?');
   };
+
+  test('machine loading uses the sidebar inset and unnamed projects use the folder name', async () => {
+    const path = '/mnt/projects/my-opencode';
+    let finishRead: ((response: Response) => void) | undefined;
+    respond = async (input, init) => {
+      const url = String(input);
+      if (url.includes('/api/machine-projects')) return new Promise<Response>(resolve => { finishRead = resolve; });
+      if (url.includes('/api/fs/home')) return Response.json({ home: '/home/test', chatsRoot: '/home/test/chats' });
+      if (url.includes('/api/config/settings')) return Response.json({});
+      if (url.endsWith('/config')) return Response.json(setupWith([]));
+      return notFound(input, init);
+    };
+    await render({ machine: 'aaaaaaaaaaaa' });
+    const loading = document.querySelector('[role="status"]');
+    expect(loading?.closest('.px-3.pt-4')).toBeTruthy();
+    await act(async () => finishRead?.(Response.json({ home: '/mnt', revision: 0, projects: [
+      { id: createProjectIdFromPath(path), path, membershipVersion: 0 },
+    ] })));
+    expect(buttonsLabelled('my-opencode')).toHaveLength(1);
+    expect(document.querySelector<HTMLInputElement>('input[aria-label="Project name"]')?.value).toBe('my-opencode');
+    expect(document.querySelector(`p[title="${path}"]`)?.textContent).toBe(path);
+  });
 
   test('Close project asks first, and Cancel keeps the project', async () => {
     await render();

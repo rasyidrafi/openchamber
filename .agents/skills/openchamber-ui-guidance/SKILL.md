@@ -270,6 +270,8 @@ Controls in one row share one height.
 
 ## States
 
+- Keep loading, empty and error states inside the same padded content area as the loaded view. Use the surface's standard loading component. The container owns spacing, so replacing a pane must preserve its inset and replacing a row must not add a second inset. For Settings, follow `settings-ui-patterns` (*Standard loading and padding*).
+- Delay a response and switch targets. Check that the status starts where the loaded content starts at both wide and narrow widths.
 - Text-like buttons and list rows show hover by colour (text at 80% turning
   full); sidebar session rows are the exception and keep their faint fill.
 - Tooltips on dense rows open above their element so they never cover the

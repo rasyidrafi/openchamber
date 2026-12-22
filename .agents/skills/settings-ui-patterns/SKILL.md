@@ -27,13 +27,18 @@ shape is genuinely missing.
 - Layouts respond to the settings pane width via container queries (`@xl:` / `@3xl:`), never viewport `sm:`/`lg:` breakpoints (the pane is much narrower than the viewport inside the dialog).
 - Checkbox/radio state comes before labels; selected states are subtle.
 
-## Scope pickers and loading states
+## Scope pickers
 
 - Reuse `SettingsScopeBar`, `MachineSelect`, `SettingsProjectSelector` and `SettingsScopeControls`. The layout owns the padding. Only an edge-aligned header above split panes stays fixed. Put it in `SettingsScopeLayout` aligned with the sidebar. Inset pickers scroll with the content. On grids such as Skills catalog, put `SettingsGridScope` first inside `SettingsPageLayout`, aligned with search and cards. Check that scrolling moves the picker too.
 - List pages, including every Library page, target one machine at a time. Offer the Hub and individual paired machines. Keep **All machines** for forms that explicitly support bulk edits, such as Behavior.
 - OpenCode grids and Library pages start on the selected machine's global configuration. Use the shared **View project configuration** and **Back to global** controls. Load the list inside the selected scope. Going back keeps the machine and the remembered checkout. A single header controls both panes. Keep per-item save destinations distinct from the page scope.
-- Use `SettingsLoading` from `shared/SettingsSection.tsx` for a standalone loading message. It shares the Machines font, color and translated label. For a grid with a refresh action, pass `emptyLabel` to `SettingsCardToolbar` so loading, empty or unavailable text takes the place of search beside Refresh.
-- Check the page with a slow response, an empty list and a populated list. At wide and narrow widths, compare the picker's leading edge with the content below it and check that Refresh never occupies a row alone.
+
+## Standard loading and padding
+
+- Use `SettingsLoading` from `shared/SettingsSection.tsx` for standalone loading text. It supplies the translated label, status role and typography. The parent supplies padding.
+- Keep `SettingsPageLayout` mounted for forms. When a status replaces a split pane below the machine picker, match the sidebar header's horizontal and top padding. A dialog or row that already provides padding needs no extra wrapper.
+- For grids with Refresh, pass `emptyLabel` to `SettingsCardToolbar` so loading, empty or unavailable text replaces search beside Refresh.
+- Switch machines with a delayed response at wide and narrow widths. Compare the leading edge of loading, empty and retry states with the loaded heading and scope controls. Check that Refresh stays beside its label.
 
 ## Keep A Page From Turning Into A List
 

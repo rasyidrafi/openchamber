@@ -1,5 +1,5 @@
 import React from 'react';
-import { ProjectDestination, type DirectoryExplorerDialogProps, type ExplorerProps } from './ProjectDestination';
+import { ProjectDestination, ProjectExplorerFrame, type DirectoryExplorerDialogProps, type ExplorerProps } from './ProjectDestination';
 import { useProjectDestination, resolveFreshFilesystemHome } from './useProjectDestination';
 import { nodeDirectoryKey } from '@/lib/locations/location';
 import { listMachineDirectory } from '@/lib/machineProjects';
@@ -28,12 +28,7 @@ import type { GitIdentityProfile } from '@/lib/api/types';
 import { useSourceControlAuthStore, useConnectedAccountIds } from '@/stores/useSourceControlAuthStore';
 import { IdentityDropdown } from '@/components/views/git/GitHeader';
 import { useMobileAppActions } from '@/apps/mobileAppContext';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import { DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useProjectsStore } from '@/stores/useProjectsStore';
@@ -53,7 +48,6 @@ import { useHighlightAlignment } from './useHighlightAlignment';
 import { toast } from '@/components/ui';
 import { useDeviceInfo } from '@/lib/device';
 import { handleDropdownNavigationKey } from '@/components/ui/dropdown-navigation';
-import { MobileOverlayPanel } from '@/components/ui/MobileOverlayPanel';
 import { Icon } from "@/components/icon/Icon";
 import type { IconName } from "@/components/icon/icons";
 import { opencodeClient } from '@/lib/opencode/client';
@@ -764,7 +758,7 @@ function Explorer({
   const fieldInputClassName = 'min-w-0 flex-1 bg-transparent font-mono typography-ui-label shadow-none hover:[&:not(:focus)]:[background-image:none] dark:bg-transparent';
 
   const fieldsSection = isOpenCodeView ? null : (
-    <div className={cn('flex flex-col gap-1.5 pb-2', isMobile ? 'pt-0' : 'ps-3 pe-11 pt-2')}>
+    <div className={cn('flex flex-col gap-1.5 pb-2', !isMobile && (picker ? 'px-3 pt-2' : 'ps-3 pe-11 pt-2'))}>
       {isCloneMode ? (
         <>
           <GitOperationStatus entry={cloneRecovery.entry} onRefresh={() => void cloneRecovery.refresh()} onCancel={() => void cloneRecovery.cancel()} />
@@ -1064,12 +1058,9 @@ function Explorer({
 
   if (isMobile) {
     return (
-      <MobileOverlayPanel
-        open={open}
+      <ProjectExplorerFrame
+        machine={picker?.(isConfirming)}
         onClose={handleClose}
-        title={t('directoryExplorerDialog.actions.addProject')}
-        className="h-[88dvh] max-h-[720px]"
-        contentMaxHeightClassName="flex-1"
         footer={(
           <div className="flex flex-col gap-2">
             {existingRepositoryIdentity}
@@ -1078,7 +1069,6 @@ function Explorer({
         )}
       >
         <div className="flex h-full min-h-0 flex-col">
-          {picker?.(isConfirming)}
           <div className="-mx-1 flex shrink-0 gap-1.5 overflow-x-auto px-1 pb-2">
             {places.map((place) => (
               <Button key={place.key} variant="chip" size="lg" aria-pressed={place.pressed} onClick={place.onSelect} className="shrink-0">
@@ -1089,20 +1079,14 @@ function Explorer({
           {fieldsSection}
           {resultsSection}
         </div>
-      </MobileOverlayPanel>
+      </ProjectExplorerFrame>
     );
   }
 
   return (
-    <Dialog open={open} onOpenChange={(value) => value ? onOpenChange(true) : handleClose()}>
-      <DialogContent
-        className="h-[min(36rem,80vh)] max-w-[45rem] flex-row gap-0 overflow-hidden p-0"
-        initialFocus={false}
-      >
-        <aside className="oc-tile flex w-44 shrink-0 flex-col max-sm:w-32 gap-0.5 overflow-y-auto p-2">
-          <DialogTitle className="px-2 pb-2.5 pt-1.5">{t('directoryExplorerDialog.actions.addProject')}</DialogTitle>
-          <DialogDescription className="sr-only">{t('directoryExplorerDialog.description')}</DialogDescription>
-          {picker?.(isConfirming)}
+    <ProjectExplorerFrame machine={picker?.(isConfirming)} onClose={handleClose}>
+        <aside className={cn('oc-tile flex shrink-0 flex-col max-sm:w-32 gap-0.5 overflow-y-auto p-2', picker ? 'w-48' : 'w-44')}>
+          {!picker && <DialogTitle className="px-2 pb-2.5 pt-1.5">{t('directoryExplorerDialog.actions.addProject')}</DialogTitle>}
           {places.map((place) => (
             <button
               key={place.key}
@@ -1131,7 +1115,6 @@ function Explorer({
             {submitButton}
           </div>
         </div>
-      </DialogContent>
-    </Dialog>
+    </ProjectExplorerFrame>
   );
 }

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { runtimeFetch } from './runtime-fetch';
 import { captureRuntimeInstance } from './runtime-switch';
-import { createProjectIdFromPath, projectPathFromId } from './projectId';
+import { createProjectIdFromPath, projectLabelFromPath, projectPathFromId } from './projectId';
 import { locationOf, nodeDirectoryKey } from './locations/location';
 import type { ProjectEntry } from './api/types';
 import { FilesystemError, parseFilesystemErrorReason } from './api/files-errors';
@@ -32,7 +32,8 @@ export function projectRoute(id: string) {
 
 export function keyedProject(machine: string, entry: ProjectEntry): ProjectEntry {
   const path = nodeDirectoryKey(machine, entry.path);
-  return { ...entry, id: createProjectIdFromPath(path), path };
+  const label = entry.label?.trim() || projectLabelFromPath(entry.path);
+  return { ...entry, id: createProjectIdFromPath(path), path, label };
 }
 
 type Change = { action: 'add'; paths: string[]; create: boolean; revision: number }

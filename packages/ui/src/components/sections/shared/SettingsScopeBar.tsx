@@ -5,8 +5,8 @@ import { Button } from '@/components/ui/button';
 import { useHubName } from '@/hooks/useHub';
 import { useI18n } from '@/lib/i18n';
 
-export function SettingsScopeTrigger({ children, ...props }: Pick<React.ComponentProps<typeof SelectTrigger>, 'children' | 'aria-label' | 'title' | 'disabled'>) {
-  return <SelectTrigger {...props} className="h-8 min-w-0 max-w-48 text-foreground pointer-coarse:min-h-11">
+export function SettingsScopeTrigger({ children, wide, ...props }: Pick<React.ComponentProps<typeof SelectTrigger>, 'children' | 'aria-label' | 'title' | 'disabled'> & { wide?: boolean }) {
+  return <SelectTrigger {...props} className={`h-8 min-w-0 text-foreground pointer-coarse:min-h-11 ${wide ? 'max-w-64' : 'max-w-48'}`}>
     <SelectValue className="flex items-center">{children}</SelectValue>
   </SelectTrigger>;
 }
@@ -49,9 +49,10 @@ export function SettingsScopeControls({ children, project, onToggle, edge }: {
   </div>;
 }
 
-export function MachineSelect({ nodes, value, onChange, disabled, bulk }: {
+export function MachineSelect({ nodes, value, onChange, disabled, bulk, wide }: {
   nodes: readonly { id: string; name: string; reach: string }[];
   value: string; onChange: (id: string) => void; disabled?: boolean; bulk?: boolean;
+  wide?: boolean;
 }) {
   const { t } = useI18n();
   const local = useHubName();
@@ -63,7 +64,7 @@ export function MachineSelect({ nodes, value, onChange, disabled, bulk }: {
     <Icon name={id === 'all' ? 'stack' : id === 'local' ? 'computer' : 'server'} className="h-3.5 w-3.5 shrink-0" />
   }>{name || id}</SettingsScopeLabel>;
   return <Select value={value} onValueChange={id => { if (id) onChange(id); }}>
-    <SettingsScopeTrigger aria-label={t('settings.library.scope.machine')} disabled={disabled}>
+    <SettingsScopeTrigger aria-label={t('settings.library.scope.machine')} disabled={disabled} wide={wide}>
       {label(value, options.find(item => item.id === value)?.name ?? value)}
     </SettingsScopeTrigger>
     <SelectContent fitContent>{options.map(({ id, name, reach }) => <SelectItem key={id} value={id} disabled={reach !== 'online'}>

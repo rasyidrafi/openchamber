@@ -11,6 +11,8 @@ own their contracts in `project-context/DOCUMENTATION.md` and
 
 ## Invariants
 
+- With paired machines, Add project keeps the destination picker beside the title above both panes, including while loading or retrying. The places sidebar scrolls independently. Changing machines starts a fresh browser at the new destination without carrying over selected paths.
+
 - Directory browsing resolves relative names against the browsed folder because
   the server's working directory can be somewhere else. An absolute path pasted
   after the untouched `~/` prefix remains absolute.

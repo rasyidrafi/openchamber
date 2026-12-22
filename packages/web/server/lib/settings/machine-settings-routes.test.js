@@ -8,13 +8,14 @@ import { once } from 'node:events';
 import { Readable } from 'node:stream';
 import { expect, it } from 'vitest';
 import { createNodeDispatcher } from '../nodes/dispatcher.js';
+import { registerCommonRequestMiddleware } from '../server-frame/common-request-middleware.js';
 import { registerMachineSettingsRoutes } from './machine-settings-routes.js';
 
 async function withMachine(run) {
   const id = 'a1b2c3d4e5f6';
   const machine = express();
   const settings = { defaultGitIdentityId: 'work', gitmojiEnabled: true };
-  machine.use(express.json());
+  registerCommonRequestMiddleware(machine, { express });
   registerMachineSettingsRoutes(machine, {
     readSettingsFromDiskMigrated: async () => settings,
     persistResolvedSettings: async resolve => {
@@ -78,14 +79,17 @@ it('adds, edits, closes and reopens a project on the selected machine only', () 
     const add = { action: 'add', paths: [path], create: true, revision: 0 };
     expect(await (await request()).json()).toMatchObject({ projects: [], revision: 0 });
     expect((await request({ ...add, paths: ['/nodes/another/project'] })).status).toBe(400);
-    const created = await (await request(add)).json();
+    const response = await request(add);
+    expect(response.status).toBe(200);
+    const created = await response.json();
     expect(created.projects).toHaveLength(1);
+    expect(settings.projects[0]).toMatchObject({ label: 'new project', labelSource: 'auto' });
     const id = createProjectIdFromPath(created.projects[0].path);
     expect(created.added).toEqual([id]);
     const edit = { action: 'update', id, version: 0, patch: { label: 'Workshop' } };
     expect((await request({ ...edit, patch: { path: root } })).status).toBe(400);
     expect((await request(edit)).ok).toBe(true);
-    expect(settings.projects[0].label).toBe('Workshop');
+    expect(settings.projects[0]).toMatchObject({ label: 'Workshop', labelSource: 'manual' });
     expect((await request({ action: 'add', paths: [root], create: false, revision: 0 })).ok).toBe(true);
     const closed = await (await request({ action: 'close', id, version: 0 })).json();
     expect(closed.projects).toHaveLength(1);

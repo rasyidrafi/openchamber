@@ -1,3 +1,5 @@
+export const projectLabelFromPath = (path: string): string => path.split(/[\\/]/).filter(Boolean).at(-1) ?? 'Root';
+
 export const createProjectIdFromPath = (projectPath: string): string => {
   const normalized = projectPath.replace(/\\/g, '/').replace(/\/+$/g, '').trim();
   if (!normalized) {

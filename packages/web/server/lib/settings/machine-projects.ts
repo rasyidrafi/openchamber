@@ -1,6 +1,6 @@
 import { mkdir, realpath, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { isAbsolute, normalize } from 'node:path';
+import { basename, isAbsolute, normalize } from 'node:path';
 import { z } from 'zod';
 import { createProjectIdFromPath } from '../projects/project-id.js';
 import type { Application } from '../shared/http-contracts.js';
@@ -64,7 +64,7 @@ export function registerMachineProjects(app: Application, storage: Pick<ReturnTy
         if (operation.action === 'add') {
           if (revision !== operation.revision) throw new Conflict();
           const added = [...additions].filter(([id]) => !projects.some(item => item.id === id));
-          return { projects: added.map(([id, path]) => ({ id, path, addedAt: Date.now() })),
+          return { projects: added.map(([id, path]) => ({ id, path, label: basename(path), labelSource: 'auto', addedAt: Date.now() })),
             projectAdditions: Object.fromEntries(added.map(([id]) => [id, revision])) };
         }
         const item = projects.find(item => item.id === operation.id);

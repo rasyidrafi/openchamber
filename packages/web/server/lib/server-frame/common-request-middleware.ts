@@ -39,7 +39,7 @@ export const registerCommonRequestMiddleware = (app: Application, dependencies: 
   app.use((req, res, next) => {
     if (skipBodyParsing(req) || isInboundWebhookRequest(req)) {
       next();
-    } else if (req.path === '/api/config/themes' || req.path.startsWith('/api/config/themes/')) {
+    } else if (req.path === '/api/machine-projects' || req.path === '/api/config/themes' || req.path.startsWith('/api/config/themes/')) {
       express.json({ limit: '1mb' })(req, res, next);
     } else if (req.path.startsWith('/api/behavior')) {
       const contentLength = parseInt(req.headers['content-length'] || '0', 10);
