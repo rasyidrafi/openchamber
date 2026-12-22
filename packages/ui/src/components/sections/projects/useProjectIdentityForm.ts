@@ -4,6 +4,9 @@ import { parseModelIdentifier, type ParsedModelIdentifier } from '@/lib/modelIde
 import { useI18n } from '@/lib/i18n';
 import type { ProjectEntry } from '@/lib/api/types';
 import { useProjectsStore, resolveUploadMime } from '@/stores/useProjectsStore';
+import { RemoteProjects } from '@/hooks/useRemoteProjects';
+import { projectRoute } from '@/lib/machineProjects';
+import { runtimeFetch } from '@/lib/runtime-fetch';
 
 const HEX_COLOR_PATTERN = /^#(?:[\da-fA-F]{3}|[\da-fA-F]{6})$/;
 
@@ -70,10 +73,33 @@ export const useProjectIdentityForm = (project: EditableProject | null) => {
   const uploadProjectIcon = useProjectsStore((state) => state.uploadProjectIcon);
   const removeProjectIcon = useProjectsStore((state) => state.removeProjectIcon);
   const discoverProjectIcon = useProjectsStore((state) => state.discoverProjectIcon);
-  const currentIconImage = useProjectsStore((state) =>
+  const remote = React.useContext(RemoteProjects);
+  const changeIcon = React.useCallback(async (id: string, method: 'PUT' | 'DELETE' | 'POST', file?: File) => {
+    const route = projectRoute(id);
+    if (!remote || !route.directory || !remote.current()) return { ok: false };
+    try {
+      const dataUrl = file ? await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result).replace(/^data:[^;]*;/, `data:${resolveUploadMime(file)};`));
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      }) : undefined;
+      if (!remote.current()) return { ok: false };
+      const response = await runtimeFetch(`/api/projects/${encodeURIComponent(route.id)}/icon${method === 'POST' ? '/discover' : ''}`, {
+        directory: route.directory, method, isCurrentVisit: remote.current, headers: { 'Content-Type': 'application/json' },
+        body: method === 'DELETE' ? undefined : JSON.stringify({ dataUrl }),
+      });
+      if (!response.ok) return { ok: false };
+      const result = await response.json();
+      await remote.load();
+      return { ok: true, skipped: result?.skipped === true };
+    } catch { return { ok: false }; }
+  }, [remote]);
+  const localIconImage = useProjectsStore((state) =>
     project ? state.projects.find((entry) => entry.id === project.id)?.iconImage ?? null : null,
   );
 
+  const currentIconImage = remote ? project?.iconImage ?? null : localIconImage;
   const [name, setName] = React.useState('');
   const [icon, setIcon] = React.useState<string | null>(null);
   const [color, setColor] = React.useState<string | null>(null);
@@ -249,9 +275,9 @@ export const useProjectIdentityForm = (project: EditableProject | null) => {
 
     setIsDiscoveringIcon(true);
     try {
-      const result = await discoverProjectIcon(project.id);
+      const result = remote ? await changeIcon(project.id, 'POST') : await discoverProjectIcon(project.id);
       if (!result.ok) {
-        toast.error(result.error || t('settings.projects.page.toast.discoverIconFailed'));
+        toast.error(('error' in result && result.error) || t('settings.projects.page.toast.discoverIconFailed'));
         return;
       }
       if (result.skipped) {
@@ -262,7 +288,7 @@ export const useProjectIdentityForm = (project: EditableProject | null) => {
     } finally {
       setIsDiscoveringIcon(false);
     }
-  }, [clearPendingUploadIcon, discoverProjectIcon, isDiscoveringIcon, project, t]);
+  }, [clearPendingUploadIcon, discoverProjectIcon, isDiscoveringIcon, project, t, remote, changeIcon]);
 
   const prepareSaveData = React.useCallback(async (options?: { silent?: boolean; skipIconChanges?: boolean }): Promise<ProjectIdentitySaveData | null> => {
     const silent = options?.silent === true;
@@ -277,10 +303,10 @@ export const useProjectIdentityForm = (project: EditableProject | null) => {
 
     if (pendingUploadIconFile && !options?.skipIconChanges) {
       setIsUploadingIcon(true);
-      const uploadResult = await uploadProjectIcon(project.id, pendingUploadIconFile);
+      const uploadResult = remote ? await changeIcon(project.id, 'PUT', pendingUploadIconFile) : await uploadProjectIcon(project.id, pendingUploadIconFile);
       setIsUploadingIcon(false);
       if (!uploadResult.ok) {
-        toast.error(uploadResult.error || t('settings.projects.page.toast.uploadIconFailed'));
+        toast.error(('error' in uploadResult && uploadResult.error) || t('settings.projects.page.toast.uploadIconFailed'));
         return null;
       }
       if (!silent) {
@@ -294,10 +320,10 @@ export const useProjectIdentityForm = (project: EditableProject | null) => {
 
     if (willRemoveImageIcon && !options?.skipIconChanges) {
       setIsRemovingCustomIcon(true);
-      const removeResult = await removeProjectIcon(project.id);
+      const removeResult = remote ? await changeIcon(project.id, 'DELETE') : await removeProjectIcon(project.id);
       setIsRemovingCustomIcon(false);
       if (!removeResult.ok) {
-        toast.error(removeResult.error || t('settings.projects.page.toast.removeIconFailed'));
+        toast.error(('error' in removeResult && removeResult.error) || t('settings.projects.page.toast.removeIconFailed'));
         return null;
       }
       if (!silent) {
@@ -331,6 +357,7 @@ export const useProjectIdentityForm = (project: EditableProject | null) => {
     removeProjectIcon,
     t,
     uploadProjectIcon,
+    remote, changeIcon,
   ]);
 
   React.useEffect(() => {

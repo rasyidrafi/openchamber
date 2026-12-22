@@ -6,6 +6,8 @@ This module owns OpenChamber's settings persistence: the instance and profile fi
 
 ## Invariants
 
+- `GET /api/machine-projects` returns the machine's home, projects and membership revision. `PUT` adds directories against that revision or edits and closes one project against its membership version. A conflict returns 409. Closing a project keeps its files. The endpoint never accepts general settings.
+
 - Paired machines expose only `defaultGitIdentityId` through `GET` and `PUT /api/git/default-identity`. A null value clears the default. The Hub never forwards general `/api/config/settings` requests to a paired machine.
 - Settings callers that regenerate persisted identity use the strict reader: only ENOENT means first run. Corrupt JSON, non-object content, and I/O errors throw so a transient read failure cannot replace pairing keys and orphan devices.
 - Feature switches that rewrite `settings.json` outside the save queue (GitHub's gh switches, Linear's session comments) use `settings-update-read.ts` to lock and mutate the raw object. Only ENOENT means an empty document; any other read failure rejects the change before anything is written.

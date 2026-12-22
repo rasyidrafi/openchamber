@@ -728,8 +728,8 @@ class OpencodeService {
     return { path: result.path }
   }
 
-  async listProjects(): Promise<Project[]> {
-    const projects = await call("project.list", () => this.clientFor(null).project.list())
+  async listProjects(directory: string | null = null): Promise<Project[]> {
+    const projects = await call("project.list", () => this.clientFor(directory).project.list())
     return projects.map(projectProject)
   }
 
@@ -807,7 +807,7 @@ class OpencodeService {
     return readDirectoryAvailability(normalized)
   }
 
-  async getDirectoryRealPaths(paths: string[]): Promise<Map<string, string>> {
+  async getDirectoryRealPaths(paths: string[], directory?: string): Promise<Map<string, string>> {
     const realPaths = new Map<string, string>()
     const chunks: string[][] = []
     for (let index = 0; index < paths.length; index += DIRECTORY_AVAILABILITY_BATCH_MAX_PATHS) {
@@ -816,7 +816,7 @@ class OpencodeService {
     await Promise.all(chunks.map(async (chunk) => {
       try {
         const response = await runtimeFetch("/api/fs/directory-stats", {
-          method: "POST",
+          method: "POST", directory,
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ paths: chunk }),
         })

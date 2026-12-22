@@ -2,13 +2,15 @@ import React from 'react';
 import { SettingsSection, SETTINGS_HELPER_CLASS } from '@/components/sections/shared/SettingsSection';
 import { createProjectIdFromPath } from '@/lib/projectId';
 import { useProjectsStore } from '@/stores/useProjectsStore';
+import { RemoteProjects } from '@/hooks/useRemoteProjects';
 import { useI18n } from '@/lib/i18n';
 import type { ProjectRef } from '@/lib/openchamberConfig';
 import { useProjectIdentity } from '@/hooks/useProjectIdentity';
 
 export const ProjectRepositorySection: React.FC<{ projectRef: ProjectRef }> = ({ projectRef }) => {
   const { t } = useI18n();
-  const projects = useProjectsStore((state) => state.projects);
+  const local = useProjectsStore((state) => state.projects);
+  const projects = React.useContext(RemoteProjects)?.data?.projects ?? local;
   const { load } = useProjectIdentity(projectRef.path);
 
   if (load.state !== 'ready' || load.view.identity?.kind !== 'git' || load.view.sharedWith.length === 0) return null;

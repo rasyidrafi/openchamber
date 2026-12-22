@@ -20,12 +20,32 @@ type BulkEditor = { all: boolean; setAll: (all: boolean) => void; busy: boolean;
 
 export function SettingsMachineTarget({ area, children, scope, layout, bulk }: { area: SettingsTargetArea | null; children: React.ReactNode; scope: 'checkout' | 'machine' | 'grid' | EditorCatalog; layout: 'form' | 'split'; bulk?: BulkEditor }) {
   if (!area) return children;
+  if (area === 'library') return <SettingsTargetAreaContext.Provider value={area}>
+    <LibraryScope grid={scope === 'grid'} layout={layout}>
+      <MachineTargetGate area={area} scope="checkout">{children}</MachineTargetGate>
+    </LibraryScope>
+  </SettingsTargetAreaContext.Provider>;
   if (scope !== 'checkout' && scope !== 'machine') return <GlobalFirstTarget key={scope} catalog={scope === 'grid' ? undefined : scope} layout={layout}>{children}</GlobalFirstTarget>;
   if (area === 'usage') return <SettingsPageScope area={area} layout={layout}>{children}</SettingsPageScope>;
   const checkout = area !== 'git' && scope === 'checkout';
   const content = <MachineTargetGate area={area} scope={checkout ? 'checkout' : 'machine'}>{children}</MachineTargetGate>;
-  return <SettingsTargetAreaContext.Provider value={area}>{area === 'library' ? content :
-    <SettingsPageScope area={area} layout={layout} checkout={checkout} bulk={bulk}>{content}</SettingsPageScope>}</SettingsTargetAreaContext.Provider>;
+  return <SettingsTargetAreaContext.Provider value={area}>
+    <SettingsPageScope area={area} layout={layout} checkout={checkout} bulk={bulk}>{content}</SettingsPageScope>
+  </SettingsTargetAreaContext.Provider>;
+}
+
+function LibraryScope({ grid, layout, children }: { grid: boolean; layout: 'form' | 'split'; children: React.ReactNode }) {
+  const target = useSettingsTarget('library');
+  const select = React.useContext(SettingsTargetSelection);
+  const project = !!target.directory;
+  const bar = useScopeBar('library', project, target);
+  const preferred = target.preferredProject;
+  const checkout = preferred && target.directories.includes(preferred) ? preferred : target.directories[0];
+  const toggle = project || checkout ? () => select?.('library', target.machine, project ? null : checkout) : undefined;
+  if (!bar && !toggle) return children;
+  const header = <SettingsScopeControls edge={!grid} project={project} onToggle={toggle}>{bar}</SettingsScopeControls>;
+  return grid ? <SettingsGridScope.Provider value={header}>{children}</SettingsGridScope.Provider>
+    : <SettingsScopeLayout layout={layout} header={header}>{children}</SettingsScopeLayout>;
 }
 
 function SettingsEditorContent({ catalog, children }: { catalog: EditorCatalog; children: React.ReactNode }) {

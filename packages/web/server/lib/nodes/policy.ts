@@ -169,6 +169,8 @@ export const classifyNodeRoute = (method: string, pathname: string): NodeRouteRe
     return { status: 403, code: 'refused_across_boundary', message: 'A file of another machine is not served as a page here; open it in that machine\'s own window.' };
   }
   if (method.toUpperCase() === 'PUT' && pathname === '/api/provider') return null;
+  const project = /^\/api\/projects\/path_[A-Za-z0-9_-]+\/(config(?:\/shared)?|icon(?:\/discover)?)$/.exec(pathname)?.[1];
+  if (project && (project === 'icon/discover' ? method === 'POST' : method === 'PUT' || (project === 'icon' && method === 'DELETE'))) return null;
   if (READ_ONLY_ROUTES.some((route) => matchesRoute(lower, route)) && !READ_METHODS.has(method.toUpperCase())) {
     return { status: 403, code: 'node_read_only_route', message: 'Change this on the machine itself, in its own window.' };
   }

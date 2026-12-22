@@ -20,7 +20,7 @@ type SessionCreateRequest = {
 
 type DeleteListener = (request: SessionDeleteRequest) => void;
 type CreateListener = (request: SessionCreateRequest) => void;
-type DirectoryListener = () => void;
+type DirectoryListener = (machine?: string) => void;
 type GitRefreshHint = { directory: string; paths?: string[] };
 type GitRefreshListener = (hint: GitRefreshHint) => void;
 
@@ -70,8 +70,8 @@ export const sessionEvents = {
       directoryListeners.delete(listener);
     };
   },
-  requestDirectoryDialog() {
-    directoryListeners.forEach((listener) => listener());
+  requestDirectoryDialog(machine?: string) {
+    directoryListeners.forEach((listener) => listener(machine));
   },
   onGitRefreshHint(listener: GitRefreshListener) {
     gitRefreshListeners.add(listener);

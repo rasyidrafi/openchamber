@@ -1,6 +1,7 @@
 import React from 'react';
 import type { ProjectEntry } from '@/lib/api/types';
 import { useRuntimeObjectUrl } from '@/lib/runtimeObjectUrl';
+import { projectRoute } from './machineProjects';
 import type { IconName } from "@/components/icon/icons";
 import { isHexColor } from '@/lib/colorPresets';
 
@@ -103,7 +104,9 @@ const useProjectIconImageObjectUrl = (
   options?: ProjectIconImageOptions,
 ): string | null => {
   const query = buildProjectIconQuery(project.iconImage?.updatedAt, options);
-  const path = query && project.id ? `/api/projects/${encodeURIComponent(project.id)}/icon` : null;
+  const { id, directory } = projectRoute(project.id);
+  if (directory) query?.set('directory', directory);
+  const path = query && id ? `/api/projects/${encodeURIComponent(id)}/icon` : null;
   return useRuntimeObjectUrl(path, query?.toString() ?? '').url;
 };
 

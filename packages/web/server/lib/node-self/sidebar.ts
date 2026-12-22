@@ -15,7 +15,7 @@ const settingsSchema = z.object({
   sessionWorkEnabled: z.boolean().catch(true),
 });
 
-const SIDEBAR_KEYS = new Set<string>(settingsSchema.keyof().options);
+const SIDEBAR_KEYS = new Set<string>([...settingsSchema.keyof().options, 'projects']);
 
 export const changesNodeSidebar = (changedKeys: readonly string[]) => changedKeys.some((key) => SIDEBAR_KEYS.has(key));
 

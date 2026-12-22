@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { runtimeFetch } from '@/lib/runtime-fetch';
+import { projectRoute } from './machineProjects';
 
 
 export const ENVIRONMENT_VARIABLE_NAME_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/;
@@ -64,7 +65,7 @@ export const updateUserEnvironment = async (update: Pick<EnvironmentUpdate, 'var
 );
 
 export const fetchProjectEnvironment = async (projectId: string): Promise<ProjectEnvironment> => readJson(
-  await runtimeFetch(projectPath(projectId), { headers: { Accept: 'application/json' } }),
+  await runtimeFetch(projectPath(projectRoute(projectId).id), { directory: projectRoute(projectId).directory, headers: { Accept: 'application/json' } }),
   projectEnvironmentSchema,
   'Failed to read project environment',
 );
@@ -73,13 +74,13 @@ export const updateProjectEnvironment = async (
   projectId: string,
   patch: EnvironmentUpdate,
 ): Promise<ProjectEnvironment> => readJson(
-  await runtimeFetch(projectPath(projectId), putRequest(patch)),
+  await runtimeFetch(projectPath(projectRoute(projectId).id), { ...putRequest(patch), directory: projectRoute(projectId).directory }),
   projectEnvironmentSchema,
   'Failed to save project environment',
 );
 
 export const reloadProjectEnvironment = async (projectId: string): Promise<ProjectEnvironment> => readJson(
-  await runtimeFetch(`${projectPath(projectId)}/reload`, { method: 'POST', headers: jsonHeaders }),
+  await runtimeFetch(`${projectPath(projectRoute(projectId).id)}/reload`, { directory: projectRoute(projectId).directory, method: 'POST', headers: jsonHeaders }),
   projectEnvironmentSchema,
   'Failed to run the environment command',
 );

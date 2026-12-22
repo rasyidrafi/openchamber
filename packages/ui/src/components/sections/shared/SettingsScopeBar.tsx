@@ -33,17 +33,16 @@ export function SettingsScopeBar({ project, machine }: { project?: React.ReactNo
   </div>;
 }
 
-export function SettingsScopeControls({ children, project, onToggle, disabled, edge }: {
+export function SettingsScopeControls({ children, project, onToggle, edge }: {
   children: React.ReactNode;
   project: boolean;
   onToggle?: () => void;
-  disabled?: boolean;
   edge: boolean;
 }) {
   const { t } = useI18n();
   return <div className={`flex flex-wrap items-center justify-between gap-2 ${edge ? 'pe-7' : 'mb-5'}`}>
     {children}
-    {onToggle && <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" disabled={disabled} onClick={onToggle}>
+    {onToggle && <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" onClick={onToggle}>
       <Icon name={project ? 'close' : 'box-3'} className="size-4" />
       {project ? t('settings.providers.scope.global') : t('settings.providers.scope.project')}
     </Button>}

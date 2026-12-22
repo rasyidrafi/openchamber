@@ -14,14 +14,7 @@ export type LibraryTarget = {
   projectId: string | null;
 };
 
-export type LibraryBulkProps = {
-  targets: readonly LibraryTarget[];
-  setDirty: (dirty: boolean) => void;
-  assertCurrent: () => void;
-  blocked?: boolean;
-};
-
-export type LibraryRepository = { url: string; prefix: string };
+type LibraryRepository = { url: string; prefix: string };
 export type LibraryProject = { path: string; id: string; repository: LibraryRepository | null };
 export type LibraryTargetProblem = 'offline' | 'unknown' | 'missing' | 'ambiguous';
 

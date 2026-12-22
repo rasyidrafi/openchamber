@@ -1132,6 +1132,12 @@ of the page; the file is never moved, so the note has no action.
 
 ## The project page
 
+Projects targets one machine at a time. The Hub owns `useProjectsStore`.
+Each paired machine has a separate list and selection. A failed read shows
+Retry instead of the Hub list. Add project starts on the selected machine.
+Project IDs in the UI include the machine directory so matching paths on
+two machines cannot share edits. Requests use the machine's own project ID.
+
 `projects/ProjectSettingsPanel.tsx` is one project's page, shown by Settings →
 Projects (`frame="page"`) and by the sidebar's project edit dialog
 (`frame="dialog"`). The header holds the icon, colour and name: the icon opens a
@@ -1270,9 +1276,9 @@ that deletes the tunnels the page never read.
 
 ### Drafts, selection and policies
 
-- OpenCode and Library start globally and remember separate checkouts for project views. Opening a specific skill can target its checkout directly. A selected machine going offline makes its pages unavailable. Library bulk mode is an explicit choice scoped to the current runtime and replaces the single-target list and editor, so their create, delete, install and autosave controls cannot write in All machines.
-- `SettingsScopeControls` stays above both panes on split pages. Skills catalog puts it inside the scrollable page in both single-machine and bulk views, so it moves with search and Sources.
-- Library bulk project scope requires one reported checkout per machine with the exact repository identity and repository-relative prefix. A remembered, unread, ambiguous or offline checkout cannot receive bulk writes. The bulk editor keeps its original destinations while a draft is pending. Each attempt checks the current runtime and full destination set before it writes. Per-machine retry results preserve successful writes and pending drafts.
+- OpenCode and Library start globally and remember separate checkouts for project views. Opening a specific skill can target its checkout directly. A selected machine going offline makes its pages unavailable.
+- Library lists belong to one machine at a time. Items with the same name can differ between machines, so the picker offers only the Hub and individual paired machines. Switching uses the same snippet discard confirmation as switching projects.
+- `SettingsScopeControls` stays above both panes on split pages. Skills catalog puts it inside the scrollable page so it moves with search and Sources.
 - Usage uses the machine-only scope bar. Its choice starts at the Hub and survives a reload (`openchamber.settings.usageMachine.v1`, kept with its runtime). The sidebar and page read that machine's usage scope (`stores/DOCUMENTATION.md`, *Usage per machine*). The unavailable state offers a return to the Hub for Usage alone. Usage credentials (Cursor, exe.dev, ZenMux) and Claude Code sign-in are set up on the machine that holds them. The Hub's policy refuses those remote writes. A Z.ai gift reset goes to the machine whose usage is shown.
 - Without paired machines, OpenCode, Library and Usage hide the machine selector. Machines still shows the Hub. Settings reads the recent session page when machine marks have not loaded yet. Until it answers, a saved machine with no mark stays pending. If the loaded list omits it, its area returns to the Hub and forgets that choice, including the saved Usage preference.
 - Settings project selection leaves the chat, session list and file tree in place. Provider detail selection is page-local because the chat's provider selection records a manual model choice.

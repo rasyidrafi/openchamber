@@ -25,21 +25,17 @@ export function useSettingsPageTarget({ settingsSlug, isVSCode, isWindowed, isSe
   const area = settingsTargetArea(getSettingsPageMeta(settingsSlug)?.group);
   const target = useSettingsTarget(area ?? 'opencode', scope);
   const targeted = area !== null && !isVSCode;
-  const libraryRuntime = getRuntimeKey();
+  const runtime = getRuntimeKey();
   const [behaviorRuntime, setBehaviorRuntime] = React.useState<string | null>(null);
   const dirty = useUIStore((state) => state.libraryDraftDirty);
   const setLibraryDirty = useUIStore((state) => state.setLibraryDraftDirty);
   const behavior = settingsSlug === 'behavior' && targeted ? {
-    all: behaviorRuntime === libraryRuntime, busy: dirty, setBusy: setLibraryDirty,
-    setAll: (all: boolean) => setBehaviorRuntime(all ? libraryRuntime : null),
+    all: behaviorRuntime === runtime, busy: dirty, setBusy: setLibraryDirty,
+    setAll: (all: boolean) => setBehaviorRuntime(all ? runtime : null),
   } : undefined;
   React.useEffect(() => {
     if (settingsSlug !== 'behavior') setBehaviorRuntime(null);
   }, [settingsSlug]);
-  const [bulkRuntime, setBulkRuntime] = React.useState<string | null>(null);
-  const [bulkProject, setBulkProject] = React.useState<string | null>(null);
-  const libraryBulk = area === 'library' && targeted && bulkRuntime === libraryRuntime;
-  const setLibraryBulk = (bulk: boolean) => setBulkRuntime(bulk ? libraryRuntime : null);
   const enterPage = async (next: SettingsPageSlug, confirmReplacement: () => Promise<boolean>) => {
     if (dirty) return false;
     if (isVSCode || next === settingsSlug || !isLibraryPage(next)) return true;
@@ -49,20 +45,17 @@ export function useSettingsPageTarget({ settingsSlug, isVSCode, isWindowed, isSe
       if (!await confirmReplacement() || !active()) return false;
       selectSettingsTarget('library', library.machine, null);
     }
-    setBulkProject(null);
     return true;
   };
   React.useEffect(() => subscribeRuntimeEndpointChanged(() => {
     setBehaviorRuntime(null);
-    setBulkRuntime(null);
-    setBulkProject(null);
     setLibraryDirty(false);
   }), [setLibraryDirty]);
 
   const settingsDirectory = targeted ? target.routeDirectory : legacyDirectory;
   const catalogReloadRevision = useConfigStore((state) => state.catalogReloadRevision);
   React.useEffect(() => {
-    if (libraryBulk || (targeted && !target.available) || (!isSettingsDialogOpen && !isVSCode && !isWindowed)) return;
+    if ((targeted && !target.available) || (!isSettingsDialogOpen && !isVSCode && !isWindowed)) return;
     switch (settingsSlug) {
       case 'agents': if (isVSCode) void useAgentsStore.getState().loadAgents(settingsDirectory); break;
       case 'commands': if (isVSCode) void useCommandsStore.getState().loadCommands(settingsDirectory); break;
@@ -70,12 +63,12 @@ export function useSettingsPageTarget({ settingsSlug, isVSCode, isWindowed, isSe
       case 'skills.installed':
       case 'skills.catalog': void useSkillsStore.getState().loadSkills(settingsDirectory); break;
     }
-  }, [activeProjectId, catalogReloadRevision, isSettingsDialogOpen, isWindowed, libraryBulk, isVSCode, settingsDirectory, settingsSlug, targeted, target.available]);
+  }, [activeProjectId, catalogReloadRevision, isSettingsDialogOpen, isWindowed, isVSCode, settingsDirectory, settingsSlug, targeted, target.available]);
 
-  const machineScope = settingsSlug === 'providers' || settingsSlug === 'web-search' || settingsSlug === 'plugins' ? 'grid'
+  const machineScope = settingsSlug === 'providers' || settingsSlug === 'web-search' || settingsSlug === 'plugins' || settingsSlug === 'skills.catalog' ? 'grid'
     : settingsSlug === 'agents' || settingsSlug === 'commands' || settingsSlug === 'mcp' ? settingsSlug : scope;
   const machineArea = settingsSlug === 'usage' || settingsSlug === 'git' ? settingsSlug : area;
-  return { area, machineScope, machineArea, behavior, target, targeted, enterPage, libraryRuntime, dirty, libraryBulk, bulkProject, setBulkProject, setLibraryBulk, setLibraryDirty } as const;
+  return { area, machineScope, machineArea, behavior, target, targeted, enterPage, dirty } as const;
 }
 
 export type EditorCatalog = 'agents' | 'commands' | 'mcp';

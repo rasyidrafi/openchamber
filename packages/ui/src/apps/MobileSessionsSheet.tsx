@@ -197,7 +197,7 @@ export const MobileSessionsSheet: React.FC<MobileSessionsSheetProps> = ({ open, 
   const [searchStatus, setSearchStatus] = React.useState<ContentSearchStatus>(IDLE_SEARCH_STATUS);
   const [editingProjectId, setEditingProjectId] = React.useState<string | null>(null);
   const [worktreeToDelete, setWorktreeToDelete] = React.useState<{ project: { id: string; path: string }; worktree: WorktreeMetadata } | null>(null);
-  const [directoryDialogOpen, setDirectoryDialogOpen] = React.useState(false);
+  const [directoryMachine, setDirectoryMachine] = React.useState<string | null>(null);
   const [newWorktreeDialogOpen, setNewWorktreeDialogOpen] = React.useState(false);
   const [worktreeDialogProjectId, setWorktreeDialogProjectId] = React.useState<string | null>(null);
   const [editingOrder, setEditingOrder] = React.useState(false);
@@ -216,7 +216,7 @@ export const MobileSessionsSheet: React.FC<MobileSessionsSheetProps> = ({ open, 
   }, [searchOpen, variant]);
 
   React.useEffect(
-    () => sessionEvents.onDirectoryRequest(() => setDirectoryDialogOpen(true)),
+    () => sessionEvents.onDirectoryRequest((machine = 'local') => setDirectoryMachine(machine)),
     [],
   );
 
@@ -403,7 +403,7 @@ export const MobileSessionsSheet: React.FC<MobileSessionsSheetProps> = ({ open, 
       size="sm"
       aria-label={t('sessions.sidebar.header.actions.addProject')}
       title={t('sessions.sidebar.header.actions.addProject')}
-      onClick={() => setDirectoryDialogOpen(true)}
+      onClick={() => setDirectoryMachine('local')}
       style={{ touchAction: 'manipulation' }}
     >
       <Icon name="folder-add" className="size-4" />
@@ -497,7 +497,7 @@ export const MobileSessionsSheet: React.FC<MobileSessionsSheetProps> = ({ open, 
                 <button
                   type="button"
                   className="flex items-center justify-center gap-2 rounded-2xl bg-primary px-5 py-3 typography-ui-label text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  onClick={() => setDirectoryDialogOpen(true)}
+                  onClick={() => setDirectoryMachine('local')}
                 >
                   <Icon name="folder-add" className="size-4" />
                   {t('sessions.sidebar.header.actions.addProject')}
@@ -584,7 +584,7 @@ export const MobileSessionsSheet: React.FC<MobileSessionsSheetProps> = ({ open, 
           </div>
         ) : null}
 
-        <DirectoryExplorerDialog open={directoryDialogOpen} onOpenChange={setDirectoryDialogOpen} />
+        {directoryMachine && <DirectoryExplorerDialog initialMachine={directoryMachine} open onOpenChange={() => setDirectoryMachine(null)} />}
         <NewWorktreeDialog
           open={newWorktreeDialogOpen}
           onOpenChange={(value) => {

@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { createProjectIdFromPath } from './projectId';
 import { runtimeFetch } from './runtime-fetch';
+import { machinePathOf } from './locations/location';
 
 const identitySchema = z.discriminatedUnion('kind', [
   z.object({
@@ -22,8 +23,9 @@ const responseSchema = z.object({
 export type ProjectIdentityView = z.infer<typeof responseSchema>;
 
 export async function fetchProjectIdentity(projectPath: string): Promise<ProjectIdentityView> {
-  const projectId = createProjectIdFromPath(projectPath.trim());
+  const projectId = createProjectIdFromPath(machinePathOf(projectPath.trim()));
   const response = await runtimeFetch(`/api/projects/${encodeURIComponent(projectId)}/identity`, {
+    directory: projectPath,
     method: 'GET',
     headers: { Accept: 'application/json' },
     cache: 'no-store',

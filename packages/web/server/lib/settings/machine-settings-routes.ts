@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { Application } from '../shared/http-contracts.js';
 import type { createSettingsRuntime } from './settings-runtime.js';
 import { registerModelVisibility } from './model-visibility.js';
+import { registerMachineProjects } from './machine-projects.js';
 import { registerProviderAccountSwitch } from './provider-account-switch.js';
 
 const route = '/api/git/default-identity';
@@ -9,6 +10,7 @@ const choice = z.strictObject({ defaultGitIdentityId: z.string().trim().min(1).m
 
 export function registerMachineSettingsRoutes(app: Application, storage: Pick<ReturnType<typeof createSettingsRuntime>, 'readSettingsFromDiskMigrated' | 'persistResolvedSettings'>) {
   registerModelVisibility(app, storage);
+  registerMachineProjects(app, storage);
   registerProviderAccountSwitch(app, storage);
   app.get(route, async (_req, res) => {
     try {

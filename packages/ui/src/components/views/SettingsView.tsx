@@ -9,8 +9,6 @@ import { useUIStore } from '@/stores/useUIStore';
 import { accountsAvailableIn, useOpenChamberAccountStore } from '@/stores/useOpenChamberAccountStore';
 import { useSettingsPageTarget } from '@/hooks/useSettingsPageTarget';
 import { SettingsMachineTarget } from '@/components/sections/shared/SettingsMachineTarget';
-import { LibrarySettingsScope } from '@/components/sections/shared/LibrarySettingsScope';
-import { isLibraryPage } from '@/lib/settings/library-target';
 import { SettingsMachineMark, SettingsNavGroup, SettingsTargetSelectionProvider } from '@/components/sections/shared/SettingsTargetPicker';
 import { useConfirmSnippetReplacement } from '@/components/sections/snippets/useConfirmSnippetReplacement';
 import { useAgentsStore } from '@/stores/useAgentsStore';
@@ -37,6 +35,7 @@ import { PluginsPage } from '@/components/sections/plugins';
 import { SkillsSidebar } from '@/components/sections/skills/SkillsSidebar';
 import { SkillsPage } from '@/components/sections/skills/SkillsPage';
 import { ProjectsSidebar } from '@/components/sections/projects/ProjectsSidebar';
+import { ProjectMachineScope } from '@/components/sections/projects/ProjectMachineScope';
 import { ProjectsPage } from '@/components/sections/projects/ProjectsPage';
 import { RemoteInstancesPage } from '@/components/sections/remote-instances/RemoteInstancesPage';
 import { ProvidersPage } from '@/components/sections/providers/ProvidersPage';
@@ -216,7 +215,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
     refreshNewSettings();
   }, [isMobile, mobileStage, newSettingPages, settingsSlug, visiblePages, searchAvailabilityCtx]);
 
-  const { area, machineScope, machineArea, behavior, target, targeted, enterPage, libraryRuntime, dirty, libraryBulk, bulkProject, setBulkProject, setLibraryBulk, setLibraryDirty } =
+  const { area, machineScope, machineArea, behavior, target, targeted, enterPage, dirty } =
     useSettingsPageTarget({ settingsSlug, isVSCode: runtimeCtx.isVSCode, isSettingsDialogOpen, isWindowed });
 
   const openPage = React.useCallback((slug: SettingsPageSlug) => {
@@ -594,7 +593,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
 
   const showBackButton = isMobile && mobileStage !== 'nav';
   const voiceDetail = useVoiceDetail(isMobile && mobileStage === 'page-content' && settingsSlug === 'voice');
-  const backButtonTargetsPageSidebar = !libraryBulk && isMobile && mobileStage === 'page-content' && activePageMeta?.kind === 'split';
+  const backButtonTargetsPageSidebar = isMobile && mobileStage === 'page-content' && activePageMeta?.kind === 'split';
   const mobileBackButtonLabel = backButtonTargetsPageSidebar || voiceDetail
     ? t('settings.view.actions.back')
     : showBackButton
@@ -853,14 +852,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
   };
 
   const scopeLayout = activePageMeta?.kind === 'split' && !(isMobile && mobileStage === 'page-content') ? 'split' : 'form';
-  const withMachineTarget = (content: React.ReactNode) => runtimeCtx.isVSCode ? content :
+  const renderTargetedContent = (content: React.ReactNode) => runtimeCtx.isVSCode ? content :
+    settingsSlug === 'projects' ? <ProjectMachineScope layout={scopeLayout}>{content}</ProjectMachineScope> :
     <SettingsMachineTarget key={machineScope === 'grid' ? settingsSlug : undefined} area={machineArea} scope={machineScope} layout={scopeLayout}
       bulk={behavior && { ...behavior, editor: <BulkBehaviorPage setBusy={behavior.setBusy} /> }}>{content}</SettingsMachineTarget>;
-  const renderTargetedContent = (content: React.ReactNode) => targeted && isLibraryPage(settingsSlug)
-    ? <LibrarySettingsScope key={libraryRuntime} page={settingsSlug} layout={scopeLayout} bulk={libraryBulk} bulkProject={bulkProject} setBulkProject={setBulkProject} dirty={dirty} setBulk={setLibraryBulk} setDirty={setLibraryDirty}>
-        {!libraryBulk && withMachineTarget(content)}
-      </LibrarySettingsScope>
-    : withMachineTarget(content);
 
   const renderMobileStage = () => {
     if (mobileStage === 'nav') {

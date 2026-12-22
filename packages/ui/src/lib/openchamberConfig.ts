@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { sanitizeStarterRefs, type DraftStarterRef } from './draftStarters';
 import { createProjectIdFromPath } from './projectId';
 import { traitsOf } from './locations/traits';
+import { locationOf, machinePathOf } from './locations/location';
 import { runtimeFetch } from './runtime-fetch';
 
 type ProjectRef = { id: string; path: string };
@@ -144,6 +145,8 @@ const EMPTY_PROJECT_SETUP: ProjectSetup = {
 
 const resolveProjectSetupId = (project: ProjectRef): string => {
   const projectPath = typeof project?.path === 'string' ? project.path.trim() : '';
+  const location = locationOf(projectPath);
+  if (location.kind === 'node' && project.id === createProjectIdFromPath(projectPath)) return createProjectIdFromPath(location.path);
   return projectPath && !traitsOf(projectPath).foreignDisk ? createProjectIdFromPath(projectPath) : '';
 };
 
@@ -161,6 +164,7 @@ export async function fetchProjectSetup(project: ProjectRef): Promise<ProjectSet
   const projectId = resolveProjectSetupId(project);
   if (!projectId) return EMPTY_PROJECT_SETUP;
   const response = await runtimeFetch(endpointFor(projectId), {
+    directory: project.path,
     method: 'GET',
     headers: { Accept: 'application/json' },
     cache: 'no-store',
@@ -185,9 +189,10 @@ export async function updateProjectSetup(project: ProjectRef, patch: ProjectSetu
   if (!projectId) return false;
   try {
     const response = await runtimeFetch(endpointFor(projectId), {
+      directory: project.path,
       method: 'PUT',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ ...patch, projectPath: project.path.trim() }),
+      body: JSON.stringify({ ...patch, projectPath: machinePathOf(project.path.trim()) }),
     });
     if (!response.ok) {
       throw new Error(`HTTP ${response.status}`);
@@ -216,6 +221,7 @@ export async function updateSharedProjectSetup(project: ProjectRef, patch: Share
   if (patch.projectActions) body.projectActions = patch.projectActions.map(withoutSource);
   try {
     const response = await runtimeFetch(`${endpointFor(projectId)}/shared`, {
+      directory: project.path,
       method: 'PUT',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify(body),

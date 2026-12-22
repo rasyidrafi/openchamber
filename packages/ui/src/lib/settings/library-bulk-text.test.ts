@@ -3,6 +3,8 @@ import { LOCALES } from '../i18n/runtime';
 import { libraryBulkTextI18n } from '../i18n/messages/libraryBulkText.i18n';
 import { listLibraryText, readLibraryText, reviewFailedLibraryText, summarizeLibraryText, writeLibraryText, type LibraryTextAdapter } from './library-bulk-text';
 import type { LibraryTarget } from './library-target';
+import { promptAdapter } from './library-bulk-prompts';
+import { snippetAdapter } from './library-bulk-snippets';
 
 const local = { machine: null, label: 'Local', directory: '/local', projectId: 'p' };
 const remote = { machine: 'remote', label: 'Remote', directory: '/nodes/remote/project', projectId: 'rp' };
@@ -18,6 +20,12 @@ function fixture(readText: (target: LibraryTarget) => string = () => ''): Librar
 }
 
 describe('Library bulk text', () => {
+  test('prompts and snippets reject a checkout belonging to a different machine', async () => {
+    const mismatched = { ...remote, machine: '123456abcdef', directory: '/nodes/abcdef123456/project' };
+    await expect(promptAdapter.read(mismatched, 'git.commit.generate.visible')).rejects.toThrow('invalid_target');
+    await expect(snippetAdapter.read(mismatched, 'example')).rejects.toThrow('invalid_target');
+  });
+
   test('uses exact equality, including empty text and trailing whitespace', async () => {
     for (const second of ['', ' ']) {
       const adapter = fixture((target) => target.machine ? second : '');

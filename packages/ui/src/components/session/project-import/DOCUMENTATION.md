@@ -7,6 +7,10 @@ project list; this module turns it into repositories worth offering. Adding them
 is the dialog's ordinary batch add. VS Code uses workspace folders and does not
 show the entry, and neither does the folder choice of Move session.
 
+Discovery, path checks and registration use the same machine as the folder
+browser. Switching machines discards the selection and starts discovery again.
+Only the Hub adds entries to the local project store.
+
 ## Invariants
 
 - Only an open Add project dialog reads the list. Startup, sidebar updates and a

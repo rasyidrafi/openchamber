@@ -33,7 +33,7 @@ export function SettingsContentFrame({ outerClassName, verticalTrackStart, child
 }
 
 export function SettingsScopeLayout({ layout, header, children }: {
-  layout: 'form' | 'split' | 'bulk';
+  layout: 'form' | 'split';
   header: React.ReactNode;
   children: React.ReactNode;
 }) {
@@ -41,7 +41,6 @@ export function SettingsScopeLayout({ layout, header, children }: {
   const headerClass = {
     form: cn(FORM_WIDTH, 'pt-6 @3xl:pt-8 pb-5'),
     split: 'px-3 pt-3 pb-1',
-    bulk: 'px-4 pt-3 pb-2',
   }[layout];
   return (
     <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col">

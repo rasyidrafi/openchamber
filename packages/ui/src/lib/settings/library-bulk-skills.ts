@@ -12,7 +12,7 @@ const skillsList = z.object({ skills: z.array(skillRow), openCodeSkillsUnavailab
 const detail = z.object({ sources: z.object({ md: skillRow.omit({ name: true }).extend({ exists: z.literal(true), instructions: z.string() }) }) });
 const baselineSchema = skillRow.extend({ instructions: z.string(), machine: z.string().nullable(), directory: z.string().nullable(), projectId: z.string().nullable() });
 
-export const skillScopeOf = (target: LibraryTarget) => !target.directory || target.directory.endsWith('@settings') ? 'user' : 'project';
+const skillScopeOf = (target: LibraryTarget) => !target.directory || target.directory.endsWith('@settings') ? 'user' : 'project';
 const skillId = ({ name, source }: z.infer<typeof skillRow>) => JSON.stringify([name, source]);
 const isSkillFile = (path: string) => /^(?:[/\\]|[A-Za-z]:[/\\])/.test(path) && /[/\\]SKILL\.md$/.test(path);
 
@@ -37,8 +37,8 @@ export function scopedSkillFetch(target: LibraryTarget, route: string, options: 
   });
 }
 
-export async function readScopedSkillRows(target: LibraryTarget, signal?: AbortSignal) {
-  const response = await scopedSkillFetch(target, '/api/config/skills', { signal });
+async function readScopedSkillRows(target: LibraryTarget) {
+  const response = await scopedSkillFetch(target, '/api/config/skills');
   if (!response.ok) throw new Error('Could not read skill installations');
   const list = skillsList.parse(await response.json());
   if (list.openCodeSkillsUnavailable) throw new Error('Skill installations are incomplete');

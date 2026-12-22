@@ -62,7 +62,7 @@ export const SessionDialogs: React.FC = () => {
     const { t } = useI18n();
     const { git, sourceControl } = useRuntimeAPIs();
     const { childStores } = useSyncRuntime();
-    const [isDirectoryDialogOpen, setIsDirectoryDialogOpen] = React.useState(false);
+    const [directoryMachine, setDirectoryMachine] = React.useState<string | null>(null);
     const [deleteDialog, setDeleteDialog] = React.useState<DeleteDialogState | null>(null);
     const [deleteDialogSummaries, setDeleteDialogSummaries] = React.useState<Array<{ session: Session; metadata: WorktreeMetadata }>>([]);
     const [deleteDialogShouldRemoveRemote, setDeleteDialogShouldRemoveRemote] = React.useState(false);
@@ -221,11 +221,7 @@ export const SessionDialogs: React.FC = () => {
         }
     }, [deleteSession, deleteSessions, t]);
 
-    React.useEffect(() => {
-        return sessionEvents.onDirectoryRequest(() => {
-            setIsDirectoryDialogOpen(true);
-        });
-    }, []);
+    React.useEffect(() => sessionEvents.onDirectoryRequest((machine = 'local') => setDirectoryMachine(machine)), []);
 
     const deleteDialogSessions = deleteDialog?.sessions;
     const deleteDialogWorktreePath = deleteDialog?.worktree?.path;
@@ -907,10 +903,7 @@ export const SessionDialogs: React.FC = () => {
                 </Dialog>
             )}
 
-            <DirectoryExplorerDialog
-                open={isDirectoryDialogOpen}
-                onOpenChange={setIsDirectoryDialogOpen}
-            />
+            {directoryMachine && <DirectoryExplorerDialog initialMachine={directoryMachine} open onOpenChange={() => setDirectoryMachine(null)} />}
         </>
     );
 };

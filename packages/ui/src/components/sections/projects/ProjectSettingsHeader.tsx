@@ -1,4 +1,5 @@
 import React from 'react';
+import { machinePathOf } from '@/lib/locations/location';
 import { Popover } from '@base-ui/react/popover';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -247,8 +248,8 @@ export const ProjectSettingsHeader: React.FC<{ form: ProjectIdentityFormState }>
           aria-label={t('settings.projects.page.field.projectName')}
           className="-ms-2 w-full max-w-[24rem] bg-transparent px-2 [&:not(:hover):not(:focus)]:shadow-none typography-settings-section-title md:typography-settings-section-title"
         />
-        <p className="truncate typography-meta text-muted-foreground" title={form.project.path}>
-          {form.project.path}
+        <p className="truncate typography-meta text-muted-foreground" title={machinePathOf(form.project.path)}>
+          {machinePathOf(form.project.path)}
         </p>
       </div>
     </div>

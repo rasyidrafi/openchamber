@@ -1,4 +1,8 @@
 import React from 'react';
+import { ProjectDestination, type DirectoryExplorerDialogProps, type ExplorerProps } from './ProjectDestination';
+import { useProjectDestination, resolveFreshFilesystemHome } from './useProjectDestination';
+import { nodeDirectoryKey } from '@/lib/locations/location';
+import { listMachineDirectory } from '@/lib/machineProjects';
 import { ScrollableOverlay } from '@/components/ui/ScrollableOverlay';
 import {
   GLOBAL_IDENTITY_ID,
@@ -32,14 +36,14 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useDirectoryStore } from '@/stores/useDirectoryStore';
 import { useProjectsStore } from '@/stores/useProjectsStore';
 import { browseListMemory, getBrowseParentPath, initialBrowseQuery, isRootedBrowseQuery, joinBrowsePath, projectBrowsePlaces, resolveBrowseQuery, trimTrailingSeparators } from './directoryExplorerStart';
 import { getDirectoryPickerLabelKey } from './directoryExplorerLabels';
 import { useOpenCodeProjects } from './project-import/useOpenCodeProjects';
 import { formatShortcutForDisplay } from '@/lib/shortcuts';
 import { useUIStore } from '@/stores/useUIStore';
-import { useGitIdentitiesStore } from '@/stores/useGitIdentitiesStore';
+import { createGitIdentitiesStore, useGitIdentitiesStore } from '@/stores/useGitIdentitiesStore';
+import { useStore } from 'zustand';
 import { useSessionUIStore } from '@/sync/session-ui-store';
 import { useFileSystemAccess } from '@/hooks/useFileSystemAccess';
 import { cn, formatDirectoryName, formatPathForDisplay } from '@/lib/utils';
@@ -47,7 +51,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { formatProjectLabel } from './sidebar/utils';
 import { useHighlightAlignment } from './useHighlightAlignment';
 import { toast } from '@/components/ui';
-import { runtimeFetch } from '@/lib/runtime-fetch';
 import { useDeviceInfo } from '@/lib/device';
 import { handleDropdownNavigationKey } from '@/components/ui/dropdown-navigation';
 import { MobileOverlayPanel } from '@/components/ui/MobileOverlayPanel';
@@ -59,12 +62,6 @@ import {
   isFilesystemError,
   type FilesystemErrorReason,
 } from '@/lib/api/files-errors';
-
-interface DirectoryExplorerDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  onProjectAdded?: (project: { id: string; path: string }) => void;
-}
 
 type BrowseEntry = {
   name: string;
@@ -152,30 +149,16 @@ const focusPathInput = (input: HTMLInputElement | null): void => {
   input.scrollLeft = input.scrollWidth;
 };
 
-const resolveFreshFilesystemHome = async (): Promise<string | null> => {
-  try {
-    const response = await runtimeFetch('/api/fs/home', {
-      method: 'GET',
-      headers: { Accept: 'application/json' },
-    });
-    if (response.ok) {
-      const data = await response.json() as { home?: unknown };
-      if (typeof data.home === 'string' && data.home.trim().length > 0) {
-        return normalizeSeparators(data.home.trim());
-      }
-    }
-  } catch {
-    // Fall back to the client helper below.
-  }
+export function DirectoryExplorerDialog(props: DirectoryExplorerDialogProps) {
+  return props.open ? <ProjectDestination key={getRuntimeKey()} Explorer={Explorer} {...props} /> : null;
+}
 
-  return opencodeClient.getFilesystemHome().catch(() => null);
-};
-
-export const DirectoryExplorerDialog: React.FC<DirectoryExplorerDialogProps> = ({
+function Explorer({
+  picker,
   open,
   onOpenChange,
   onProjectAdded,
-}) => {
+}: ExplorerProps) {
   const { t } = useI18n();
   const { git, sourceControl, runtime } = useRuntimeAPIs();
   const runtimeKey = getRuntimeKey();
@@ -183,21 +166,18 @@ export const DirectoryExplorerDialog: React.FC<DirectoryExplorerDialogProps> = (
   const mobileActions = useMobileAppActions();
   const refreshAccounts = useSourceControlAuthStore((s) => s.refreshAll);
   const sourceControlIdentities = useSourceControlAuthStore((s) => s.identities);
-  const instanceSshHosts = React.useMemo(() => instanceSshHostsFrom(sourceControlIdentities), [sourceControlIdentities]);
-  const homeDirectory = useDirectoryStore((s) => s.homeDirectory);
-  const projects = useProjectsStore((s) => s.projects);
-  const addProject = useProjectsStore((s) => s.addProject);
-  const addProjects = useProjectsStore((s) => s.addProjects);
+  const { remote, directory, homeDirectory, projects, addProject, addProjects } = useProjectDestination();
+  const refreshIdentityAccounts = useSourceControlAuthStore(s => s.refreshIdentityAccounts);
+  const instanceSshHosts = React.useMemo(() => instanceSshHostsFrom(directory ? [] : sourceControlIdentities), [directory, sourceControlIdentities]);
   const [selectedPaths, setSelectedPaths] = React.useState<string[]>([]);
   const setSessionSwitcherOpen = useUIStore((s) => s.setSessionSwitcherOpen);
   const openNewSessionDraft = useSessionUIStore((s) => s.openNewSessionDraft);
-  const gitIdentityProfiles = useGitIdentitiesStore((s) => s.profiles);
-  const globalGitIdentity = useGitIdentitiesStore((s) => s.globalIdentity);
-  const defaultGitIdentityId = useGitIdentitiesStore((s) => s.defaultGitIdentityId);
-  const loadGitIdentityProfiles = useGitIdentitiesStore((s) => s.loadProfiles);
-  const loadGlobalGitIdentity = useGitIdentitiesStore((s) => s.loadGlobalIdentity);
-  const loadDefaultGitIdentityId = useGitIdentitiesStore((s) => s.loadDefaultGitIdentityId);
-  const { canRequestAccess, requestAccess, startAccessing } = useFileSystemAccess();
+  const [identities] = React.useState(() => directory ? createGitIdentitiesStore(directory) : useGitIdentitiesStore);
+  const gitIdentityProfiles = useStore(identities, s => s.profiles);
+  const globalGitIdentity = useStore(identities, s => s.globalIdentity);
+  const defaultGitIdentityId = useStore(identities, s => s.defaultGitIdentityId);
+  const { canRequestAccess: localAccess, requestAccess, startAccessing } = useFileSystemAccess();
+  const canRequestAccess = !remote && localAccess;
   const { isMobile } = useDeviceInfo();
   const inputRef = React.useRef<HTMLInputElement>(null);
   const rowRefs = React.useRef(new Map<string, HTMLDivElement>());
@@ -263,11 +243,11 @@ export const DirectoryExplorerDialog: React.FC<DirectoryExplorerDialogProps> = (
 
     let cancelled = false;
     const resolveHome = async () => {
-      const resolved = await resolveFreshFilesystemHome();
+      const resolved = remote ? homeDirectory : await resolveFreshFilesystemHome();
       if (cancelled) return;
       const home = resolved || homeDirectory || '';
       setDialogHomeDirectory(home);
-      const start = initialBrowseQuery(useProjectsStore.getState().projects, home);
+      const start = initialBrowseQuery(remote?.data?.projects ?? useProjectsStore.getState().projects, home);
       setQuery((current) => (current === '~/' ? start : current));
     };
     void resolveHome();
@@ -275,21 +255,24 @@ export const DirectoryExplorerDialog: React.FC<DirectoryExplorerDialogProps> = (
       cancelled = true;
       cloneController.current?.abort();
     };
-  }, [homeDirectory, open, runtimeKey]);
+  }, [homeDirectory, open, runtimeKey, remote]);
 
   React.useEffect(() => {
-    if (open && isCloneMode) void refreshAccounts(sourceControl);
-  }, [open, isCloneMode, refreshAccounts, sourceControl, runtimeKey]);
+    if (!open || !isCloneMode) return;
+    if (directory) void refreshIdentityAccounts(sourceControl, gitIdentityProfiles.map(({ account }) => account && { ...account, directory }));
+    else void refreshAccounts(sourceControl);
+  }, [open, isCloneMode, refreshAccounts, sourceControl, runtimeKey, directory, gitIdentityProfiles, refreshIdentityAccounts]);
 
 
   React.useEffect(() => {
-    if (!open) return;
+    if (!open || (directory && !isCloneMode)) return;
+    const { loadProfiles: loadGitIdentityProfiles, loadGlobalIdentity: loadGlobalGitIdentity, loadDefaultGitIdentityId } = identities.getState();
     void loadGitIdentityProfiles();
     void loadGlobalGitIdentity();
     void loadDefaultGitIdentityId();
-  }, [loadDefaultGitIdentityId, loadGitIdentityProfiles, loadGlobalGitIdentity, open]);
+  }, [identities, open, directory, isCloneMode]);
 
-  const connectedAccountIds = useConnectedAccountIds();
+  const connectedAccountIds = useConnectedAccountIds(directory);
   const availableGitIdentities = React.useMemo(
     () => selectableIdentities(gitIdentityProfiles, globalGitIdentity,
       (identity) => isCompleteIdentity(identity)
@@ -324,7 +307,8 @@ export const DirectoryExplorerDialog: React.FC<DirectoryExplorerDialogProps> = (
     const slowLoading = setTimeout(() => setIsLoadingSlowly(true), LOADING_MESSAGE_DELAY_MS);
     setIsBrowseDirectoryMissing(false);
     setBrowseErrorReason(null);
-    opencodeClient.listLocalDirectory(browseDirectoryAbsolutePath)
+    const listingRequest = directory ? listMachineDirectory(directory, browseDirectoryAbsolutePath) : opencodeClient.listLocalDirectory(browseDirectoryAbsolutePath);
+    listingRequest
       .then(async (result) => {
         if (cancelled) return;
         const nextEntries = result
@@ -337,7 +321,7 @@ export const DirectoryExplorerDialog: React.FC<DirectoryExplorerDialogProps> = (
         const resolved = await opencodeClient.getDirectoryRealPaths([
           browseDirectoryAbsolutePath,
           ...nextEntries.map((entry) => entry.path),
-        ]);
+        ], directory);
         if (cancelled) return;
         setIsBrowseDirectoryMissing(false);
         setBrowseErrorReason(null);
@@ -370,7 +354,7 @@ export const DirectoryExplorerDialog: React.FC<DirectoryExplorerDialogProps> = (
       cancelled = true;
       clearTimeout(slowLoading);
     };
-  }, [browseDirectoryAbsolutePath, browseReloadKey, open]);
+  }, [browseDirectoryAbsolutePath, browseReloadKey, open, directory]);
 
   const filteredEntries = React.useMemo(() => {
     const lowerFilter = browseFilterQuery.toLowerCase();
@@ -451,7 +435,7 @@ export const DirectoryExplorerDialog: React.FC<DirectoryExplorerDialogProps> = (
     ))
     && (selectionPaths.length > 0 || (!isOpenCodeView && !isAlreadyAdded && Boolean(submitTarget)));
   const existingRepository = useExistingRepositorySummary(targetPath, { sourceControl, git },
-    open && view === 'folder' && !runtime.isVSCode && !isAlreadyAdded && !shouldCreateTarget && selectionPaths.length === 0);
+    !remote && open && view === 'folder' && !runtime.isVSCode && !isAlreadyAdded && !shouldCreateTarget && selectionPaths.length === 0);
   React.useEffect(() => {
     if (existingRepository && !runtime.isVSCode) void refreshAccounts(sourceControl);
   }, [existingRepository, refreshAccounts, runtime.isVSCode, runtimeKey, sourceControl]);
@@ -555,7 +539,7 @@ export const DirectoryExplorerDialog: React.FC<DirectoryExplorerDialogProps> = (
     event.stopPropagation();
     if (isConfirming) return;
     if (addedProjectOf(path)) return;
-    const project = await addProject(path);
+    const project = await addProject(path).catch(() => null);
     if (!project) {
       toast.error(t('directoryExplorerDialog.toast.failedToAddProject'), {
         description: t('directoryExplorerDialog.toast.selectValidDirectoryPath'),
@@ -581,7 +565,7 @@ export const DirectoryExplorerDialog: React.FC<DirectoryExplorerDialogProps> = (
     try {
       const normalized = normalizeDirectoryPath(target);
       if (selectionToAdd.length === 0 && !isCloneMode && normalized && !realPaths.has(normalized)) {
-        const realPath = normalizeDirectoryPath((await opencodeClient.getDirectoryRealPaths([target])).get(target));
+        const realPath = normalizeDirectoryPath((await opencodeClient.getDirectoryRealPaths([target], directory)).get(target));
         if (realPath && addedProjectsByPath.has(realPath)) return;
       }
       const shouldCreateSelection = !isCloneMode && shouldCreateTarget && normalizeDirectoryPath(target) === normalizeDirectoryPath(targetPath);
@@ -599,7 +583,7 @@ export const DirectoryExplorerDialog: React.FC<DirectoryExplorerDialogProps> = (
         cloneController.current = controller;
         const result = await runGitClone({
           remoteUrl,
-          destinationPath: target,
+          destinationPath: remote ? nodeDirectoryKey(remote.machine, target) : target,
           gitIdentityId: selectedGitIdentity && selectedGitIdentity.id !== GLOBAL_IDENTITY_ID
             ? selectedGitIdentity.id : undefined,
           providerAccount: selectedGitIdentity?.account ?? undefined,
@@ -623,11 +607,11 @@ export const DirectoryExplorerDialog: React.FC<DirectoryExplorerDialogProps> = (
         setSelectedPaths([]);
         handleClose();
         return;
-      } else if (shouldCreateSelection) {
+      } else if (shouldCreateSelection && !remote) {
         await opencodeClient.createDirectory(target, { asProject: true });
       }
       if (capturedRuntime !== getRuntimeKey()) return;
-      const project = await addProject(selectedTarget);
+      const project = await addProject(selectedTarget, shouldCreateSelection);
       if (!project) {
         toast.error(t('directoryExplorerDialog.toast.failedToAddProject'), {
           description: t('directoryExplorerDialog.toast.selectValidDirectoryPath'),
@@ -659,7 +643,7 @@ export const DirectoryExplorerDialog: React.FC<DirectoryExplorerDialogProps> = (
       cloneController.current = null;
       setIsAddingProject(false);
     }
-  }, [addProject, addProjects, addedProjectOf, addedProjectsByPath, canSubmitClone, cloneRecovery, cloneSelection, identityChosen, cloneRemoteUrl, existingRepository, git, handleClose, isCloneMode, isConfirming, mobileActions, openContextSurface, openProjectDraft, realPaths, runtimeKey, selectedGitIdentity, selectedPaths, shouldCreateTarget, sourceControl, targetPath, t]);
+  }, [addProject, addProjects, addedProjectOf, addedProjectsByPath, canSubmitClone, cloneRecovery, cloneSelection, identityChosen, cloneRemoteUrl, existingRepository, git, handleClose, isCloneMode, isConfirming, mobileActions, openContextSurface, openProjectDraft, realPaths, runtimeKey, selectedGitIdentity, selectedPaths, shouldCreateTarget, sourceControl, targetPath, t, remote, directory]);
 
   const browseToDisplayPath = React.useCallback((displayPath: string) => {
     setQuery(ensureBrowseDirectoryPath(displayPath));
@@ -1094,6 +1078,7 @@ export const DirectoryExplorerDialog: React.FC<DirectoryExplorerDialogProps> = (
         )}
       >
         <div className="flex h-full min-h-0 flex-col">
+          {picker?.(isConfirming)}
           <div className="-mx-1 flex shrink-0 gap-1.5 overflow-x-auto px-1 pb-2">
             {places.map((place) => (
               <Button key={place.key} variant="chip" size="lg" aria-pressed={place.pressed} onClick={place.onSelect} className="shrink-0">
@@ -1117,6 +1102,7 @@ export const DirectoryExplorerDialog: React.FC<DirectoryExplorerDialogProps> = (
         <aside className="oc-tile flex w-44 shrink-0 flex-col max-sm:w-32 gap-0.5 overflow-y-auto p-2">
           <DialogTitle className="px-2 pb-2.5 pt-1.5">{t('directoryExplorerDialog.actions.addProject')}</DialogTitle>
           <DialogDescription className="sr-only">{t('directoryExplorerDialog.description')}</DialogDescription>
+          {picker?.(isConfirming)}
           {places.map((place) => (
             <button
               key={place.key}
@@ -1148,4 +1134,4 @@ export const DirectoryExplorerDialog: React.FC<DirectoryExplorerDialogProps> = (
       </DialogContent>
     </Dialog>
   );
-};
+}

@@ -247,9 +247,10 @@ describe('createNodeEventSources', () => {
     await ui.next((event) => event.type === 'openchamber:node-queue-stream');
     send(streams.control, { type: 'openchamber:settings-changed', properties: { changedKeys: ['themeId'] } });
     send(streams.control, { type: 'openchamber:settings-changed', properties: { changedKeys: ['sidebarSections'] } });
+    send(streams.control, { type: 'openchamber:settings-changed', properties: { changedKeys: ['projects'] } });
     send(streams.control, { type: 'openchamber:guest-service-event', properties: { guestId: 'tasks', topic: 'saved', data: { id: 8 } } });
     const event = await ui.next(({ type }) => type === 'openchamber:node-guest-service-event');
-    await vi.waitFor(() => expect(reread).toEqual([NODE]));
+    await vi.waitFor(() => expect(reread).toEqual([NODE, NODE]));
     expect(event.properties).toEqual({ nodeId: NODE, guestId: 'tasks', topic: 'saved', data: { id: 8 } });
   });
 

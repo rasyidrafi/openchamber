@@ -1,4 +1,7 @@
 import React from 'react';
+import { toast } from '@/components/ui';
+import { projectRoute } from '@/lib/machineProjects';
+import { useSettingsProjects } from '@/hooks/useRemoteProjects';
 import { SettingsPageLayout } from '@/components/sections/shared/SettingsPageLayout';
 import { useProjectsStore } from '@/stores/useProjectsStore';
 import { useUIStore } from '@/stores/useUIStore';
@@ -12,12 +15,10 @@ import { useI18n } from '@/lib/i18n';
 export const ProjectsPage: React.FC = () => {
   const { t } = useI18n();
   const { isMobile } = useDeviceInfo();
-  const projects = useProjectsStore((state) => state.projects);
+  const { projects, remote, selectedId, setSelectedId } = useSettingsProjects();
   const updateProjectMeta = useProjectsStore((state) => state.updateProjectMeta);
   const removeProject = useProjectsStore((state) => state.removeProject);
   const { confirm, dialog: confirmDialog } = useConfirmDialog();
-  const selectedId = useUIStore((state) => state.settingsProjectsSelectedId);
-  const setSelectedId = useUIStore((state) => state.setSettingsProjectsSelectedId);
   const setSettingsDialogOpen = useUIStore((state) => state.setSettingsDialogOpen);
   const setWorktreesPageProjectId = useUIStore((state) => state.setWorktreesPageProjectId);
   const tab = useProjectSettingsTabStore((state) => state.tab);
@@ -41,6 +42,7 @@ export const ProjectsPage: React.FC = () => {
 
   const handleIdentitySave = React.useCallback(async (data: ProjectIdentitySaveData) => {
     if (!selectedProject) return;
+    if (remote) return remote.load({ action: 'update', id: projectRoute(selectedProject.id).id, version: selectedProject.membershipVersion ?? 0, patch: data });
     updateProjectMeta(selectedProject.id, {
       label: data.label,
       icon: data.icon,
@@ -50,16 +52,16 @@ export const ProjectsPage: React.FC = () => {
       defaultModel: data.defaultModel ?? null,
       defaultVariant: data.defaultVariant ?? null,
     });
-  }, [selectedProject, updateProjectMeta]);
+  }, [remote, selectedProject, updateProjectMeta]);
 
   const selectedProjectId = selectedProject?.id ?? null;
   const handleOpenWorktrees = React.useMemo(() => {
-    if (isMobile || !selectedProjectId) return undefined;
+    if (remote || isMobile || !selectedProjectId) return undefined;
     return () => {
       setSettingsDialogOpen(false);
       setWorktreesPageProjectId(selectedProjectId);
     };
-  }, [isMobile, selectedProjectId, setSettingsDialogOpen, setWorktreesPageProjectId]);
+  }, [remote, isMobile, selectedProjectId, setSettingsDialogOpen, setWorktreesPageProjectId]);
 
   const handleCloseProject = React.useMemo(() => {
     if (!selectedProject) return undefined;
@@ -72,10 +74,13 @@ export const ProjectsPage: React.FC = () => {
         action: t('settings.projects.page.actions.closeProject'),
         destructive: true,
       }).then((confirmed) => {
-        if (confirmed) removeProject(id);
+        if (!confirmed) return;
+        if (!remote) removeProject(id);
+        else void remote.load({ action: 'close', id: projectRoute(id).id, version: selectedProject.membershipVersion ?? 0 })
+          .catch(() => toast.error(t('settings.projects.page.toast.saveFailed')));
       });
     };
-  }, [confirm, removeProject, selectedProject, t]);
+  }, [confirm, remote, removeProject, selectedProject, t]);
 
   if (!selectedProject) {
     return (

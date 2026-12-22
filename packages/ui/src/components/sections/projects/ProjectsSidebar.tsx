@@ -1,7 +1,6 @@
 import React from 'react';
-import { useProjectsStore } from '@/stores/useProjectsStore';
+import { useSettingsProjects } from '@/hooks/useRemoteProjects';
 import { useProjectsInSidebarOrder } from '@/components/session/sidebar/list/useProjectsInSidebarOrder';
-import { useUIStore } from '@/stores/useUIStore';
 import { Button } from '@/components/ui/button';
 import { SettingsSidebarLayout } from '@/components/sections/shared/SettingsSidebarLayout';
 import { SettingsSidebarItem } from '@/components/sections/shared/SettingsSidebarItem';
@@ -10,22 +9,22 @@ import { PROJECT_ICON_MAP, resolveProjectColor, ProjectIconImage } from '@/lib/p
 import { cn } from '@/lib/utils';
 import { isVSCodeRuntime } from '@/lib/desktop';
 import { sessionEvents } from '@/lib/sessionEvents';
+import { machinePathOf } from '@/lib/locations/location';
 import { useThemeSystem } from '@/contexts/useThemeSystem';
 import { useI18n } from '@/lib/i18n';
 import { SETTINGS_SECTION_TITLE_CLASS } from '@/components/sections/shared/SettingsSection';
 
 export const ProjectsSidebar: React.FC<{ onItemSelect?: () => void }> = ({ onItemSelect }) => {
   const { t } = useI18n();
-  const projects = useProjectsInSidebarOrder(useProjectsStore((state) => state.projects));
-  const selectedId = useUIStore((state) => state.settingsProjectsSelectedId);
-  const setSelectedId = useUIStore((state) => state.setSettingsProjectsSelectedId);
+  const { remote, projects: items, selectedId, setSelectedId } = useSettingsProjects();
+  const projects = useProjectsInSidebarOrder(items, !remote);
   const { currentTheme } = useThemeSystem();
 
   const isVSCode = React.useMemo(() => isVSCodeRuntime(), []);
 
   const handleAddProject = React.useCallback(() => {
-    sessionEvents.requestDirectoryDialog();
-  }, []);
+    sessionEvents.requestDirectoryDialog(remote?.machine);
+  }, [remote?.machine]);
 
   React.useEffect(() => {
     if (projects.length === 0) {
@@ -97,7 +96,7 @@ export const ProjectsSidebar: React.FC<{ onItemSelect?: () => void }> = ({ onIte
         return (
           <SettingsSidebarItem
             key={project.id}
-            title={project.label || project.path}
+            title={project.label || machinePathOf(project.path)}
             icon={icon}
             selected={selected}
             onSelect={() => {

@@ -31,7 +31,8 @@ mock.module('@/components/sections/plugins', () => ({ PluginsPage: () => null })
 import { I18nProvider } from '@/lib/i18n';
 import { ThemeSystemProvider } from '@/contexts/ThemeSystemContext';
 import { useConfigStore } from '@/stores/useConfigStore';
-const { SettingsView } = await import('./SettingsView');
+import { parseNodeMarks, useNodesStore } from '@/lib/locations/nodes-store';
+let SettingsView: typeof import('./SettingsView').SettingsView;
 
 describe('SettingsView voice search availability', () => {
   let windowInstance: Window;
@@ -51,6 +52,8 @@ describe('SettingsView voice search availability', () => {
       Node: windowInstance.Node,
       Event: windowInstance.Event,
       ResizeObserver: windowInstance.ResizeObserver,
+      getComputedStyle: windowInstance.getComputedStyle.bind(windowInstance),
+      MutationObserver: windowInstance.MutationObserver,
       requestAnimationFrame: windowInstance.requestAnimationFrame.bind(windowInstance),
       cancelAnimationFrame: windowInstance.cancelAnimationFrame.bind(windowInstance),
       localStorage: windowInstance.localStorage,
@@ -60,6 +63,7 @@ describe('SettingsView voice search availability', () => {
     };
     descriptors = new Map(Object.keys(globals).map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]));
     Object.assign(globalThis, globals);
+    ({ SettingsView } = await import('./SettingsView'));
     windowInstance.HTMLElement.prototype.scrollIntoView = () => {};
     host = document.createElement('div');
     document.body.append(host);
@@ -77,6 +81,23 @@ describe('SettingsView voice search availability', () => {
         if (descriptor) Object.defineProperty(globalThis, name, descriptor);
         else Reflect.deleteProperty(globalThis, name);
       }
+    }
+  });
+
+  test('Library offers individual machines only', async () => {
+    const { useUIStore } = await import('@/stores/useUIStore');
+    const ui = useUIStore.getState();
+    const nodes = useNodesStore.getState();
+    try {
+      nodes.applyMarks(parseNodeMarks([{ id: '123456abcdef', name: 'Workshop', state: 'complete', reach: 'online', projects: [] }]) ?? []);
+      await act(async () => root.render(<I18nProvider><ThemeSystemProvider><SettingsView visiblePageSlugs={['magic-prompts']} /></ThemeSystemProvider></I18nProvider>));
+      await act(async () => [...host.querySelectorAll('button')].find(button => button.textContent === 'Magic prompts')?.click());
+      const picker = host.querySelector<HTMLElement>('[aria-label="Machine"]');
+      if (!picker) throw new Error('Machine picker missing');
+      await act(async () => picker.click());
+      expect([...document.querySelectorAll('[role="option"]')].map(option => option.textContent)).toEqual(['Hub', 'Workshop']);
+    } finally {
+      await act(async () => { useNodesStore.setState(nodes); useUIStore.setState(ui); });
     }
   });
 
