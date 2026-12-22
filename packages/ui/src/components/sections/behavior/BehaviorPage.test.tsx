@@ -1,4 +1,4 @@
-import { afterEach, expect, spyOn, test } from 'bun:test';
+import { afterAll, expect, spyOn, test } from 'bun:test';
 import { Window } from 'happy-dom';
 
 const browser = new Window({ url: 'http://localhost/' });
@@ -33,10 +33,44 @@ document.body.appendChild(container);
 const root = createRoot(container);
 const fetchSpy = spyOn(globalThis, 'fetch');
 
-afterEach(async () => {
+afterAll(async () => {
   await act(async () => root.unmount());
   fetchSpy.mockRestore();
   browser.close();
+});
+
+test('bulk changes preserve untouched fields and retry a failed mirror without rewriting files', async () => {
+  const { applyBehaviorEdit, readBehavior } = await import('./behaviorSettings');
+  const writes: unknown[] = [];
+  let fail = false;
+  fetchSpy.mockImplementation(async (input, init) => {
+    const request = new Request(input instanceof Request ? input : new URL(input, window.location.href), init);
+    const file = new URL(request.url).pathname.endsWith('/agents-md');
+    const first = request.headers.get('x-opencode-directory')?.includes('aaaaaaaaaaaa');
+    if (request.method === 'GET') return Response.json(file ? { exists: true, content: first ? '' : 'local rules' }
+      : { responseStyleEnabled: first, responseStyleCustomInstructions: 'private', globalBehaviorPrompt: 'fallback' });
+    writes.push(await request.json());
+    return new Response(null, { status: !file && fail ? 503 : 204 });
+  });
+  const rows = await Promise.all(['aaaaaaaaaaaa', 'bbbbbbbbbbbb'].map(async id => ({
+    id, name: id, ...await readBehavior(`/nodes/${id}@settings`, new AbortController().signal),
+  })));
+  const apply = (edit: Parameters<typeof applyBehaviorEdit>[1]) => Promise.all(rows.map(row => applyBehaviorEdit(row, edit, () => true)));
+  await apply({ responseStyleEnabled: true });
+  expect(writes.splice(0)).toEqual([{ responseStyleEnabled: true }]);
+  fail = true;
+  const edit = { prompt: 'shared\n' };
+  const results = await apply(edit);
+  expect(writes.splice(0)).toEqual([
+    { content: 'shared\n', expectedContent: '' }, { content: 'shared\n', expectedContent: 'local rules' },
+    { globalBehaviorPrompt: 'shared\n' }, { globalBehaviorPrompt: 'shared\n' },
+  ]);
+  expect(results[1].status).toBe('failed');
+  fail = false;
+  const retry = await applyBehaviorEdit(results[1].row, edit, () => true);
+  expect(retry.status).toBe('saved');
+  await applyBehaviorEdit(retry.row, edit, () => true);
+  expect(writes).toEqual([{ globalBehaviorPrompt: 'shared\n' }]);
 });
 
 test('a slow prompt save preserves and then persists the newer blurred draft', async () => {

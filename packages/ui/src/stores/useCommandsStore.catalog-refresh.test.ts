@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { opencodeClient } from '@/lib/opencode/client';
-import { refreshStoresForCatalogKind } from './catalogRefresh';
+import { refreshStoresForCatalogKind, registerGlobalSettingsEditor } from './catalogRefresh';
 import { useProjectsStore } from './useProjectsStore';
 import { invalidateCommandsLoadCache, selectCommandsForDirectory, useCommandsStore, type Command } from './useCommandsStore';
 
@@ -26,6 +26,28 @@ afterEach(() => {
 });
 
 describe('command catalog refresh', () => {
+  test('a saved global command appears while Settings is open without replacing project commands', async () => {
+    let saved = false;
+    let globalReads = 0;
+    opencodeClient.listCommands = async directory => {
+      if (directory !== null) return [{ name: 'project' }];
+      globalReads++;
+      return saved ? [{ name: 'new-command' }] : [{ name: 'init' }];
+    };
+    const close = registerGlobalSettingsEditor('commands', null);
+    try {
+      await useCommandsStore.getState().loadCommands(null);
+      saved = true;
+      await refreshStoresForCatalogKind('command', [AMBIENT]);
+      expect(selectCommandsForDirectory(useCommandsStore.getState(), null).map(command => command.name)).toEqual(['new-command']);
+      expect(names(AMBIENT)).toEqual(['project']);
+    } finally {
+      close();
+    }
+    await refreshStoresForCatalogKind('command', [AMBIENT]);
+    expect(globalReads).toBe(2);
+  });
+
   test('a location event replaces the cold draft list and preserves the ambient mirror', async () => {
     const lists = new Map<string, Command[]>([[AMBIENT, [{ name: 'ambient-command' }]], [DRAFT, []]]);
     const reads: string[] = [];

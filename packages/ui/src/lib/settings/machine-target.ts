@@ -132,10 +132,10 @@ export function useSettingsTarget(area: SettingsTargetArea, scope: 'checkout' | 
   return resolveTarget(choice, runtime, nodes, { projects, activeProjectId }, settingsProjectPath, sessionDirectory, area, scope);
 }
 
-export function settingsTarget(area: SettingsTargetArea) {
+export function settingsTarget(area: SettingsTargetArea, scope: 'checkout' | 'machine' = 'checkout') {
   return resolveTarget(
     useChoice.getState()[area], getRuntimeKey(), useNodesStore.getState(), useProjectsStore.getState(),
-    useUIStore.getState().settingsProjectPath, useSessionUIStore.getState().currentSessionDirectory, area,
+    useUIStore.getState().settingsProjectPath, useSessionUIStore.getState().currentSessionDirectory, area, scope,
   );
 }
 

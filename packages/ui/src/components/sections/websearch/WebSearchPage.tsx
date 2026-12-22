@@ -29,6 +29,9 @@ import {
 import { getWebSearchScopeKey, useWebSearchStore, type WebSearchSnapshot } from '@/stores/useWebSearchStore';
 import { useEnterpriseMode } from '@/stores/useEnterprisePolicyStore';
 import { MachineCredentialLock } from '@/hooks/useMachineSettingsSupport';
+import { ProviderScopeControls } from '../shared/providerScopeControls';
+import { hasSettingsCheckout, useSettingsDirectory } from '@/hooks/useSettingsDirectory';
+import { isVSCodeRuntime } from '@/lib/desktop';
 
 
 const sameSelection = (a: WebSearchSelection, b: WebSearchSelection): boolean =>
@@ -59,6 +62,15 @@ const useChoose = (snapshot: WebSearchSnapshot) => {
 };
 
 type ModeValue = 'default' | 'random' | 'off' | 'provider';
+
+function SearchSource({ snapshot }: { snapshot: WebSearchSnapshot }) {
+  const { t } = useI18n();
+  if (snapshot.projectOverride) return <p className={`${SETTINGS_HELPER_CLASS} break-all`}>
+    {t('settings.webSearch.state.projectOverride', { path: snapshot.projectOverride })}
+  </p>;
+  if (!hasSettingsCheckout(snapshot.directory) || isVSCodeRuntime()) return null;
+  return <p className={SETTINGS_HELPER_CLASS}>{t('settings.agents.page.permissions.globalDefault')}</p>;
+}
 
 const ModeSection: React.FC<{ snapshot: WebSearchSnapshot }> = ({ snapshot }) => {
   const { t } = useI18n();
@@ -102,11 +114,7 @@ const ModeSection: React.FC<{ snapshot: WebSearchSnapshot }> = ({ snapshot }) =>
           }}
         />
         <p className={SETTINGS_HELPER_CLASS}>{status}</p>
-        {snapshot.projectOverride ? (
-          <p className={`${SETTINGS_HELPER_CLASS} break-all`}>
-            {t('settings.webSearch.state.projectOverride', { path: snapshot.projectOverride })}
-          </p>
-        ) : null}
+        <SearchSource snapshot={snapshot} />
       </div>
     </SettingsSection>
   );
@@ -308,11 +316,7 @@ const ProviderDetail: React.FC<{ entry: ProviderEntry; snapshot: WebSearchSnapsh
               {t('settings.webSearch.actions.use')}
             </Button>
           ) : null}
-          {snapshot.projectOverride ? (
-            <p className={`${SETTINGS_HELPER_CLASS} break-all`}>
-              {t('settings.webSearch.state.projectOverride', { path: snapshot.projectOverride })}
-            </p>
-          ) : null}
+          <SearchSource snapshot={snapshot} />
         </div>
       </SettingsSection>
       <SettingsSection>
@@ -337,10 +341,13 @@ export const WebSearchPage: React.FC = () => {
   const load = useWebSearchStore((store) => store.load);
   const [openId, setOpenId] = React.useState<string | null>(null);
 
-  const scope = getWebSearchScopeKey();
+  const controls = React.useContext(ProviderScopeControls);
+  const directory = useSettingsDirectory();
+  const machineOnly = !isVSCodeRuntime() && !hasSettingsCheckout(directory);
+  const scope = getWebSearchScopeKey(machineOnly);
   React.useEffect(() => {
-    void load();
-  }, [load, scope]);
+    void load(machineOnly);
+  }, [load, scope, machineOnly]);
 
   const snapshot = state.kind === 'ready' && state.snapshot.scope === scope ? state.snapshot : null;
   const entries = snapshot ? providerEntries(snapshot) : [];
@@ -356,6 +363,7 @@ export const WebSearchPage: React.FC = () => {
       namedBySidebar
       showSaveStatus
     >
+      {controls}
       {snapshot ? (
         <>
           <ModeSection snapshot={snapshot} />

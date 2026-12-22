@@ -1,9 +1,10 @@
 import React from 'react';
-import { useSettingsDirectory } from '@/hooks/useSettingsDirectory';
+import { hasSettingsCheckout, useSettingsDirectory } from '@/hooks/useSettingsDirectory';
 import { getRuntimeKey, subscribeRuntimeEndpointChanged } from '@/lib/runtime-switch';
 import { settingsTargetArea, useSettingsTarget } from '@/lib/settings/machine-target';
 import { getSettingsPageMeta, type SettingsPageSlug } from '@/lib/settings/metadata';
 import { useAgentsStore } from '@/stores/useAgentsStore';
+import { registerGlobalSettingsEditor } from '@/stores/catalogRefresh';
 import { useCommandsStore } from '@/stores/useCommandsStore';
 import { useConfigStore } from '@/stores/useConfigStore';
 import { useMcpConfigStore } from '@/stores/useMcpConfigStore';
@@ -24,13 +25,22 @@ export function useSettingsPageTarget({ settingsSlug, isVSCode, isWindowed, isSe
   const target = useSettingsTarget(area ?? 'opencode', scope);
   const targeted = area !== null && !isVSCode;
   const libraryRuntime = getRuntimeKey();
+  const [behaviorRuntime, setBehaviorRuntime] = React.useState<string | null>(null);
+  const dirty = useUIStore((state) => state.libraryDraftDirty);
+  const setLibraryDirty = useUIStore((state) => state.setLibraryDraftDirty);
+  const behavior = settingsSlug === 'behavior' && targeted ? {
+    all: behaviorRuntime === libraryRuntime, busy: dirty, setBusy: setLibraryDirty,
+    setAll: (all: boolean) => setBehaviorRuntime(all ? libraryRuntime : null),
+  } : undefined;
+  React.useEffect(() => {
+    if (settingsSlug !== 'behavior') setBehaviorRuntime(null);
+  }, [settingsSlug]);
   const [bulkRuntime, setBulkRuntime] = React.useState<string | null>(null);
   const [bulkProject, setBulkProject] = React.useState<string | null>(null);
-  const libraryDirty = useUIStore((state) => state.libraryDraftDirty);
-  const setLibraryDirty = useUIStore((state) => state.setLibraryDraftDirty);
   const libraryBulk = area === 'library' && targeted && bulkRuntime === libraryRuntime;
   const setLibraryBulk = (bulk: boolean) => setBulkRuntime(bulk ? libraryRuntime : null);
   React.useEffect(() => subscribeRuntimeEndpointChanged(() => {
+    setBehaviorRuntime(null);
     setBulkRuntime(null);
     setBulkProject(null);
     setLibraryDirty(false);
@@ -41,13 +51,34 @@ export function useSettingsPageTarget({ settingsSlug, isVSCode, isWindowed, isSe
   React.useEffect(() => {
     if (libraryBulk || (targeted && !target.available) || (!isSettingsDialogOpen && !isVSCode && !isWindowed)) return;
     switch (settingsSlug) {
-      case 'agents': void useAgentsStore.getState().loadAgents(settingsDirectory); break;
-      case 'commands': void useCommandsStore.getState().loadCommands(settingsDirectory); break;
+      case 'agents': if (isVSCode) void useAgentsStore.getState().loadAgents(settingsDirectory); break;
+      case 'commands': if (isVSCode) void useCommandsStore.getState().loadCommands(settingsDirectory); break;
       case 'mcp': void useMcpConfigStore.getState().loadMcpConfigs({ directory: settingsDirectory }); break;
       case 'skills.installed':
       case 'skills.catalog': void useSkillsStore.getState().loadSkills(settingsDirectory); break;
     }
   }, [activeProjectId, catalogReloadRevision, isSettingsDialogOpen, isWindowed, libraryBulk, isVSCode, settingsDirectory, settingsSlug, targeted, target.available]);
 
-  return { area, scope, target, targeted, libraryRuntime, libraryDirty, libraryBulk, bulkProject, setBulkProject, setLibraryBulk, setLibraryDirty } as const;
+  const machineScope = settingsSlug === 'providers' || settingsSlug === 'web-search' ? 'providers'
+    : settingsSlug === 'agents' || settingsSlug === 'commands' ? settingsSlug : scope;
+  const machineArea = settingsSlug === 'usage' || settingsSlug === 'git' ? settingsSlug : area;
+  return { area, machineScope, machineArea, behavior, target, targeted, libraryRuntime, dirty, libraryBulk, bulkProject, setBulkProject, setLibraryBulk, setLibraryDirty } as const;
+}
+
+export function clearSettingsEditor(catalog: 'agents' | 'commands') {
+  if (catalog === 'agents') useAgentsStore.setState({ selectedAgentName: null, agentDraft: null });
+  else useCommandsStore.setState({ selectedCommandName: null, commandDraft: null });
+}
+
+export function useSettingsEditorCatalog(catalog: 'agents' | 'commands') {
+  const directory = useSettingsDirectory();
+  const revision = useConfigStore(state => state.catalogReloadRevision);
+  React.useEffect(() => {
+    if (catalog === 'agents') void useAgentsStore.getState().loadAgents(directory);
+    else void useCommandsStore.getState().loadCommands(directory);
+  }, [catalog, directory, revision]);
+  React.useEffect(() => {
+    if (!hasSettingsCheckout(directory)) return registerGlobalSettingsEditor(catalog, directory);
+    return () => clearSettingsEditor(catalog);
+  }, [catalog, directory]);
 }

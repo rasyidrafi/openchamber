@@ -16,6 +16,15 @@ import { refreshWebSearchIfLoaded } from "@/stores/useWebSearchStore";
 
 const SOURCE = "catalogRefresh";
 
+type EditorCatalog = 'agents' | 'commands';
+const globalEditors = new Set<{ catalog: EditorCatalog; directory: string | null; active: () => boolean }>();
+
+export function registerGlobalSettingsEditor(catalog: EditorCatalog, directory: string | null) {
+  const editor = { catalog, directory, active: captureRuntimeInstance() };
+  globalEditors.add(editor);
+  return () => { globalEditors.delete(editor); };
+}
+
 const catalogRefreshDirectories = (
   eventDirectories: readonly string[],
   ambientDirectory: string | null = getConfigDirectory(),
@@ -208,6 +217,11 @@ export async function refreshStoresForCatalogKinds(
     for (const directory of catalogRefreshDirectories([...commandDirectories])) {
       tasks.set(JSON.stringify(["commands", directory]), () => refreshCommandDirectory(directory));
     }
+  }
+  for (const { catalog, directory, active } of globalEditors) {
+    if (!active() || !(catalog === 'agents' ? agents : commands)) continue;
+    const refresh = catalog === 'agents' ? refreshAgentDirectory : refreshCommandDirectory;
+    tasks.set(JSON.stringify([catalog, directory]), () => refresh(directory));
   }
   if (providers) {
     const directories = providerRefreshDirectories([...providerDirectories]);

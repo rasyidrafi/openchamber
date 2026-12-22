@@ -28,7 +28,7 @@ import { getRuntimeKey } from '@/lib/runtime-switch';
 import { SettingsSplitStage } from '@/components/views/SettingsSplitStage';
 import { AgentsSidebar } from '@/components/sections/agents/AgentsSidebar';
 import { AgentsPage } from '@/components/sections/agents/AgentsPage';
-import { BehaviorPage } from '@/components/sections/behavior/BehaviorPage';
+import { BehaviorPage, BulkBehaviorPage } from '@/components/sections/behavior/BehaviorPage';
 import { WebSearchPage } from '@/components/sections/websearch/WebSearchPage';
 import { CommandsSidebar } from '@/components/sections/commands/CommandsSidebar';
 import { CommandsPage } from '@/components/sections/commands/CommandsPage';
@@ -216,11 +216,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
     refreshNewSettings();
   }, [isMobile, mobileStage, newSettingPages, settingsSlug, visiblePages, searchAvailabilityCtx]);
 
-  const { area, scope, target, targeted, libraryRuntime, libraryDirty, libraryBulk, bulkProject, setBulkProject, setLibraryBulk, setLibraryDirty } =
+  const { area, machineScope, machineArea, behavior, target, targeted, libraryRuntime, dirty, libraryBulk, bulkProject, setBulkProject, setLibraryBulk, setLibraryDirty } =
     useSettingsPageTarget({ settingsSlug, isVSCode: runtimeCtx.isVSCode, isSettingsDialogOpen, isWindowed });
 
   const openPage = React.useCallback((slug: SettingsPageSlug) => {
-    if (libraryDirty) return;
+    if (dirty) return;
     setSettingsPage(slug);
     autoNavSlugRef.current = slug;
     if (!isMobile) {
@@ -232,7 +232,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
       return;
     }
     setMobileStage(def.kind === 'split' ? 'page-sidebar' : 'page-content');
-  }, [isMobile, libraryDirty, setSettingsPage]);
+  }, [isMobile, dirty, setSettingsPage]);
 
   const activePageMeta = React.useMemo(() => {
     return getSettingsPageMeta(settingsSlug);
@@ -655,7 +655,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
   }, [isMobile, mobileStage, settingsSlug]);
 
   const handleBack = React.useCallback(() => {
-    if (libraryDirty) return;
+    if (dirty) return;
     if (voiceDetail) return useVoiceTab.getState().setTab('voice');
     if (backButtonTargetsPageSidebar) {
       const currentDetail = getSettingsDetailHistoryEntry(window.history.state);
@@ -668,7 +668,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
     }
 
     setMobileStage('nav');
-  }, [backButtonTargetsPageSidebar, libraryDirty, runtimeCtx.isVSCode, settingsSlug, voiceDetail]);
+  }, [backButtonTargetsPageSidebar, dirty, runtimeCtx.isVSCode, settingsSlug, voiceDetail]);
 
   React.useEffect(() => {
     if (!registerBackHandler) {
@@ -818,7 +818,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
                           <button
                             type="button"
                             onClick={() => openPage(page.slug)}
-                            disabled={libraryDirty}
+                            disabled={dirty}
                             aria-current={selected ? 'page' : undefined}
                             className={cn(
                               'flex h-11 w-full items-center gap-2.5 rounded-md px-3 overflow-hidden sm:h-8 sm:gap-2 sm:px-2',
@@ -855,10 +855,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
 
   const scopeLayout = activePageMeta?.kind === 'split' && !(isMobile && mobileStage === 'page-content') ? 'split' : 'form';
   const withMachineTarget = (content: React.ReactNode) => runtimeCtx.isVSCode ? content :
-    <SettingsMachineTarget area={settingsSlug === 'usage' || settingsSlug === 'git' ? settingsSlug : area} scope={settingsSlug === 'providers' ? 'providers' : scope} layout={scopeLayout}>{content}</SettingsMachineTarget>;
-
+    <SettingsMachineTarget key={machineScope === 'providers' ? settingsSlug : undefined} area={machineArea} scope={machineScope} layout={scopeLayout}
+      bulk={behavior && { ...behavior, editor: <BulkBehaviorPage setBusy={behavior.setBusy} /> }}>{content}</SettingsMachineTarget>;
   const renderTargetedContent = (content: React.ReactNode) => targeted && isLibraryPage(settingsSlug)
-    ? <LibrarySettingsScope key={libraryRuntime} page={settingsSlug} layout={scopeLayout} bulk={libraryBulk} bulkProject={bulkProject} setBulkProject={setBulkProject} dirty={libraryDirty} setBulk={setLibraryBulk} setDirty={setLibraryDirty}>
+    ? <LibrarySettingsScope key={libraryRuntime} page={settingsSlug} layout={scopeLayout} bulk={libraryBulk} bulkProject={bulkProject} setBulkProject={setBulkProject} dirty={dirty} setBulk={setLibraryBulk} setDirty={setLibraryDirty}>
         {!libraryBulk && withMachineTarget(content)}
       </LibrarySettingsScope>
     : withMachineTarget(content);
@@ -945,7 +945,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
             <button
               type="button"
               onClick={handleBack}
-              disabled={libraryDirty}
+              disabled={dirty}
               aria-label={mobileBackButtonLabel}
               className={MOBILE_HEADER_BUTTON_CLASS}
             >
@@ -958,7 +958,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
               {voiceDetail ? t(voiceDetail) : mobileStage !== 'nav' && activePageMeta
                 ? getPageTitle(activePageMeta.slug) : t('settings.view.home.title')}
             </span>
-            {mobileStage !== 'nav' && targeted && area !== 'library' && target.machine && <SettingsMachineMark machine={target.machine} />}
+            {mobileStage !== 'nav' && targeted && !behavior?.all && area !== 'library' && target.machine && <SettingsMachineMark machine={target.machine} />}
             {(mobileStage === 'nav' && hasNewSettings) && (
               <SettingsBadge>{t('settings.view.badge.new')}</SettingsBadge>
             )}
@@ -968,7 +968,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
             <button
               type="button"
               onClick={onClose}
-              disabled={libraryDirty}
+              disabled={dirty}
               aria-label={t('settings.view.actions.closeSettings')}
               title={closeSettingsTitle}
               className={MOBILE_HEADER_BUTTON_CLASS}
@@ -984,7 +984,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
               <button
                 type="button"
                 onClick={handleBack}
-                disabled={libraryDirty}
+                disabled={dirty}
                 aria-label={t('settings.view.actions.back')}
                 className="inline-flex h-9 w-9 items-center justify-center rounded-lg p-2 text-muted-foreground hover:text-foreground hover:bg-interactive-hover/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
@@ -998,7 +998,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ onClose, forceMobile
           <button
             type="button"
             onClick={onClose}
-            disabled={libraryDirty}
+            disabled={dirty}
             aria-label={t('settings.view.actions.closeSettings')}
             title={closeSettingsTitle}
             className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-interactive-hover/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"

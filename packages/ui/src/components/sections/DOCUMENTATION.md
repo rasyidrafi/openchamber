@@ -187,6 +187,16 @@ The skill page fills its create form from the draft once per draft and editor
 refresh, so filling on each run reset a typed name, location and pending files
 back to the draft's `new-skill` in User when a list read landed mid-form.
 
+### Why Agents and Commands keep the scope above both panes
+
+Agents and Commands start with the selected machine's global list. The same
+control as Providers switches the list and editor together, including disabled
+agents, model choices and permissions. Each catalog loads inside the scope so
+opening either page does not start the remembered project. Changing scope clears the
+selection and draft because two definitions can share a name. Back to global
+keeps the checkout available to other Settings pages. VS Code keeps its
+workspace directory.
+
 ## Providers
 
 New custom providers default to Automatic on OpenCode 2.6 and later. The
@@ -237,7 +247,7 @@ location, which nobody had read yet: it booted there and answered
 "Integration not found", so every first connect failed and the retry worked.
 `credential.*` routes are not location-bound and stay unscoped.
 
-The Providers grid starts with the selected machine's global catalog. Its
+The Providers and Web Search grids start with the selected machine's global catalog. Their
 scope controls scroll with the grid and stay off the connection and detail
 pages. View project configuration uses the Settings checkout for the catalog
 and integrations. Back to global keeps the machine and leaves the checkout
@@ -1271,6 +1281,10 @@ that deletes the tunnels the page never read.
 - Routing saves serialize against the runtime where the edit starts. Runtime switches drop pending saves; responses replace only idle drafts, and a response that merely trims the current draft leaves typed whitespace intact.
 - Routing prefills its initial fallback only from a concrete session-default model. Auto cannot prefill the fallback that resolves Auto.
 - Existing `AGENTS.md` content, including an empty file, is authoritative. The stored behavior prompt is a fallback only for a missing file or failed read. Window focus re-reads the file, preserves dirty drafts and carries the exact read content into writes so external edits can be rejected.
+
+### Why Behavior stages text in All machines
+
+An empty mixed field represents several different files. Saving on blur could replace them with an unfinished draft. All machines requires Save changes for text and keeps untouched fields out of every write. A preset or checkbox change saves immediately unless it joins a text draft. Reads must cover the Hub and every paired machine before editing. A partial save retains confirmed writes and retries only outstanding changes, including a settings write after its file already succeeded. The machine picker keeps All machines local to Behavior so a provider or credential editor never receives it.
 
 ### Provider configuration and authentication
 

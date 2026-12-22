@@ -39,15 +39,20 @@ type WebSearchState =
 
 type WebSearchStore = {
   state: WebSearchState;
-  load: () => Promise<void>;
+  machineOnly: boolean;
+  load: (machineOnly?: boolean) => Promise<void>;
   setSelection: (selection: WebSearchSelection) => Promise<boolean>;
   saveKey: (providerId: string, input: { key: string; answer: WebSearchConnectAnswer }) => Promise<boolean>;
   removeKey: (providerId: string) => Promise<boolean>;
 };
 
-const currentDirectory = (): string | null => isVSCodeRuntime() ? opencodeClient.getDirectory() ?? null : settingsTarget('opencode').routeDirectory;
+const searchTarget = (machineOnly: boolean) => {
+  const target = settingsTarget('opencode', machineOnly ? 'machine' : 'checkout');
+  const directory = isVSCodeRuntime() ? opencodeClient.getDirectory() ?? null : target.routeDirectory;
+  return { directory, scope: JSON.stringify([getRuntimeKey(), directory, machineOnly, isVSCodeRuntime() || target.available]) };
+};
 
-export const getWebSearchScopeKey = (): string => JSON.stringify([getRuntimeKey(), currentDirectory(), isVSCodeRuntime() || settingsTarget('opencode').available]);
+export const getWebSearchScopeKey = (machineOnly = useWebSearchStore.getState().machineOnly): string => searchTarget(machineOnly).scope;
 
 let readGeneration = 0;
 let selectionRevision = 0;
@@ -58,9 +63,8 @@ const sourceBodySchema = z.object({ projectPath: z.string().min(1).nullable() })
 class MachineUpdateRequired extends Error {}
 const remoteChoiceSchema = sourceBodySchema.extend({ selection: z.union([z.literal(false), z.string().min(1), z.null()]) });
 
-const readChoice = async (directory: string | null) => {
+const readChoice = async (directory: string | null, machineOnly: boolean) => {
   const remote = nodeIdOfLocation(directory) !== null;
-  const machineOnly = !isVSCodeRuntime() && settingsTarget('opencode').directory === null;
   const response = await runtimeFetch('/api/config/websearch', {
     query: { directory: directory || undefined, scope: machineOnly ? 'machine' : undefined, view: remote ? 'selection' : undefined },
   });
@@ -82,19 +86,19 @@ const readSelectionError = async (response: Response): Promise<string> => {
 export const useWebSearchStore = create<WebSearchStore>()((set, get) => ({
   state: { kind: 'idle' },
 
-  load: async () => {
-    const scope = getWebSearchScopeKey();
-    const directory = currentDirectory();
+  machineOnly: false,
+  load: async (machineOnly = get().machineOnly) => {
+    const { scope, directory } = searchTarget(machineOnly);
     const generation = ++readGeneration;
     const revisionAtStart = selectionRevision;
     const previous = get().state;
     const hasSnapshot = previous.kind === 'ready' && previous.snapshot.scope === scope;
-    if (!hasSnapshot) set({ state: { kind: 'loading', scope } });
+    if (!hasSnapshot) set({ machineOnly, state: { kind: 'loading', scope } });
 
     try {
       const [providers, choice] = await Promise.all([
         listWebSearchProviders(directory),
-        readChoice(directory),
+        readChoice(directory, machineOnly),
       ]);
       const accounts = await readWebSearchAccounts(directory, providers.map((provider) => provider.id)).catch(() => null);
       if (generation !== readGeneration || getWebSearchScopeKey() !== scope) return;
@@ -142,7 +146,7 @@ export const useWebSearchStore = create<WebSearchStore>()((set, get) => ({
          method: 'PUT',
         query: {
           directory: current.snapshot.directory || undefined,
-          scope: !isVSCodeRuntime() && settingsTarget('opencode').directory === null ? 'machine' : undefined,
+          scope: get().machineOnly ? 'machine' : undefined,
         },
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({ selection: webSearchSelectionToConfig(selection) }),

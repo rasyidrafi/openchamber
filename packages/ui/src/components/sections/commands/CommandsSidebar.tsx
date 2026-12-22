@@ -60,6 +60,7 @@ export const CommandsSidebar: React.FC<CommandsSidebarProps> = ({ onItemSelect }
     loadCommands: s.loadCommands,
   })));
   const settingsDirectory = useSettingsDirectory();
+  const sidebar = React.useRef<HTMLDivElement>(null);
   const commands = useCommandsStore((state) => selectCommandsForDirectory(state, settingsDirectory));
   const skills = useSkillsStore((state) => selectSkillsForDirectory(state, settingsDirectory));
   const loadSkills = useSkillsStore((s) => s.loadSkills);
@@ -212,7 +213,7 @@ export const CommandsSidebar: React.FC<CommandsSidebarProps> = ({ onItemSelect }
       const deleteSuccess = await deleteCommand(renameDialogCommand.name, settingsDirectory);
       if (deleteSuccess) {
         toast.success(`Command renamed to "${sanitizedName}"`);
-        setSelectedCommand(sanitizedName);
+        if (sidebar.current) setSelectedCommand(sanitizedName);
       } else {
         toast.error(t('settings.commands.sidebar.toast.removeOldAfterRenameFailed'));
       }
@@ -228,7 +229,7 @@ export const CommandsSidebar: React.FC<CommandsSidebarProps> = ({ onItemSelect }
   const customCommands = shownCommands.filter((cmd) => !isCommandBuiltIn(cmd));
 
   return (
-    <div className={cn('flex h-full flex-col', bgClass)}>
+    <div ref={sidebar} className={cn('flex h-full flex-col', bgClass)}>
       <div className="border-b px-3 pt-4 pb-3">
         <h2 className={`${SETTINGS_SECTION_TITLE_CLASS} mb-3`}>{t('settings.commands.sidebar.title')}</h2>
         <div className="flex items-center justify-between gap-2">

@@ -10,6 +10,7 @@ import { SettingsScopeLayout } from './SettingsPageLayout';
 import { MachineSelect, SettingsScopeBar } from './SettingsScopeBar';
 import { MachineCredentialLock, useMachineSettingsSupport } from '@/hooks/useMachineSettingsSupport';
 import { SettingsDirectoryContext, useSettingsDirectory } from '@/hooks/useSettingsDirectory';
+import { clearSettingsEditor, useSettingsEditorCatalog } from '@/hooks/useSettingsPageTarget';
 import { GuestMachine } from '@/lib/guests/GuestMachine';
 import { useNodesStore } from '@/lib/locations/nodes-store';
 import { getRuntimeKey } from '@/lib/runtime-switch';
@@ -18,17 +19,26 @@ import { retryMachine } from '@/lib/locations/nodes-api';
 import { refreshRecentGlobalSessions } from '@/stores/useGlobalSessionsStore';
 import { type MachineUnavailableReason, SettingsMachineUnavailable } from './SettingsMachineUnavailable';
 
-export function SettingsMachineTarget({ area, children, scope, layout }: { area: SettingsTargetArea | null; children: React.ReactNode; scope: 'checkout' | 'machine' | 'providers'; layout: 'form' | 'split' }) {
+type BulkEditor = { all: boolean; setAll: (all: boolean) => void; busy: boolean; editor: React.ReactNode };
+
+type EditorCatalog = 'agents' | 'commands';
+
+export function SettingsMachineTarget({ area, children, scope, layout, bulk }: { area: SettingsTargetArea | null; children: React.ReactNode; scope: 'checkout' | 'machine' | 'providers' | EditorCatalog; layout: 'form' | 'split'; bulk?: BulkEditor }) {
   if (!area) return children;
-  if (scope === 'providers') return <ProviderSettingsTarget>{children}</ProviderSettingsTarget>;
+  if (scope === 'providers' || scope === 'agents' || scope === 'commands') return <GlobalFirstTarget key={scope} catalog={scope === 'providers' ? undefined : scope} layout={layout}>{children}</GlobalFirstTarget>;
   if (area === 'usage') return <SettingsPageScope area={area} layout={layout}>{children}</SettingsPageScope>;
   const checkout = area !== 'git' && scope === 'checkout';
   const content = <MachineTargetGate area={area} scope={checkout ? 'checkout' : 'machine'}>{children}</MachineTargetGate>;
   return <SettingsTargetAreaContext.Provider value={area}>{area === 'library' ? content :
-    <SettingsPageScope area={area} layout={layout} checkout={checkout}>{content}</SettingsPageScope>}</SettingsTargetAreaContext.Provider>;
+    <SettingsPageScope area={area} layout={layout} checkout={checkout} bulk={bulk}>{content}</SettingsPageScope>}</SettingsTargetAreaContext.Provider>;
 }
 
-function ProviderSettingsTarget({ children }: { children: React.ReactNode }) {
+function SettingsEditorContent({ catalog, children }: { catalog: EditorCatalog; children: React.ReactNode }) {
+  useSettingsEditorCatalog(catalog);
+  return children;
+}
+
+function GlobalFirstTarget({ children, catalog, layout }: { children: React.ReactNode; catalog?: EditorCatalog; layout: 'form' | 'split' }) {
   const { t } = useI18n();
   const [showProject, setShowProject] = React.useState(false);
   const target = useSettingsTarget('opencode');
@@ -39,6 +49,7 @@ function ProviderSettingsTarget({ children }: { children: React.ReactNode }) {
   const bar = useScopeBar('opencode', checkout, target);
   const toggle = directory && (
     <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" onClick={() => {
+      if (catalog) clearSettingsEditor(catalog);
       if (!checkout && !target.directory) select?.('opencode', target.machine, directory);
       setShowProject(!checkout);
     }}>
@@ -46,27 +57,32 @@ function ProviderSettingsTarget({ children }: { children: React.ReactNode }) {
       {checkout ? t('settings.providers.scope.global') : t('settings.providers.scope.project')}
     </Button>
   );
-  const controls = bar || toggle ? <div className="mb-5 flex flex-wrap items-center justify-between gap-2">{bar}{toggle}</div> : null;
-  return <ProviderScopeControls.Provider value={controls}>
-    <MachineTargetGate area="opencode" scope={checkout ? 'checkout' : 'machine'}>{children}</MachineTargetGate>
-  </ProviderScopeControls.Provider>;
+  const controls = bar || toggle ? <div className={`flex flex-wrap items-center justify-between gap-2 ${catalog ? 'pe-7' : 'mb-5'}`}>{bar}{toggle}</div> : null;
+  const content = <MachineTargetGate area="opencode" scope={checkout ? 'checkout' : 'machine'}>
+    {catalog ? <SettingsEditorContent catalog={catalog}>{children}</SettingsEditorContent> : children}
+  </MachineTargetGate>;
+  if (!catalog) return <ProviderScopeControls.Provider value={controls}>{content}</ProviderScopeControls.Provider>;
+  return controls ? <SettingsScopeLayout layout={layout} header={controls}>{content}</SettingsScopeLayout> : content;
 }
 
-function useScopeBar(area: SettingsTargetArea, checkout: boolean, target: ReturnType<typeof useSettingsTarget>) {
+function useScopeBar(area: SettingsTargetArea, checkout: boolean, target: ReturnType<typeof useSettingsTarget>, bulk?: BulkEditor) {
   const select = React.useContext(SettingsTargetSelection);
   const nodes = useMachines();
   const project = checkout && (target.directories.length > 0 || target.directory) ? <SettingsProjectSelector className="min-w-0 max-w-48" /> : null;
-  const machine = nodes.length || target.machine ? <MachineSelect nodes={nodes} value={target.machine ?? 'local'}
-    onChange={id => select?.(area, id === 'local' ? null : id, null)} /> : null;
+  const machine = nodes.length || target.machine || bulk?.all ? <MachineSelect nodes={nodes} bulk={!!bulk} disabled={bulk?.busy} value={bulk?.all ? 'all' : target.machine ?? 'local'}
+    onChange={id => {
+      bulk?.setAll(id === 'all');
+      if (id !== 'all' && id !== (target.machine ?? 'local')) select?.(area, id === 'local' ? null : id, null);
+    }} /> : null;
   return machine || project ? <SettingsScopeBar project={project} machine={machine} /> : null;
 }
 
-function SettingsPageScope({ area, checkout, children, layout }: { area: SettingsTargetArea; checkout?: boolean; children: React.ReactNode; layout: 'form' | 'split' }) {
+function SettingsPageScope({ area, checkout, children, layout, bulk }: { area: SettingsTargetArea; checkout?: boolean; children: React.ReactNode; layout: 'form' | 'split'; bulk?: BulkEditor }) {
   const target = useSettingsTarget(area, checkout ? 'checkout' : 'machine');
-  const bar = useScopeBar(area, !!checkout, target);
+  const bar = useScopeBar(area, !!checkout, target, bulk);
   if (!bar) return children;
   return <SettingsScopeLayout layout={layout} header={bar}>
-    {children}
+    {bulk?.all ? bulk.editor : children}
   </SettingsScopeLayout>;
 }
 

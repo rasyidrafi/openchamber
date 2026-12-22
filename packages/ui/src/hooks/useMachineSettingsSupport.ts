@@ -10,7 +10,7 @@ const capability = z.object({ machineSettings: z.literal(1), enterpriseMode: z.b
 export const MachineCredentialLock = createContext<string | null>(null);
 type Support = { status: 'supported' | 'unsupported' | 'forbidden' | 'failed'; enterpriseMode?: boolean };
 
-async function readSupport(machine: string, signal: AbortSignal): Promise<Support> {
+export async function readMachineSettingsSupport(machine: string, signal: AbortSignal): Promise<Support> {
   const directory = `/nodes/${machine}@settings`;
   const response = await runtimeFetch('/api/openchamber/settings/capability', { directory, signal });
   if (response.status === 404) return { status: 'unsupported' };
@@ -54,7 +54,7 @@ export function useMachineSettingsSupport(machine: string | null, available: boo
         abort.abort();
       };
       cancelDeadline = afterDelay(10_000, expire);
-      void readSupport(machine, abort.signal).then(finish, () => finish({ status: 'failed' }));
+      void readMachineSettingsSupport(machine, abort.signal).then(finish, () => finish({ status: 'failed' }));
     };
     refresh();
     const stopRefresh = everyDelay(30_000, refresh);

@@ -1,8 +1,8 @@
 import React from 'react';
-import { z } from 'zod';
 import { Textarea } from '@/components/ui/textarea';
 import { useI18n, type I18nKey } from '@/lib/i18n';
-import { updateDesktopSettings } from '@/lib/persistence';
+import { useBulkBehavior } from '@/hooks/useBulkBehavior';
+import { FieldLayers } from '../shared/FieldLayers';
 import { Button } from '@/components/ui/button';
 import {
   Select,
@@ -13,7 +13,6 @@ import {
 } from '@/components/ui/select';
 import {
   getResponseStylePresetInstructions,
-  loadResponseStyleSettings,
   isResponseStylePreset,
   RESPONSE_STYLE_PRESETS,
   type ResponseStylePreset,
@@ -37,30 +36,12 @@ import {
   SettingsFieldRow,
   SETTINGS_SELECT_ROW_TRIGGER_CLASS,
 } from '@/components/sections/shared/SettingsSection';
-import { resolveBehaviorPrompt, type BehaviorPromptSource } from './behaviorPrompt';
-
-const agentsMdResponseSchema = z.object({
-  content: z.string(),
-  exists: z.boolean(),
-  path: z.string().min(1).optional(),
-});
+import { agentsMdResponseSchema, normalizeAgentsMdContent, readBehavior, writeBehaviorSettings,
+  type BehaviorSettingsState, type ResponseStyleValue } from './behaviorSettings';
 
 const readApiError = async (response: Response, fallback: string) => {
   const data = await response.json().catch(() => null) as { error?: unknown } | null;
   return typeof data?.error === 'string' && data.error.trim() ? data.error : fallback;
-};
-
-const normalizeAgentsMdContent = (content: string) => {
-  return content.length > 0 && !content.endsWith('\n') ? `${content}\n` : content;
-};
-
-type ResponseStyleValue = ResponseStylePreset | 'custom';
-
-type BehaviorSettingsState = {
-  prompt: string;
-  responseStyleEnabled: boolean;
-  responseStylePreset: ResponseStyleValue;
-  responseStyleCustomInstructions: string;
 };
 
 const DEFAULT_BEHAVIOR_SETTINGS: BehaviorSettingsState = {
@@ -72,11 +53,6 @@ const DEFAULT_BEHAVIOR_SETTINGS: BehaviorSettingsState = {
 
 const getResponseStylePreview = (preset: ResponseStyleValue, customInstructions: string) => {
   return preset === 'custom' ? customInstructions : getResponseStylePresetInstructions(preset);
-};
-
-const sanitizeResponseStylePreset = (value: unknown): ResponseStyleValue => {
-  if (value === 'custom') return 'custom';
-  return isResponseStylePreset(value) ? value : 'concise';
 };
 
 const RESPONSE_STYLE_OPTION_LABEL_KEYS: Record<ResponseStylePreset, I18nKey> = {
@@ -113,45 +89,10 @@ export const BehaviorPage: React.FC = () => {
 
     const load = async () => {
       try {
-        const [data, agentsMdRes] = await Promise.all([
-          loadResponseStyleSettings(directory, abort.signal),
-          runtimeFetch('/api/behavior/agents-md', {
-            method: 'GET',
-            headers: { ...remoteHeaders, Accept: 'application/json' },
-            signal: abort.signal,
-          }),
-        ]);
-
-        if (!agentsMdRes.ok || !data) throw new Error('Could not read behavior settings.');
+        const { path, disk, values: nextSettings } = await readBehavior(directory, abort.signal);
         if (abort.signal.aborted || !currentRuntime()) return;
-        let nextSettings: BehaviorSettingsState = DEFAULT_BEHAVIOR_SETTINGS;
-        let settingsGlobalBehaviorPrompt: string | undefined;
-        if (data) {
-          nextSettings = {
-            ...nextSettings,
-            responseStyleEnabled: data.responseStyleEnabled === true,
-            responseStylePreset: sanitizeResponseStylePreset(data.responseStylePreset),
-            responseStyleCustomInstructions: data.responseStyleCustomInstructions ?? '',
-          };
-          if (data.globalBehaviorPrompt !== undefined) {
-            settingsGlobalBehaviorPrompt = data.globalBehaviorPrompt;
-          }
-        }
-
-        let promptSource: BehaviorPromptSource = { kind: 'missing' };
-        if (agentsMdRes.ok) {
-          const agentsData = agentsMdResponseSchema.parse(await agentsMdRes.json());
-          if (abort.signal.aborted) return;
-          setAgentsMdPath(agentsData.path ?? 'AGENTS.md');
-          agentsMdOnDiskRef.current = agentsData.exists ? agentsData.content : null;
-          if (agentsData.exists) {
-            promptSource = { kind: 'file', content: agentsData.content };
-          }
-        }
-        nextSettings = {
-          ...nextSettings,
-          prompt: resolveBehaviorPrompt(promptSource, settingsGlobalBehaviorPrompt),
-        };
+        setAgentsMdPath(path);
+        agentsMdOnDiskRef.current = disk;
 
         setPrompt(nextSettings.prompt);
         setResponseStyleEnabled(nextSettings.responseStyleEnabled);
@@ -245,9 +186,7 @@ export const BehaviorPage: React.FC = () => {
       responseStyleCustomInstructions,
     };
     if (!currentRuntime()) return autosaveFailed(t('settings.behavior.page.toast.saveFailed'));
-    const result = remoteHeaders
-      ? await runtimeFetch('/api/behavior/settings', { method: 'PUT', headers: { ...remoteHeaders, 'Content-Type': 'application/json' }, body: JSON.stringify(changes) })
-      : await updateDesktopSettings(changes);
+    const result = await writeBehaviorSettings(directory, changes);
     if (!result.ok) {
       return autosaveFailed(t('settings.behavior.page.toast.saveFailed'));
     }
@@ -260,7 +199,7 @@ export const BehaviorPage: React.FC = () => {
     };
     return AUTOSAVE_SAVED;
   }, [
-    currentRuntime, remoteHeaders,
+    currentRuntime, remoteHeaders, directory,
     isLoading,
     prompt,
     responseStyleCustomInstructions,
@@ -272,7 +211,6 @@ export const BehaviorPage: React.FC = () => {
   const autosave = useAutosave(save);
   const { requestSave } = autosave;
 
-  const responseStylePreview = getResponseStylePreview(responseStylePreset, responseStyleCustomInstructions);
   if (failed) return <SettingsPageLayout title={t('settings.behavior.page.title')} namedBySidebar>
     <p role="status">{t('common.unavailable')}</p><Button onClick={retry}>{t('settings.webSearch.actions.retry')}</Button>
   </SettingsPageLayout>;
@@ -283,8 +221,32 @@ export const BehaviorPage: React.FC = () => {
       namedBySidebar
       onBlurCapture={autosave.onBlurCapture}
     >
+      <BehaviorFields values={{ prompt, responseStyleEnabled, responseStylePreset, responseStyleCustomInstructions }}
+        agentsMdPath={agentsMdPath} disabled={isLoading} setPrompt={setPrompt} setCustom={setResponseStyleCustomInstructions}
+        setEnabled={value => { setResponseStyleEnabled(value); requestSave(); }}
+        setPreset={value => { setResponseStylePreset(value); requestSave(); }} />
+    </SettingsPageLayout>
+  );
+};
+
+type Field = keyof BehaviorSettingsState;
+
+function BehaviorFields({ values, agentsMdPath, disabled, setPrompt, setCustom, setEnabled, setPreset, mixed = () => false, layers }: {
+  values: BehaviorSettingsState; agentsMdPath: string; disabled: boolean;
+  setPrompt: (value: string) => void; setCustom: (value: string) => void;
+  setEnabled: (value: boolean) => void; setPreset: (value: ResponseStyleValue) => void;
+  mixed?: (field: Field) => boolean; layers?: (field: Field, label: string) => React.ReactNode;
+}) {
+  const { t } = useI18n();
+  const { prompt, responseStyleEnabled, responseStylePreset, responseStyleCustomInstructions } = values;
+  const presetMixed = mixed('responseStylePreset');
+  const custom = !presetMixed && responseStylePreset === 'custom';
+  const previewMixed = presetMixed || (custom && mixed('responseStyleCustomInstructions'));
+  const styleDisabled = disabled || (!responseStyleEnabled && !mixed('responseStyleEnabled'));
+  return <>
       <SettingsSection
         title={t('settings.behavior.page.section.systemPrompt')}
+        titleAccessory={layers?.('prompt', t('settings.behavior.page.section.systemPrompt'))}
         info={(
           <div className="space-y-1">
             <p className="font-medium text-foreground">
@@ -299,11 +261,11 @@ export const BehaviorPage: React.FC = () => {
         contentClassName="space-y-3"
       >
         <Textarea
-          value={prompt}
+          value={mixed('prompt') ? '' : prompt}
           onChange={(e) => setPrompt(e.target.value)}
-          placeholder={t('settings.behavior.page.field.systemPromptPlaceholder')}
+          placeholder={t(mixed('prompt') ? 'settings.scope.mixed' : 'settings.behavior.page.field.systemPromptPlaceholder')}
           rows={12}
-          disabled={isLoading}
+          disabled={disabled}
           outerClassName="min-h-[160px] max-h-[70vh]"
           className="w-full font-mono typography-meta bg-transparent"
         />
@@ -315,32 +277,32 @@ export const BehaviorPage: React.FC = () => {
         settingsItem="behavior.response-style"
         contentClassName="space-y-3"
       >
+        <div className="flex items-center gap-1.5">
         <SettingsCheckboxRow
-          checked={responseStyleEnabled}
-          onChange={(next) => {
-            setResponseStyleEnabled(next);
-            requestSave();
-          }}
-          disabled={isLoading}
+          checked={!mixed('responseStyleEnabled') && responseStyleEnabled}
+          indeterminate={mixed('responseStyleEnabled')}
+          onChange={setEnabled}
+          disabled={disabled}
           label={t('settings.behavior.page.responseStyle.enable')}
           ariaLabel={t('settings.behavior.page.responseStyle.enableAria')}
         />
+        {layers?.('responseStyleEnabled', t('settings.behavior.page.responseStyle.enableAria'))}
+        </div>
 
         <SettingsFieldRow
           label={t('settings.behavior.page.responseStyle.preset')}
+          labelAccessory={layers?.('responseStylePreset', t('settings.behavior.page.responseStyle.preset'))}
           alignEnd={false}
         >
-          <Select<ResponseStyleValue>
-            value={responseStylePreset}
-            onValueChange={(value) => {
-              setResponseStylePreset(value);
-              requestSave();
-            }}
-            disabled={isLoading || !responseStyleEnabled}
+          <Select<ResponseStyleValue | 'mixed'>
+            value={presetMixed ? 'mixed' : responseStylePreset}
+            onValueChange={value => { if (value !== 'mixed') setPreset(value); }}
+            disabled={styleDisabled}
           >
             <SelectTrigger className={SETTINGS_SELECT_ROW_TRIGGER_CLASS}>
               <SelectValue>
                 {(value) => {
+                  if (value === 'mixed') return t('settings.scope.mixed');
                   if (value === 'custom') return t('settings.behavior.page.responseStyle.option.custom');
                   if (isResponseStylePreset(value)) return t(RESPONSE_STYLE_OPTION_LABEL_KEYS[value]);
                   return null;
@@ -360,16 +322,59 @@ export const BehaviorPage: React.FC = () => {
           </Select>
         </SettingsFieldRow>
 
+        {custom && mixed('responseStyleCustomInstructions') && <div className="flex items-center gap-1.5 typography-ui-label">
+          {t('settings.behavior.page.responseStyle.option.custom')}
+          {layers?.('responseStyleCustomInstructions', t('settings.behavior.page.responseStyle.option.custom'))}
+        </div>}
         <Textarea
-          value={responseStylePreview}
-          onChange={(event) => setResponseStyleCustomInstructions(event.target.value)}
-          placeholder={t('settings.behavior.page.responseStyle.customPlaceholder')}
+          value={previewMixed ? '' : getResponseStylePreview(responseStylePreset, responseStyleCustomInstructions)}
+          onChange={(event) => setCustom(event.target.value)}
+          placeholder={t(previewMixed ? 'settings.scope.mixed' : 'settings.behavior.page.responseStyle.customPlaceholder')}
           rows={5}
-          disabled={isLoading || !responseStyleEnabled || responseStylePreset !== 'custom'}
+          disabled={styleDisabled || !custom}
           outerClassName="min-h-[120px]"
           className="w-full font-mono typography-meta bg-transparent"
         />
       </SettingsSection>
-    </SettingsPageLayout>
-  );
-};
+  </>;
+}
+
+export function BulkBehaviorPage({ setBusy }: { setBusy: (busy: boolean) => void }) {
+  const { t } = useI18n();
+  const { rows, edit, setEdit, dirty, blocked, ready, saving, errors, save, reset } = useBulkBehavior(setBusy);
+  const conflict = errors.some(error => error.conflict);
+  const baseline = rows[0]?.values ?? DEFAULT_BEHAVIOR_SETTINGS;
+  const mixed = (field: Field) => edit[field] === undefined && rows.some(row => row.values[field] !== baseline[field]);
+  const layers = (field: Field, label: string) => mixed(field) && <FieldLayers label={label} disabled={dirty || saving || !!blocked.length}
+    entries={rows.map(({ id, name, values }) => {
+      const raw = values[field];
+      const value = field === 'responseStyleEnabled' ? t(raw ? 'settings.scope.on' : 'settings.webSearch.option.off')
+        : field === 'responseStylePreset' ? t(isResponseStylePreset(raw) ? RESPONSE_STYLE_OPTION_LABEL_KEYS[raw] : 'settings.behavior.page.responseStyle.option.custom')
+          : values[field] || t('settings.scope.empty');
+      return { id, name, raw, value };
+    })}
+    apply={() => void save({ [field]: baseline[field] })} />;
+  const changeStyle = (change: Partial<BehaviorSettingsState>) => {
+    if (dirty) setEdit({ ...edit, ...change });
+    else void save(change);
+  };
+  const submit = () => void save(edit.prompt === undefined || errors.length ? edit : { ...edit, prompt: normalizeAgentsMdContent(edit.prompt) });
+  return <SettingsPageLayout title={t('settings.behavior.page.title')} namedBySidebar showSaveStatus>
+    {blocked.length > 0 && <p role="status">{blocked.join(', ')}: {t('common.unavailable')} {!dirty && <Button size="sm" variant="outline" onClick={reset}>{t('settings.machines.retry')}</Button>}</p>}
+    {!rows.length && !blocked.length && <p>{t('common.loading')}</p>}
+    {ready && <>
+        <BehaviorFields values={{ ...baseline, ...edit }} agentsMdPath="AGENTS.md" disabled={saving || errors.length > 0 || !!blocked.length}
+          mixed={mixed} layers={layers} setPrompt={prompt => setEdit({ ...edit, prompt })}
+          setEnabled={responseStyleEnabled => changeStyle({ responseStyleEnabled })}
+          setPreset={responseStylePreset => changeStyle({ responseStylePreset })}
+          setCustom={responseStyleCustomInstructions => setEdit({ ...edit, responseStyleCustomInstructions })} />
+        {dirty && !saving && <div className="sticky bottom-0 flex flex-wrap items-center justify-end gap-2 bg-background py-3">
+          {errors.map(error => <p key={error.id} role="alert" className="typography-meta text-destructive">
+            <bdi>{error.name}</bdi>: {t(error.conflict ? 'settings.behavior.page.toast.agentsMdChangedOnDisk' : 'settings.common.status.saveFailed')}
+          </p>)}
+          <Button variant="outline" onClick={reset}>{t('settings.common.actions.cancel')}</Button>
+          {!conflict && <Button disabled={!!blocked.length} onClick={submit}>{t(errors.length ? 'settings.machines.retry' : 'settings.common.actions.saveChanges')}</Button>}
+        </div>}
+      </>}
+  </SettingsPageLayout>;
+}

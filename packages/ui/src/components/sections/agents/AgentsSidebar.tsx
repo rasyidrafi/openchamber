@@ -68,6 +68,7 @@ export const AgentsSidebar: React.FC<AgentsSidebarProps> = ({ onItemSelect }) =>
   })));
 
   const settingsDirectory = useSettingsDirectory();
+  const sidebar = React.useRef<HTMLDivElement>(null);
   const agents = useAgentsStore((state) => selectAgentsForDirectory(state, settingsDirectory));
 
   const disabledAgents = useAgentsStore((state) => selectDisabledAgentsForDirectory(state, settingsDirectory));
@@ -85,7 +86,7 @@ export const AgentsSidebar: React.FC<AgentsSidebarProps> = ({ onItemSelect }) =>
     setPendingToggleAgent(name);
     try {
       await updateAgent(name, { disabled }, settingsDirectory);
-      if (disabled && selectedAgentName === name) setSelectedAgent(null);
+      if (sidebar.current && disabled && useAgentsStore.getState().selectedAgentName === name) setSelectedAgent(null);
       toast.success(disabled
         ? t('settings.agents.sidebar.toast.agentDisabled', { name })
         : t('settings.agents.sidebar.toast.agentEnabled', { name }));
@@ -170,6 +171,7 @@ export const AgentsSidebar: React.FC<AgentsSidebarProps> = ({ onItemSelect }) =>
     // SAFETY: the agents store attaches `scope` to every entry it loads.
     const extAgent = agent as AgentWithExtras & { scope?: AgentScope };
     const envelope = await fetchAgentEntity(agent.name, settingsDirectory);
+    if (!sidebar.current) return;
     if (!envelope) {
       toast.error(t('settings.agents.sidebar.toast.renameFailed'));
       return;
@@ -235,7 +237,7 @@ export const AgentsSidebar: React.FC<AgentsSidebarProps> = ({ onItemSelect }) =>
       const deleteResult = await deleteAgent(renameDialogAgent.name, renameExt.scope, settingsDirectory);
       if (deleteResult.ok) {
         toast.success(t('settings.agents.sidebar.toast.agentRenamed', { name: sanitizedName }));
-        setSelectedAgent(sanitizedName);
+        if (sidebar.current) setSelectedAgent(sanitizedName);
       } else {
         toast.error(t('settings.agents.sidebar.toast.removeOldAfterRenameFailed'));
       }
@@ -284,7 +286,7 @@ export const AgentsSidebar: React.FC<AgentsSidebarProps> = ({ onItemSelect }) =>
   }, [customAgents]);
 
   return (
-    <div className={cn('flex h-full flex-col', bgClass)}>
+    <div ref={sidebar} className={cn('flex h-full flex-col', bgClass)}>
       <div className="border-b px-3 pt-4 pb-3">
         <h2 className={`${SETTINGS_SECTION_TITLE_CLASS} mb-3`}>{t('settings.agents.sidebar.title')}</h2>
         <div className="flex items-center justify-between gap-2">

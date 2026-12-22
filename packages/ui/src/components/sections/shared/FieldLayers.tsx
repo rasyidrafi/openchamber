@@ -34,7 +34,7 @@ export function FieldLayers({ label, entries, apply, disabled }: {
       </DropdownMenuTrigger></TooltipTrigger><TooltipContent side="top">{hint}</TooltipContent></Tooltip>
       <DropdownMenuContent align="start" className="w-80 max-w-[calc(100vw-2rem)]">
         {[...groups].map(([raw, group]) => <div key={String(raw)} className="px-2 py-1.5">
-          <div dir="auto" className="typography-ui-label break-all">{group[0].value}</div>
+          <div dir="auto" className="typography-ui-label whitespace-pre-wrap break-all">{group[0].value}</div>
           {group.map(entry => <div key={entry.id} className="flex items-center gap-1.5 typography-meta text-muted-foreground">
             <Icon name={entry.id === 'local' ? 'computer' : 'server'} className="size-3.5 shrink-0" /><bdi className="truncate">{entry.name}</bdi>
           </div>)}
@@ -45,7 +45,7 @@ export function FieldLayers({ label, entries, apply, disabled }: {
     <Dialog open={confirm} onOpenChange={setConfirm}><DialogContent className="max-w-md">
       <DialogTitle>{t('settings.scope.useHub')}</DialogTitle>
       <DialogDescription>{label} · <bdi>{hub.name}</bdi></DialogDescription>
-      <div className="space-y-2 typography-ui-label break-all">{changed.map(entry => <div key={entry.id}><bdi>{entry.name}</bdi>: <bdi>{entry.value}</bdi> → <bdi>{hub.value}</bdi></div>)}</div>
+      <div className="space-y-2 typography-ui-label whitespace-pre-wrap break-all">{changed.map(entry => <div key={entry.id}><bdi>{entry.name}</bdi>: <bdi>{entry.value}</bdi> → <bdi>{hub.value}</bdi></div>)}</div>
       <DialogFooter><Button variant="outline" onClick={() => setConfirm(false)}>{t('settings.common.actions.cancel')}</Button>
         <Button disabled={disabled} onClick={() => { setConfirm(false); apply(); }}>{t('settings.scope.useHub')}</Button>
       </DialogFooter>

@@ -68,6 +68,13 @@ request for that key. Their older responses cannot restore a pre-change list or
 stamp a fresh TTL over the replacement request. A runtime switch clears the
 directory maps and rejects loads captured from the previous runtime.
 
+### Why an open global editor joins catalog refreshes
+
+OpenCode can announce a saved command or agent after the first read still
+returns the old list. Neither the active project nor the event directory
+necessarily names the machine's global list. While a global editor is open,
+its catalog joins the same refresh batch. Closing it stops those extra reads.
+
 ### Why command refreshes retire an in-flight read
 
 A cold OpenCode location can answer with no commands before announcing its

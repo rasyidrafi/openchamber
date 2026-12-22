@@ -27,6 +27,7 @@ const agent = (name: string, hidden = false, native = false): AgentWithExtras =>
 });
 let listedAgents: AgentWithExtras[] = [];
 let failingConfigLookups = new Set<string>();
+let pendingConfig: Promise<Response> | null = null;
 const fetchSpy = spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
   const path = new URL(input instanceof Request ? input.url : String(input), 'http://localhost').pathname;
   if (path === '/api/config/settings') return Response.json({ projects: [{ id: PROJECT_ID, path: DIRECTORY }], activeProjectId: PROJECT_ID });
@@ -36,6 +37,7 @@ const fetchSpy = spyOn(globalThis, 'fetch').mockImplementation(async (input) => 
     const current = listedAgents.find((entry) => entry.name === name);
     if (failingConfigLookups.has(name)) return new Response('boom', { status: 500 });
     if (path.endsWith('/config')) {
+      if (pendingConfig) return pendingConfig;
       return Response.json({ source: 'md', scope: 'user', path: `/config/agents/${name}.md`, legacy: false,
         config: { hidden: current?.hidden, mode: 'subagent', system: 'Stored instructions' } });
     }
@@ -61,6 +63,7 @@ beforeEach(() => {
   listedAgents = [agent('build', false, true), agent('title', true, true),
     agent('visible-custom'), agent('hidden-custom', true)];
   failingConfigLookups = new Set();
+  pendingConfig = null;
   useProjectsStore.setState({ projects: [{ id: PROJECT_ID, path: DIRECTORY }], activeProjectId: PROJECT_ID });
   useUIStore.setState({ settingsProjectPath: null });
   invalidateAgentsLoadCache(DIRECTORY);
@@ -114,7 +117,7 @@ describe('Settings hidden custom subagents', () => {
     expect(container.textContent).not.toContain('title');
   });
 
-  test('keeps the hidden flag from the stored entry when duplicating a custom agent', async () => {
+  const duplicateHiddenAgent = async () => {
     await render();
     const label = [...container.querySelectorAll('span')].find((entry) => entry.textContent === 'hidden-custom');
     const row = label?.closest('.group');
@@ -124,6 +127,22 @@ describe('Settings hidden custom subagents', () => {
     const duplicate = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((entry) => entry.textContent?.includes('Duplicate'));
     if (!duplicate) throw new Error('Missing Duplicate action');
     await act(async () => duplicate.click());
+  };
+
+  test('keeps the hidden flag from the stored entry when duplicating a custom agent', async () => {
+    await duplicateHiddenAgent();
     expect(useAgentsStore.getState().agentDraft).toMatchObject({ name: 'hidden-custom-copy', hidden: true, system: 'Stored instructions' });
+  });
+
+  test('leaving the project before Duplicate finishes cannot open a project draft in global settings', async () => {
+    let resolveConfig!: (response: Response) => void;
+    pendingConfig = new Promise<Response>((resolve) => { resolveConfig = resolve; });
+    await duplicateHiddenAgent();
+    await act(async () => root.render(null));
+    await act(async () => {
+      resolveConfig(Response.json({ source: 'md', scope: 'project', config: { mode: 'subagent', hidden: true } }));
+    });
+    expect(useAgentsStore.getState().agentDraft).toBeNull();
+    expect(useAgentsStore.getState().selectedAgentName).toBeNull();
   });
 });

@@ -7,7 +7,6 @@ import type { Root } from 'react-dom/client';
 // search registry and config subscriptions mounted.
 for (const [folder, names] of [
   ['agents', ['AgentsSidebar', 'AgentsPage']],
-  ['behavior', ['BehaviorPage']],
   ['websearch', ['WebSearchPage']],
   ['commands', ['CommandsSidebar', 'CommandsPage']],
   ['skills', ['SkillsSidebar', 'SkillsPage']],
