@@ -108,9 +108,9 @@ export function activityAxisScale(max: number, integer: boolean): ActivityAxisSc
   const norm = rough / power;
   const niceStep = (norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 5 ? 5 : 10) * power;
   const step = integer ? Math.max(1, Math.ceil(niceStep)) : niceStep;
-  const top = Math.ceil(max / step) * step;
-  const ticks: number[] = [];
-  for (let value = top; value >= 0; value -= step) ticks.push(integer ? Math.round(value) : value);
+  const count = Math.ceil(max / step);
+  const top = count * step;
+  const ticks = Array.from({ length: count + 1 }, (_, index) => (count - index) * step);
   return { top, ticks };
 }
 

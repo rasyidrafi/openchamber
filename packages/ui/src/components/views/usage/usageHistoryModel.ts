@@ -129,6 +129,7 @@ export type HistoryMetric = 'spend' | 'tokens';
 export type HistoryBar = {
   start: string;
   end: string;
+  tokens: number;
   total: number;
   segments: { key: string; value: number }[];
 };
@@ -157,10 +158,12 @@ export function buildHistorySeries(
   priceOf: PriceLookup,
 ): HistorySeries {
   const values = new Map<string, Map<string, number>>();
+  const tokens = new Map<string, number>();
   for (const day of days) {
     const byGroup = values.get(day.date) ?? new Map<string, number>();
     for (const model of usageEntries(day)) {
       const priced = priceModel(model, priceOf);
+      tokens.set(day.date, (tokens.get(day.date) ?? 0) + priced.tokens);
       const value = metric === 'spend' ? priced.cost + priced.estimate : priced.tokens;
       const key = groupKeyOf(dimension, day, model);
       const segment = chartKeys.includes(key) ? key : OTHER_GROUP;
@@ -174,7 +177,11 @@ export function buildHistorySeries(
       key,
       value: keys.reduce((sum, date) => sum + (values.get(date)?.get(key) ?? 0), 0),
     }));
-    return { start: keys[0], end: keys[keys.length - 1], total: segments.reduce((sum, segment) => sum + segment.value, 0), segments };
+    return {
+      start: keys[0], end: keys[keys.length - 1],
+      tokens: keys.reduce((sum, key) => sum + (tokens.get(key) ?? 0), 0),
+      total: segments.reduce((sum, segment) => sum + segment.value, 0), segments,
+    };
   };
   const all = dayKeys(range.start, range.end);
   const bars: HistoryBar[] = [];

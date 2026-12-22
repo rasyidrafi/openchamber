@@ -42,6 +42,8 @@ describe('usage history model', () => {
       ['copilot', 0, 0, 1_000_000],
     ]);
     expect(historyTotals(days, prices)).toEqual({ cost: 3, estimate: 6, tokens: 3_500_000, prompts: 2 });
+    const trend = buildHistorySeries(days, { start: '2026-11-03', end: '2026-11-04' }, 'provider', ['openai'], 'spend', prices);
+    expect(trend.bars.map(({ tokens, total }) => [tokens, total])).toEqual([[2_500_000, 9], [1_000_000, 0]]);
     expect(groupHistory(days, 'project', prices).map((group) => group.key)).toEqual(['p1', 'p2']);
   });
 
@@ -68,9 +70,15 @@ describe('usage history model', () => {
   });
 
   test('groups long ranges into weeks', () => {
-    const series = buildHistorySeries([], { start: '2026-01-01', end: '2026-12-31' }, 'model', [], 'tokens', prices);
+    const days = [
+      day('2026-01-01', 'p1', [model('a', 'm', 3)]),
+      day('2026-01-01', 'p2', [model('a', 'm', 1)]),
+      day('2026-01-07', 'p2', [model('a', 'm', 4)]),
+    ];
+    const series = buildHistorySeries(days, { start: '2026-01-01', end: '2026-12-31' }, 'model', [], 'tokens', prices);
     expect(series.unit).toBe('week');
-    expect(series.bars[0]).toMatchObject({ start: '2026-01-01', end: '2026-01-07' });
+    expect(series.bars[0]).toMatchObject({ start: '2026-01-01', end: '2026-01-07', tokens: 3_000_000, total: 3_000_000 });
+    expect(series.bars[1].tokens).toBe(0);
   });
 
   test('starts an all-time range at the first saved day', () => {

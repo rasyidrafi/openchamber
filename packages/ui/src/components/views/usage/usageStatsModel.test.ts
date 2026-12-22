@@ -170,6 +170,10 @@ describe('activityAxisScale', () => {
       ticks: [10_000_000, 8_000_000, 6_000_000, 4_000_000, 2_000_000, 0],
     });
   });
+
+  test('anchors the cost scale at zero even with fractional dollar steps', () => {
+    expect(activityAxisScale(0.34, false).ticks.at(-1)).toBe(0);
+  });
 });
 
 test('a report with no prompts and no steps is empty', () => {
