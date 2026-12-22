@@ -76,7 +76,7 @@ const OPENAI_VOICE_OPTIONS = [
     { value: 'cedar', label: 'Cedar' },
 ];
 
-export const VoiceSettings: React.FC = () => {
+export const VoiceSettings: React.FC<{ scope?: 'preferences' | 'machine' }> = ({ scope }) => {
     const { isMobile } = useDeviceInfo();
     const { t, locale } = useI18n();
     const voiceProvider = useConfigStore((state) => state.voiceProvider);
@@ -92,7 +92,7 @@ export const VoiceSettings: React.FC = () => {
     const localTtsVoiceId = useConfigStore((state) => state.localTtsVoiceId);
     const localTtsModelId = useConfigStore((state) => state.localTtsModelId);
     const setLocalTtsModelId = useConfigStore((state) => state.setLocalTtsModelId);
-    const tab = useVoiceTab(state => state.tab);
+    const tab = useVoiceTab(state => scope ? 'voice' : state.tab);
     const setTab = useVoiceTab(state => state.setTab);
     const savedModel = useConfigStore(state => state.sttLocalModel);
     const localTtsModels = useLocalSttModels(savedModel);
@@ -549,18 +549,18 @@ export const VoiceSettings: React.FC = () => {
     const heading = useVoiceDetail(true);
     return (
         <div className="@container">
-            {tab === 'voice' ? (
+            {scope === 'machine' ? null : tab === 'voice' ? (
                 <div className="space-y-6">
                     <header className="space-y-1.5" data-settings-item="voice.conversation">
                         {!isMobile && <h2 className="typography-settings-section-title">{t('settings.page.voice.title')}</h2>}
                         <p className="typography-settings-description text-muted-foreground">{t('settings.voice.page.conversationHint', { mode: t('voice.chat.mode') })}</p>
                     </header>
                     <div className="grid min-w-0 gap-3 @2xl:grid-cols-2">
-                        <VoiceCard icon="mic" settingsItem="voice.input" provider={inputProvider} open={() => setTab('recognition')}
+                        <VoiceCard icon="mic" settingsItem="voice.input" provider={inputProvider} open={scope ? undefined : () => setTab('recognition')}
                             title={t('settings.openchamber.keyboardShortcuts.action.toggle_dictation.label')}
                             action={<Switch size="sm" checked={dictationEnabled} onCheckedChange={setDictationEnabled}
                                 aria-label={t('settings.voice.page.field.enableVoiceInputAria')} />}>
-                            {sttProvider === 'local' ? <LocalSttFields catalog={localTtsModels} compact /> : (
+                            {scope ? null : sttProvider === 'local' ? <LocalSttFields catalog={localTtsModels} compact /> : (
                                 <Button variant="outline" size="sm" className="h-7 w-fit max-w-full justify-between" onClick={() => setTab('recognition')}>
                                     <span className="truncate">{(sttProvider === 'opencode' ? sttOpencodeModel : sttModel) || inputProvider}</span>
                                     <Icon name="arrow-right-s" className="size-4" />
@@ -574,8 +574,8 @@ export const VoiceSettings: React.FC = () => {
                             </div>
                         </VoiceCard>
                         <VoiceCard icon="volume-up" settingsItem="voice.preferences" title={t('settings.voice.page.assistant')}
-                            provider={outputProvider} open={() => setTab('speech')}>
-                            {voiceField}
+                            provider={outputProvider} open={scope ? undefined : () => setTab('speech')}>
+                            {(!scope || voiceProvider === 'browser' || voiceProvider === 'say') && voiceField}
                             {voiceProvider === 'local' && localTtsError && <p className="typography-meta text-[var(--status-error)]">{localTtsError}</p>}
                             <div className="grid grid-cols-[minmax(0,max-content)_minmax(3rem,1fr)_3rem]">
                                 <SpeechControl label={t('settings.voice.page.field.speechRate')} value={speechRate} setValue={setSpeechRate} suffix="×" />
@@ -583,7 +583,7 @@ export const VoiceSettings: React.FC = () => {
                                 <SpeechControl label={t('settings.voice.page.field.speechVolume')} value={speechVolume} setValue={setSpeechVolume} volume />
                             </div>
                         </VoiceCard>
-                        <div className="col-span-full"><VoiceCallSettings /></div>
+                        {!scope && <div className="col-span-full"><VoiceCallSettings /></div>}
                     </div>
                     {(voiceProvider === 'local' || voiceProvider === 'say') && (
                         <section className="space-y-2" data-settings-item="voice.languages">
@@ -607,8 +607,8 @@ export const VoiceSettings: React.FC = () => {
                 </div>
             )}
             {tab === 'call' && <VoiceCallSettings detail />}
-            {tab === 'recognition' && (
-                <div data-settings-item="voice.speech-recognition" className="space-y-5">
+            {(scope === 'machine' || tab === 'recognition') && <div data-settings-item="voice.speech-recognition" className="space-y-5">
+                    {scope && <h2 className="typography-settings-section-title">{t('settings.voice.page.section.speechRecognition')}</h2>}
                     <SettingsFieldRow
                         label={t('settings.voice.page.field.provider')}
                         info={(
@@ -718,10 +718,9 @@ export const VoiceSettings: React.FC = () => {
                         </div>
                     )}
 
-                </div>
-            )}
-            {tab === 'speech' && (
-                <div data-settings-item="voice.tts-provider" className="space-y-5">
+                </div>}
+            {(scope === 'machine' || tab === 'speech') && <div data-settings-item="voice.tts-provider" className="space-y-5">
+                    {scope && <h2 className="typography-settings-section-title mt-6">{t('settings.voice.page.assistant')}</h2>}
                     <SettingsFieldRow
                         label={t('settings.voice.page.field.provider')}
                         info={(
@@ -889,8 +888,7 @@ export const VoiceSettings: React.FC = () => {
                             info={t('settings.voice.page.tooltip.ttsChunked')}
                         />
                     )}
-                </div>
-            )}
+                </div>}
         </div>
     );
 };

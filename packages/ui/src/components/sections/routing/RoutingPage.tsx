@@ -1,4 +1,5 @@
 import React from 'react';
+import { isVSCodeRuntime } from '@/lib/desktop';
 import { ModelSelector } from '@/components/sections/agents/ModelSelector';
 import { AgentSelector } from '@/components/sections/commands/AgentSelector';
 import { Button } from '@/components/ui/button';
@@ -13,6 +14,7 @@ import {
   SETTINGS_HELPER_CLASS,
   SETTINGS_OPTION_STACK_CLASS,
   SettingsCheckboxRow,
+  SettingsLoading,
   SettingsFieldRow,
   SettingsSection,
   SettingsStackedField,
@@ -24,9 +26,12 @@ import { useI18n } from '@/lib/i18n';
 import { reportSettingsSaveState } from '@/lib/persistence';
 import { getRuntimeKey } from '@/lib/runtime-switch';
 import type { RoutingCategory, RoutingConfig } from '@/lib/routing/routingApi';
-import { useConfigStore } from '@/stores/useConfigStore';
+import { selectProvidersForDirectory, useConfigStore } from '@/stores/useConfigStore';
 import { modelVariantNames } from '@/lib/modelVariants';
-import { useRoutingStore } from '@/stores/useRoutingStore';
+import { useHasPairedMachines } from '@/hooks/useMachines';
+import { ClassificationTarget, useClassificationTarget, useClassificationStore as useRoutingStore } from '../classification/classification-target';
+import { MachineEditor, MachineScope, ScopeTabs, type Editor } from '../openchamber/MachineScope';
+import { MachineField } from '../openchamber/MachineFormFields';
 import { JevAccessNote } from '@/components/sections/classification/JevAccessNote';
 import { useFallbackPrefill } from '@/hooks/useFallbackPrefill';
 
@@ -44,7 +49,8 @@ const isStoredFormOf = (server: RoutingConfig, draft: RoutingConfig): boolean =>
 const slugify = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 64);
 
 const useModelVariants = (providerID: string | null | undefined, modelID: string | null | undefined): string[] => {
-  const providers = useConfigStore((state) => state.providers);
+  const { directory } = React.useContext(ClassificationTarget);
+  const providers = useConfigStore((state) => selectProvidersForDirectory(state, directory ?? null));
   return React.useMemo(() => {
     if (!providerID || !modelID) return [];
     const provider = providers.find((entry) => entry.id === providerID);
@@ -67,6 +73,7 @@ const CategoryRow: React.FC<{
   onRemove: () => void;
 }> = ({ category, expanded, onToggle, onChange, onReset, onRemove }) => {
   const { t } = useI18n();
+  const { directory } = React.useContext(ClassificationTarget);
   const variants = useModelVariants(category.model?.providerID, category.model?.modelID);
   const shownVariant = knownVariant(category.variant, variants);
   const modelLabel = category.model
@@ -106,6 +113,7 @@ const CategoryRow: React.FC<{
             </SettingsStackedField>
             <SettingsStackedField label={t('settings.routing.category.agent')} info={t('settings.routing.category.agentInfo')} controlClassName="max-w-none">
               <AgentSelector
+                directory={directory ?? null}
                 agentName={category.agent ?? ''}
                 onChange={(agentName) => onChange({ agent: agentName || null })}
                 filter={(agent) => isPrimaryMode(agent.mode)}
@@ -113,6 +121,7 @@ const CategoryRow: React.FC<{
             </SettingsStackedField>
             <SettingsStackedField label={t('settings.routing.category.model')} info={t('settings.routing.category.modelInfo')} controlClassName="max-w-none">
               <ModelSelector
+                directory={directory ?? null}
                 providerId={category.model?.providerID ?? ''}
                 modelId={category.model?.modelID ?? ''}
                 onChange={(providerID, modelID) => onChange({ model: providerID && modelID ? { providerID, modelID } : null, variant: null })}
@@ -149,6 +158,35 @@ const CategoryRow: React.FC<{
 };
 
 export const RoutingPage: React.FC = () => {
+  const { t } = useI18n();
+  const paired = useHasPairedMachines() && !isVSCodeRuntime();
+  return <SettingsPageLayout title={t('settings.page.routing.title')} namedBySidebar showSaveStatus>
+    {paired ? <ScopeTabs page="routing" tabs={[
+      { label: t('settings.routing.auto.title'), content: <MachineScope bulk>{target => <MachineEditor area="routing" target={target}>{editor => <Automatic editor={editor} />}</MachineEditor>}</MachineScope> },
+      { label: t('settings.routing.categories.title'), content: <MachineScope>{target => <Categories directory={target.targets[0].directory} machine={target.machine} />}</MachineScope> },
+    ]} /> : <RoutingSettings />}
+  </SettingsPageLayout>;
+};
+
+function Automatic({ editor }: { editor: Editor }) {
+  const { t } = useI18n();
+  const sources = editor.rows[0].routing?.classifier?.sources.filter(source => editor.rows.every(row =>
+    !row.routing?.enterpriseMode && row.routing?.classifier?.sources.some(item => item.id === source.id && item.usable)));
+  return <SettingsSection title={t('settings.routing.auto.title')}>
+    <MachineField editor={editor} field="enabled" item="routing.enabled" label="settings.routing.auto.enable" />
+    {editor.rows.every(row => row.routing?.config?.preserveCache !== undefined) && <MachineField editor={editor} field="preserveCache" item="routing.preserve-cache" label="settings.routing.auto.preserveCache" />}
+    <MachineField editor={editor} field="fallback" item="routing.fallback-model" label="settings.routing.auto.fallbackModel" picker="model" />
+    {editor.rows.every(row => row.fields.fallback && row.fields.fallback === editor.rows[0].fields.fallback) && <MachineField editor={editor} field="variant" label="settings.agents.page.field.variant" />}
+    {!!sources?.length && <MachineField editor={editor} field="classifier" label="settings.classification.page.title" options={sources.map(({ id }) => [id, t(`settings.classification.source.${id === 'zen-key' ? 'zenKey' : id === 'zen-promo' ? 'zenPromo' : id}.name`)])} />}
+  </SettingsSection>;
+}
+
+function Categories({ machine, directory }: { machine: string; directory?: string }) {
+  const target = useClassificationTarget(directory ? machine : null, directory ?? null);
+  return <ClassificationTarget.Provider value={target}><RoutingSettings categoriesOnly /></ClassificationTarget.Provider>;
+}
+
+function RoutingSettings({ categoriesOnly = false }: { categoriesOnly?: boolean }) {
   const { t } = useI18n();
   const available = useRoutingStore((state) => state.available);
   const autoReady = useRoutingStore((state) => state.autoReady);
@@ -219,7 +257,7 @@ export const RoutingPage: React.FC = () => {
     });
   }, [flush]);
 
-  const chooseFallback = useFallbackPrefill(loaded, serverConfig, settingsDefaultModel, settingsDefaultVariant, update);
+  const chooseFallback = useFallbackPrefill(loaded && !categoriesOnly, serverConfig, settingsDefaultModel, settingsDefaultVariant, update);
 
   const updateCategory = React.useCallback((id: string, patch: Partial<RoutingCategory>) => {
     update((config) => ({ ...config, categories: config.categories.map((category) => (category.id === id ? { ...category, ...patch } : category)) }));
@@ -234,7 +272,7 @@ export const RoutingPage: React.FC = () => {
     while (draft.categories.some((category) => category.id === id)) id = `${base}-${counter++}`;
     update((config) => ({
       ...config,
-      categories: [...config.categories, { id, builtin: false, enabled: true, name, description: '', model: null, variant: null, agent: null }],
+      categories: [...config.categories, { id, builtin: false, enabled: true, name, description: name, model: null, variant: null, agent: null }],
     }));
     setNewCategoryName('');
     setExpandedId(id);
@@ -273,17 +311,13 @@ export const RoutingPage: React.FC = () => {
             : t('settings.routing.status.notReady');
 
   return (
-    <SettingsPageLayout
-      title={t('settings.page.routing.title')}
-      namedBySidebar
-      showSaveStatus
-    >
-      {loadError ? <p className={SETTINGS_DESCRIPTION_CLASS}>{t('settings.routing.loadError', { error: loadError })}</p> : null}
-      {!loaded || !draft ? null : !available ? (
+    <>
+      {loadError ? <p className={SETTINGS_DESCRIPTION_CLASS}>{t('settings.routing.loadError', { error: loadError })} <Button variant="outline" size="sm" onClick={() => void load()}>{t('settings.machines.retry')}</Button></p>
+        : !loaded ? <SettingsLoading /> : !available || !draft ? (
         <p className={SETTINGS_DESCRIPTION_CLASS}>{t('settings.routing.unavailable')}</p>
       ) : (
         <>
-          <SettingsSection title={t('settings.routing.auto.title')}>
+          {!categoriesOnly && <SettingsSection title={t('settings.routing.auto.title')}>
             <div className={SETTINGS_FIELDS_STACK_CLASS}>
               <JevAccessNote />
               <div className={SETTINGS_OPTION_STACK_CLASS}>
@@ -322,7 +356,7 @@ export const RoutingPage: React.FC = () => {
                 />
               </SettingsFieldRow>
             </div>
-          </SettingsSection>
+          </SettingsSection>}
 
           <SettingsSection title={t('settings.routing.categories.title')}>
             <div className={SETTINGS_FIELDS_STACK_CLASS}>
@@ -369,6 +403,6 @@ export const RoutingPage: React.FC = () => {
           </SettingsSection>
         </>
       )}
-    </SettingsPageLayout>
+    </>
   );
-};
+}

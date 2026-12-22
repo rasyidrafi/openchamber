@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { useNodesStore } from '@/lib/locations/nodes-store';
 
 type VoiceTab = 'voice' | 'recognition' | 'speech' | 'call';
 export const useVoiceTab = create<{ tab: VoiceTab; setTab: (tab: VoiceTab) => void }>(set => ({
@@ -7,7 +8,8 @@ export const useVoiceTab = create<{ tab: VoiceTab; setTab: (tab: VoiceTab) => vo
 }));
 
 export function useVoiceDetail(active: boolean) {
-    return useVoiceTab(({ tab }) => !active || tab === 'voice' ? null
+    const paired = useNodesStore(state => state.nodes.size > 0);
+    return useVoiceTab(({ tab }) => paired || !active || tab === 'voice' ? null
         : tab === 'call' ? 'settings.voice.call.title'
         : tab === 'recognition' ? 'settings.voice.page.section.speechRecognition' : 'settings.voice.page.assistant');
 }

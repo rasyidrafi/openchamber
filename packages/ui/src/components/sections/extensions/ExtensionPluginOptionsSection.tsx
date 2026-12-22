@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/input';
 import { NumberInput } from '@/components/ui/number-input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useGuestOpenCodePluginOptions } from '@/hooks/useGuestOpenCodePluginOptions';
+import { ExtensionScope } from './extensionScope';
 import type { InstalledGuest, OpenCodePluginDeliveryState } from '@/lib/guests/types';
 import { useI18n } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -59,7 +60,8 @@ export const ExtensionPluginOptionsSection: React.FC<ExtensionPluginOptionsSecti
   const { t } = useI18n();
   const fields = guest.opencodePlugin ? guest.opencodePluginOptions ?? [] : [];
   const enabled = fields.length > 0 && !isExternalDelivery(pluginDelivery);
-  const { status, options, secretsSet, unreadableSecrets, secretStorage, delivery, saveUpdate } = useGuestOpenCodePluginOptions(guest.id, enabled);
+  const { send } = React.useContext(ExtensionScope);
+  const { status, options, secretsSet, unreadableSecrets, secretStorage, delivery, saveUpdate } = useGuestOpenCodePluginOptions(guest.id, enabled, send);
   const [drafts, setDrafts] = React.useState<Record<string, string>>({});
   const effectiveDelivery = delivery ?? pluginDelivery;
 

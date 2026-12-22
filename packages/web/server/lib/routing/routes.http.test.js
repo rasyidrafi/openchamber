@@ -85,6 +85,12 @@ describe('Gemini model settings', () => {
     try {
       const app = mount();
       const unconfigured = await app.get(local).expect(200);
+      const remote = await app.get(machine).expect(200);
+      expect(remote.body.config).toEqual(unconfigured.body.config);
+      const config = { ...remote.body.config, preserveCache: false };
+      const changed = await app.put(machine).send({ config }).expect(200);
+      expect(changed.body.config.categories).toEqual(remote.body.config.categories);
+      expect((await app.get(local)).body.config.preserveCache).toBe(false);
       expect(unconfigured.body.geminiModel).toBe('gemini-decision-1');
       const initial = await app.put(local + setModel).send({ model: 'gemini-decision-1' }).expect(200);
       expect(initial.body.classification.selected).toBe(unconfigured.body.classification.selected);

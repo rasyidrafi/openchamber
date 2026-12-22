@@ -8,8 +8,18 @@ const STT_MODEL_MAX_LENGTH = 256;
 const STT_KEY_PROVIDER_MAX_LENGTH = 256;
 const STT_LANGUAGE_MAX_LENGTH = 64;
 const STT_PROMPT_MAX_LENGTH = 4096;
+const speechFields = ['openaiVoice', 'openaiCompatibleUrl', 'openaiCompatibleTtsModel', 'openaiCompatibleVoice', 'opencodeTtsModel', 'opencodeTtsVoice', 'localTtsModelId'] as const;
+export type SpeechSetting = 'voiceProvider' | (typeof speechFields)[number];
 
 export const sanitizeDictationSettings = (candidate: SettingsDocument, result: SanitizedSettings) => {
+  const speech = z.enum(['browser', 'say', 'local', 'openai', 'openai-compatible', 'opencode']).safeParse(candidate.voiceProvider);
+  if (speech.success) result.voiceProvider = speech.data;
+  const speaker = z.number().int().nonnegative().safeParse(candidate.localTtsVoiceId);
+  if (speaker.success) result.localTtsVoiceId = speaker.data;
+  for (const key of speechFields) {
+    const value = z.string().trim().max(key === 'openaiCompatibleUrl' ? 2048 : 256).safeParse(candidate[key]);
+    if (value.success) result[key] = value.data;
+  }
   if (isBoolean(candidate.dictationEnabled)) {
     result.dictationEnabled = candidate.dictationEnabled;
   }

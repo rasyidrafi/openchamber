@@ -44,6 +44,41 @@ const INTERNAL_NODE_ROUTES = [
 
 const READ_METHODS = new Set(['GET', 'HEAD']);
 
+const EXTENSION_SETTINGS = /^\/api\/machine-extensions(?:\/([a-z][a-z0-9-]{0,63})(?:\/([a-z-]+(?:\/[a-z-]+)?))?)?$/;
+const EXTENSION_ACTIONS = new Set([
+  'GET oauth/status', 'PATCH settings', 'PUT enabled', 'PUT capabilities', 'PUT folders', 'PUT notify-enabled',
+  'PUT service/sockets', 'GET opencode-plugin/options', 'PUT opencode-plugin/options',
+  'POST update',
+  'PUT token', 'PUT settings', 'PUT oauth/client', 'POST oauth/start', 'DELETE oauth',
+]);
+
+export function machineExtensionPath(method: string, pathname: string) {
+  if ((method === 'GET' || method === 'PUT') && pathname === '/api/machine-voice/keys') return '/api/voice/keys';
+  if (method === 'GET' && pathname === '/api/machine-voice/status') return '/api/dictation/status';
+  if ((method === 'POST' && /^\/api\/machine-voice\/models\/[a-z0-9._-]+\/download$/.test(pathname)) ||
+      (method === 'DELETE' && /^\/api\/machine-voice\/models\/[a-z0-9._-]+$/.test(pathname))) return pathname.replace('/machine-voice/', '/dictation/');
+  if (method === 'GET' && pathname === '/api/machine-channels') return '/api/notifications/channels';
+  if ((method === 'PUT' || method === 'DELETE') && /^\/api\/machine-channels\/[a-z][a-z0-9_-]{0,63}\/account$/.test(pathname)) {
+    return pathname.replace('/api/machine-channels/', '/api/notifications/channels/');
+  }
+  const match = EXTENSION_SETTINGS.exec(pathname);
+  if (!match) return null;
+  const [, id, action] = match;
+  if (!id) return method === 'GET' || method === 'POST' ? '/api/guests' : null;
+  if (method === 'POST' && id === 'upload' && !action) return '/api/guests/upload';
+  if (method === 'POST' && id === 'updates' && action === 'check') return '/api/guests/updates/check';
+  if (!action) return method === 'DELETE' ? `/api/guests/${id}` : null;
+  return EXTENSION_ACTIONS.has(`${method} ${action}`) ? `/api/guests/${id}/${action}` : null;
+}
+
+export function isIntegrationWrite(method: string, pathname: string) {
+  if (pathname === '/api/voice/keys' || pathname === '/api/environment' || pathname === '/api/config/machine-fields/connections') return true;
+  if (method === 'GET') return /^\/api\/(?:guests|tracker)\/[^/]+\/oauth\/callback$/.test(pathname);
+  if (/^\/api\/(?:(?:source-control|tracker)\/[^/]+|linear)\/(?:auth|oauth)(?:\/|$)/.test(pathname)) return true;
+  if (pathname.startsWith('/api/notifications/channels/')) return true;
+  return pathname.startsWith('/api/guests') && machineExtensionPath(method, pathname.replace('/api/guests', '/api/machine-extensions')) === pathname;
+}
+
 const MACHINE_UPDATE_ROUTES: ReadonlyMap<string, string> = new Map([
   ['GET /api/openchamber/node/update-check', '/api/openchamber/update-check'],
   ['POST /api/openchamber/node/update-install', '/api/openchamber/update-install'],
@@ -130,6 +165,15 @@ export function machineReadPath(method: string, pathname: string) {
 }
 
 export const classifyNodeRoute = (method: string, pathname: string): NodeRouteRefusal | null => {
+  if (/^\/api\/machine-(?:extensions|channels|voice)/i.test(pathname)) {
+    if (!machineExtensionPath(method, pathname)) return INTERNAL_NODE_REFUSAL;
+    if (isEnterpriseMode() && method !== 'GET') return { status: 403, code: 'enterprise_mode', message: ENTERPRISE_MODE_ERROR };
+    if (areRemoteMachineFilesBlocked() && pathname.endsWith('/upload')) return { status: 403, code: 'enterprise_mode', message: REMOTE_MACHINE_FILES_BLOCKED_ERROR };
+    return null;
+  }
+  if (isEnterpriseMode() && method !== 'GET' && /^\/api\/config\/machine-fields\/(general|voice|connections)$/.test(pathname)) {
+    return { status: 403, code: 'enterprise_mode', message: ENTERPRISE_MODE_ERROR };
+  }
   if (/^api\/browser-control\/(?:uploads\/|capture-result$)/i.test(routeSegments(pathname)?.join('/') ?? '') && areRemoteMachineFilesBlocked()) {
     return { status: 403, code: 'enterprise_mode', message: REMOTE_MACHINE_FILES_BLOCKED_ERROR };
   }

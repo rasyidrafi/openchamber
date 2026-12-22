@@ -4,13 +4,14 @@ import { Input } from '@/components/ui/input';
 import { toast } from '@/components/ui';
 import { GuestIcon } from '@/components/layout/GuestRailIcon';
 import { SettingsChipGroup, SettingsStackedField } from '@/components/sections/shared/SettingsSection';
-import { getRegisteredRuntimeAPIs } from '@/contexts/runtimeAPIRegistry';
-import { useTrackerAuthEntry, useTrackerAuthStore } from '@/stores/useTrackerAuthStore';
+import { useIntegrationAccounts } from './integrationScope';
+import { useTrackerAuthEntry } from '@/stores/useTrackerAuthStore';
+import { useStore } from 'zustand';
 import type { TrackerAuthStatus, TrackerConnectResult, TrackerConnectTokenInput, TrackerDescriptor } from '@/lib/api/types';
 import type { PublicTracker } from '@openchamber/sdk';
 import type { InstalledGuest } from '@/lib/guests/types';
-import { guestPackageIconSrc, resolveGuestIconName } from '@/lib/guests/icon';
-import { getRuntimeUrlResolver } from '@/lib/runtime-url';
+import { resolveGuestIconName } from '@/lib/guests/icon';
+import { useGuestIconSrc } from '../extensions/extensionScope';
 import { trackerPresentation } from '@/lib/trackers/presentation';
 import { copyTextToClipboard } from '@/lib/clipboard';
 import { openExternalUrl } from '@/lib/url';
@@ -71,18 +72,16 @@ type TrackerSettingsProps = {
 
 export const TrackerSettings: React.FC<TrackerSettingsProps> = ({ descriptor, extension }) => {
   const { t } = useI18n();
-  const trackers = getRegisteredRuntimeAPIs()?.trackers;
+  const { api, tracker } = useIntegrationAccounts();
+  const trackers = api?.trackers;
   const providerId = descriptor.id;
   const provider = descriptor.name;
   const copy = trackerSettingsCopy(providerId);
   const { capabilities } = descriptor;
-  const { status, isLoading, hasChecked } = useTrackerAuthEntry(providerId);
-  const refreshTrackerStatus = useTrackerAuthStore((state) => state.refreshStatus);
-  const setTrackerStatus = useTrackerAuthStore((state) => state.setStatus);
-  const iconSrc = React.useMemo(
-    () => (extension ? guestPackageIconSrc(extension.guest.id, extension.guest.icon, getRuntimeUrlResolver().authenticatedAsset) ?? undefined : undefined),
-    [extension],
-  );
+  const { status, isLoading, hasChecked } = useTrackerAuthEntry(providerId, tracker);
+  const refreshTrackerStatus = useStore(tracker, (state) => state.refreshStatus);
+  const setTrackerStatus = useStore(tracker, (state) => state.setStatus);
+  const iconSrc = useGuestIconSrc(extension?.guest);
 
   const [isBusy, setIsBusy] = React.useState(false);
   const [isWaiting, setIsWaiting] = React.useState(false);
@@ -168,7 +167,7 @@ export const TrackerSettings: React.FC<TrackerSettingsProps> = ({ descriptor, ex
     if (!trackers) return;
     stopWaiting();
     setIsBusy(true);
-    const previous = snapshotAccounts(useTrackerAuthStore.getState().entries[providerId]?.status ?? null);
+    const previous = snapshotAccounts(tracker.getState().entries[providerId]?.status ?? null);
     try {
       if (extension) {
         if (needsInstance && !instance.trim()) {
@@ -224,7 +223,7 @@ export const TrackerSettings: React.FC<TrackerSettingsProps> = ({ descriptor, ex
     } finally {
       setIsBusy(false);
     }
-  }, [clientId, clientSecret, needsClient, copy, extension, failureText, instance, instanceInput, needsInstance, provider, providerId, reconnectFor, reconnectSite, refreshTrackerStatus, stopWaiting, t, trackers]);
+  }, [clientId, clientSecret, needsClient, copy, extension, failureText, instance, instanceInput, needsInstance, provider, providerId, reconnectFor, reconnectSite, refreshTrackerStatus, stopWaiting, t, tracker, trackers]);
 
   const connectToken = React.useCallback(async () => {
     if (!trackers) return;

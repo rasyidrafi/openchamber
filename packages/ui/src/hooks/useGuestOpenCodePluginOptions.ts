@@ -14,6 +14,7 @@ import type { OpenCodePluginDeliveryState } from '@/lib/guests/types';
 import { useI18n } from '@/lib/i18n';
 import { subscribeOpenchamberEvents } from '@/lib/openchamberEvents';
 import { reportSettingsSaveState } from '@/lib/persistence';
+import { runtimeFetch } from '@/lib/runtime-fetch';
 
 type GuestOpenCodePluginOptionsState = {
   status: 'loading' | 'ready' | 'error';
@@ -29,6 +30,7 @@ type GuestOpenCodePluginOptionsState = {
 export const useGuestOpenCodePluginOptions = (
   guestId: string,
   enabled: boolean,
+  send = runtimeFetch,
 ): GuestOpenCodePluginOptionsState => {
   const { t } = useI18n();
   const [status, setStatus] = React.useState<'loading' | 'ready' | 'error'>(enabled ? 'loading' : 'ready');
@@ -48,7 +50,7 @@ export const useGuestOpenCodePluginOptions = (
   const refresh = React.useCallback(async () => {
     if (!enabled) return;
     const ticket = (versionRef.current += 1);
-    const result = await loadGuestOpenCodePluginOptions(guestId);
+    const result = await loadGuestOpenCodePluginOptions(guestId, send);
     if (!mountedRef.current || versionRef.current !== ticket) return;
     if (!result.ok) {
       setStatus('error');
@@ -60,7 +62,7 @@ export const useGuestOpenCodePluginOptions = (
     setSecretStorage(result.data.secretStorage);
     setDelivery(result.data.delivery);
     setStatus('ready');
-  }, [enabled, guestId]);
+  }, [enabled, guestId, send]);
 
   React.useEffect(() => {
     mountedRef.current = true;
@@ -96,7 +98,7 @@ export const useGuestOpenCodePluginOptions = (
       reportSettingsSaveState('saving');
       const ticket = (versionRef.current += 1);
       try {
-        const result = await updateGuestOpenCodePluginOptions(guestId, update);
+        const result = await updateGuestOpenCodePluginOptions(guestId, update, send);
         if (!result.ok) {
           reportSettingsSaveState('error');
           if (result.storageFailed) {
@@ -130,7 +132,7 @@ export const useGuestOpenCodePluginOptions = (
     const next = saveChainRef.current.catch(() => undefined).then(run);
     saveChainRef.current = next;
     return next;
-  }, [enabled, guestId, refresh]);
+  }, [enabled, guestId, refresh, send]);
 
   return {
     status,

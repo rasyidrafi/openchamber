@@ -34,6 +34,7 @@ import { useUIStore, type ChatWidth, type DocumentAttachBehavior, type LargeText
 import { ChatImageSettingsSection } from './ChatImageSettings';
 
 import { MessageSearchSettings } from './MessageSearchSettings';
+import { useHasPairedMachines } from '@/hooks/useMachines';
 import { SelectionQuickRepliesField } from './SelectionQuickRepliesField';
 import { SessionGoalAuditTimeoutField, SessionGoalCheckerField, SessionGoalMaxTurnsField } from './SessionGoalCheckerField';
 import { chatSettingsTabAnchors, useChatSettingsTabStore, type ChatSettingsTab } from './chatSettingsTabs';
@@ -355,7 +356,6 @@ const MessagesTab: React.FC = () => {
 
       <ChatImageSettingsSection />
 
-      {isVSCode ? null : <MessageSearchSettings />}
     </>
   );
 };
@@ -729,15 +729,17 @@ const AssistanceTab: React.FC = () => {
 
 export const ChatSettings: React.FC = () => {
   const { t } = useI18n();
-  const tab = useChatSettingsTabStore((state) => state.tab);
+  const paired = useHasPairedMachines() && !isVSCodeRuntime();
+  const selected = useChatSettingsTabStore((state) => state.tab);
+  const tab = !paired && selected === 'search' ? 'messages' : selected;
   const setTab = useChatSettingsTabStore((state) => state.setTab);
   const tabs = React.useMemo<Array<SortableTabsStripItem & { id: ChatSettingsTab }>>(() => (
-    (['messages', 'composer', 'assistance'] as const).map((id) => ({
+    (['messages', 'composer', 'assistance', 'search'] as const).filter(id => paired || id !== 'search').map((id) => ({
       id,
-      label: t(`settings.layout.chat.tab.${id}`),
+      label: id === 'search' ? t('settings.common.sidebar.searchPlaceholder') : t(`settings.layout.chat.tab.${id}`),
       accessory: <SettingsNewBadge items={chatSettingsTabAnchors(id)} />,
     }))
-  ), [t]);
+  ), [paired, t]);
 
   return (
     <>
@@ -756,6 +758,7 @@ export const ChatSettings: React.FC = () => {
         />
       </div>
       {tab === 'messages' ? <MessagesTab /> : null}
+      {!isVSCodeRuntime() && (tab === 'search' || (!paired && tab === 'messages')) && <MessageSearchSettings />}
       {tab === 'composer' ? <ComposerTab /> : null}
       {tab === 'assistance' ? <AssistanceTab /> : null}
     </>

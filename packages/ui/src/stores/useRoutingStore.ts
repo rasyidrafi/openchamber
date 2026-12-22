@@ -109,8 +109,7 @@ export function createRoutingStore(directory?: string) {
   },
 
   saveConfig: async (config) => {
-    if (directory) throw new Error('Routing configuration belongs to the connected server');
-    await mutate(() => saveRoutingConfig(config));
+    await mutate(() => saveRoutingConfig(config, directory));
   },
 
   setToken: (token) => mutate(() => saveRoutingToken(token, directory)),

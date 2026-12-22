@@ -10,12 +10,13 @@ import { bodyRouteOf, machinePathFor, translateBody, translateQuery } from './pa
 import { createAnswerRewriter, createLineRewriter } from './answer-rewriter.js';
 import type { AnswerPath } from './answer-rewriter.js';
 import { adaptSessionRecord, isUnderNodesRoot, keyOnNode, parseNodeKey, SESSION_ID_ROUTE } from './paths.js';
-import { classifyNodeRoute, INTERNAL_NODE_REFUSAL, isQuotaLimitReset, isQuotaRoute, machineReadPath, machineUpdatePath } from './policy.js';
+import { classifyNodeRoute, INTERNAL_NODE_REFUSAL, isQuotaLimitReset, isQuotaRoute, machineExtensionPath, machineReadPath, machineUpdatePath } from './policy.js';
 import { admittedSessionOf, promptMessageIdOf, VIA_MESSAGE_HEADER } from './push-rule.js';
 import { NODE_ID } from './registry.js';
 import { NODE_QUOTA_CAPABILITY, NODE_QUOTA_LIMIT_RESETS_CAPABILITY, NODE_UPDATE_CAPABILITY } from '../node-self/status.js';
 import { isSettingsSdkRoute } from '../opencode/settings-sdk-scope.js';
 import { areRemoteMachinesBlocked } from '../enterprise-mode.js';
+import { integrationCallbacks } from './integration-callbacks.js';
 
 export const MAX_TRANSLATED_BODY_BYTES = 50 * 1024 * 1024;
 
@@ -225,8 +226,10 @@ export function createNodeDispatcher({ nodes, sessions, project = (_, record) =>
 
   const routeOf = (req: DirectoryRequest & { url?: string; originalUrl?: string }) => nodeRouteOf(req, new URL(String(req.originalUrl ?? req.url), 'http://localhost'), sessions);
 
+  const callbacks = integrationCallbacks(nodes);
   const middleware: RequestHandler = (req, res, next) => {
     const url = new URL(req.originalUrl ?? req.url, 'http://localhost');
+    if (req.method === 'GET' && url.pathname.endsWith('/oauth/callback') && callbacks.handle(url, res)) return;
     if (refuseRepeatedDirectoryHeader(req, res, url.pathname)) return;
     const route = nodeRouteOf(req, url, sessions);
     if (route === null) {
@@ -353,16 +356,19 @@ export function createNodeDispatcher({ nodes, sessions, project = (_, record) =>
         for (const field of ['directory', 'location[directory]', 'installId', 'currentVersion']) url.searchParams.delete(field);
         if (method === 'GET') url.searchParams.set('reportUsage', 'false');
       }
-      const pathname = updatePath ?? (method === 'GET' && url.pathname === '/api/openchamber/node/version' ? '/api/version' : machineReadPath(method, url.pathname));
+      const extensionPath = machineExtensionPath(method, url.pathname);
+      const pathname = extensionPath ?? updatePath ?? (method === 'GET' && url.pathname === '/api/openchamber/node/version' ? '/api/version' : machineReadPath(method, url.pathname));
       if (pathname === null) return answerFailure(res, 400, 'invalid_path', 'Invalid machine request path.');
+      const oauth = callbacks.start(req, nodeId, pathname);
       const adaptJson = metadataSessionId ? adaptMetadata
         : adaptsAnswer(method, url.pathname) ? adaptSessionAnswer(nodeId, projectRecord)
           : method === 'GET' && STATUS_SNAPSHOT.test(url.pathname) ? nameMachine(nodeId) : null;
       await forwarder.forward(req, res, nodeId, pathname, url.search, {
         body,
-        adaptJson,
+        adaptJson: oauth?.remember ?? adaptJson,
+        callbackOrigin: oauth?.callbackOrigin,
         rewriteAnswer: answerRewriter(nodeId, url.pathname, logger),
-        timeoutMs: method === 'GET' && LATER_PAGES_SNAPSHOT.test(url.pathname) ? LATER_PAGES_TIMEOUT_MS : undefined,
+        timeoutMs: extensionPath && method === 'POST' ? 120_000 : method === 'GET' && LATER_PAGES_SNAPSHOT.test(url.pathname) ? LATER_PAGES_TIMEOUT_MS : undefined,
       });
     })().catch((error) => {
       const failure = describeNodeFailure(error);

@@ -67,6 +67,7 @@ export const createInitialUIState = (): Pick<UIStore,
   | 'isScheduledTasksDialogOpen'
   | 'isArchivePageOpen'
   | 'isIntegrationsCatalogOpen'
+  | 'integrationsCatalogMachine'
   | 'archivePageOpenCount'
   | 'isUsageStatsPageOpen'
   | 'isSourceBoardOpen'
@@ -322,6 +323,7 @@ export const createInitialUIState = (): Pick<UIStore,
   isScheduledTasksDialogOpen: false,
   isArchivePageOpen: false,
   isIntegrationsCatalogOpen: false,
+  integrationsCatalogMachine: 'local',
   archivePageOpenCount: 0,
   isUsageStatsPageOpen: false,
   isSourceBoardOpen: false,

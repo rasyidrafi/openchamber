@@ -121,6 +121,30 @@ const send = async (path, { method = 'GET', headers = {}, body } = {}) => {
 const key = (machinePath, nodeId = NODE) => nodeKeyOf(nodeId, machinePath);
 
 describe('routing', () => {
+  it('returns an integration callback to its starting machine once, never serving remote HTML', async () => {
+    const headers = { 'x-opencode-directory': `/nodes/${NODE}@settings` };
+    try {
+      for (const [start, callback] of [
+        ['/api/machine-extensions/tools/oauth/start', '/api/guests/tools/oauth/callback'],
+        ['/api/tracker/ext-tools/auth/start', '/api/tracker/ext-tools/oauth/callback'],
+      ]) {
+        const state = crypto.randomBytes(32).toString('base64url');
+        const query = new URLSearchParams({ state, redirect_uri: hubUrl + callback });
+        machine.answer = () => ({ status: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ authorizationUrl: `https://example.org/login?${query}` }) });
+        expect((await send(start, { headers, method: 'POST' })).status).toBe(200);
+        expect(machine.seen[0].headers['x-forwarded-host']).toBe(new URL(hubUrl).host);
+        machine.answer = () => ({ status: 200, headers: { 'content-type': 'text/html' }, body: '<script>remote()</script>' });
+        expect((await send(`${callback}?state=unknown`)).status).toBe(299);
+        expect(machine.seen).toHaveLength(0);
+        const answer = await send(`${callback}?state=${state}&code=example&extra=ignored`);
+        expect(answer.status).toBe(200);
+        expect(answer.text).not.toContain('remote()');
+        expect(machine.seen.map(req => req.url)).toEqual([`${callback}?state=${state}&code=example`]);
+        expect((await send(`${callback}?state=${state}`)).status).toBe(299);
+        expect(machine.seen).toHaveLength(0);
+      }
+    } finally { machine.answer = null; }
+  });
   it('keeps machine-scoped voice calls off both machine and host, including in enterprise mode', async () => {
     try {
       for (const enterprise of [false, true]) {

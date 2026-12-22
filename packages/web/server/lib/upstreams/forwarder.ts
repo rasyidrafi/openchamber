@@ -178,6 +178,7 @@ export function createStreamAgents({ connect, host, freeSocketTimeoutMs = FREE_S
 export const MAX_ADAPTED_ANSWER_BYTES = 8 * 1024 * 1024;
 
 export interface ForwardOptions {
+  callbackOrigin?: URL | undefined;
   body?: Buffer | null;
   adaptJson?: ((payload: JsonValue) => JsonValue) | null;
   rewriteAnswer?: (() => Transform) | null;
@@ -483,6 +484,9 @@ export function createUpstreamForwarder({ connections = null, requester = null, 
     let credential;
     try {
       credential = await auth.headersFor(id);
+      if (options.callbackOrigin) {
+        credential = { ...credential, 'x-forwarded-host': options.callbackOrigin.host, 'x-forwarded-proto': options.callbackOrigin.protocol.slice(0, -1) };
+      }
     } catch (error) {
       const failure = policy.describeFailure(error);
       logger.warn?.(`${policy.logTag} login to ${policy.name(id)} failed: ${failure.code}`);

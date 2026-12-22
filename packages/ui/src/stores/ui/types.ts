@@ -174,6 +174,7 @@ export interface UIStore {
   isScheduledTasksDialogOpen: boolean;
   isArchivePageOpen: boolean;
   isIntegrationsCatalogOpen: boolean;
+  integrationsCatalogMachine: string;
   archivePageOpenCount: number;
   isUsageStatsPageOpen: boolean;
   isSourceBoardOpen: boolean;
@@ -469,7 +470,7 @@ export interface UIStore {
   setSessionCreateDialogOpen: (open: boolean) => void;
   setScheduledTasksDialogOpen: (open: boolean) => void;
   setArchivePageOpen: (open: boolean) => void;
-  setIntegrationsCatalogOpen: (open: boolean) => void;
+  setIntegrationsCatalogOpen: (open: boolean, machine?: string) => void;
   setUsageStatsPageOpen: (open: boolean) => void;
   setSourceBoardOpen: (open: boolean) => void;
   setOverviewOpen: (open: boolean) => void;

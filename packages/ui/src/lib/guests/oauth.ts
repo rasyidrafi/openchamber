@@ -91,9 +91,9 @@ const parseStatus = async (response: Response): Promise<GuestOauthStatus | null>
   return parsed.success ? toStatus(parsed.data) : null;
 };
 
-export const loadGuestOauthStatus = async (guestId: string): Promise<GuestOauthStatus | null> => {
+export const loadGuestOauthStatus = async (guestId: string, send = runtimeFetch): Promise<GuestOauthStatus | null> => {
   try {
-    return await parseStatus(await runtimeFetch(`/api/guests/${guestId}/oauth/status`));
+    return await parseStatus(await send(`/api/guests/${guestId}/oauth/status`));
   } catch {
     return null;
   }
@@ -108,13 +108,14 @@ export const saveGuestOauthClient = async (
   guestId: string,
   clientId: string,
   clientSecret?: string,
+  send = runtimeFetch,
 ): Promise<GuestOauthStatus | null> => {
   const body: GuestOauthClientBody = { clientId };
   if (clientSecret) {
     body.clientSecret = clientSecret;
   }
   try {
-    return await parseStatus(await runtimeFetch(`/api/guests/${guestId}/oauth/client`, {
+    return await parseStatus(await send(`/api/guests/${guestId}/oauth/client`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
@@ -128,9 +129,10 @@ export const saveGuestAccessToken = async (
   guestId: string,
   token: string,
   username?: string,
+  send = runtimeFetch,
 ): Promise<GuestOauthStatus | null> => {
   try {
-    return await parseStatus(await runtimeFetch(`/api/guests/${guestId}/token`, {
+    return await parseStatus(await send(`/api/guests/${guestId}/token`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(username ? { token, username } : { token }),
@@ -144,9 +146,10 @@ const writeSettings = async (
   guestId: string,
   method: 'PUT' | 'PATCH',
   settings: GuestSettings | { id: string; value: string; secret: boolean },
+  send = runtimeFetch,
 ): Promise<GuestOauthStatus | null> => {
   try {
-    return await parseStatus(await runtimeFetch(`/api/guests/${guestId}/settings`, {
+    return await parseStatus(await send(`/api/guests/${guestId}/settings`, {
       method,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(settings),
@@ -156,14 +159,14 @@ const writeSettings = async (
   }
 };
 
-export const saveGuestSettings = (guestId: string, settings: GuestSettings) => writeSettings(guestId, 'PUT', settings);
+export const saveGuestSettings = (guestId: string, settings: GuestSettings, send = runtimeFetch) => writeSettings(guestId, 'PUT', settings, send);
 
-export const saveExtensionSetting = (guestId: string, id: string, value: string, secret: boolean) =>
-  writeSettings(guestId, 'PATCH', { id, value, secret });
+export const saveExtensionSetting = (guestId: string, id: string, value: string, secret: boolean, send = runtimeFetch) =>
+  writeSettings(guestId, 'PATCH', { id, value, secret }, send);
 
-export const startGuestOauth = async (guestId: string): Promise<string | null> => {
+export const startGuestOauth = async (guestId: string, send = runtimeFetch): Promise<string | null> => {
   try {
-    const response = await runtimeFetch(`/api/guests/${guestId}/oauth/start`, { method: 'POST' });
+    const response = await send(`/api/guests/${guestId}/oauth/start`, { method: 'POST' });
     if (!response.ok) {
       return null;
     }
@@ -174,9 +177,9 @@ export const startGuestOauth = async (guestId: string): Promise<string | null> =
   }
 };
 
-export const disconnectGuestOauth = async (guestId: string): Promise<GuestOauthStatus | null> => {
+export const disconnectGuestOauth = async (guestId: string, send = runtimeFetch): Promise<GuestOauthStatus | null> => {
   try {
-    return await parseStatus(await runtimeFetch(`/api/guests/${guestId}/oauth`, { method: 'DELETE' }));
+    return await parseStatus(await send(`/api/guests/${guestId}/oauth`, { method: 'DELETE' }));
   } catch {
     return null;
   }

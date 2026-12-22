@@ -19,7 +19,9 @@ import {
   SettingsChipGroup,
   SettingsFieldRow,
 } from '@/components/sections/shared/SettingsSection';
-import { useSourceControlAuthEntry, useSourceControlAuthStore } from '@/stores/useSourceControlAuthStore';
+import { getSourceControlAuthKey } from '@/stores/useSourceControlAuthStore';
+import { useIntegrationAccounts } from '../integrations/integrationScope';
+import { useStore } from 'zustand';
 import { getRuntimeKey, subscribeRuntimeEndpointWillChange } from '@/lib/runtime-switch';
 import { SourceControlAccountList } from './SourceControlAccountList';
 import { DeviceFlowCode } from './DeviceFlowCode';
@@ -49,10 +51,11 @@ export const ProviderInstanceAccounts: React.FC<ProviderInstanceAccountsProps> =
   const serviceLogin = descriptor.auth.login;
   const serviceOnly = Boolean(serviceLogin && !descriptor.auth.methods.includes('pat'));
   const cliName = descriptor.auth.cliName ?? descriptor.label;
-  const refreshInstances = useSourceControlAuthStore((state) => state.refreshInstances);
-  const refreshStatus = useSourceControlAuthStore((state) => state.refreshStatus);
-  const setStatus = useSourceControlAuthStore((state) => state.setStatus);
-  const authEntry = useSourceControlAuthEntry(identity);
+  const { source } = useIntegrationAccounts();
+  const refreshInstances = useStore(source, (state) => state.refreshInstances);
+  const refreshStatus = useStore(source, (state) => state.refreshStatus);
+  const setStatus = useStore(source, (state) => state.setStatus);
+  const authEntry = useStore(source, (state) => state.entries[getSourceControlAuthKey(identity)]);
   const [capabilities, setCapabilities] = React.useState<SourceControlCapabilities | null>(null);
   const [capabilitiesFailed, setCapabilitiesFailed] = React.useState(false);
   const [capabilitiesAttempt, setCapabilitiesAttempt] = React.useState(0);
@@ -71,7 +74,7 @@ export const ProviderInstanceAccounts: React.FC<ProviderInstanceAccountsProps> =
   const [savingAliases, setSavingAliases] = React.useState(false);
   const defaultInstances = descriptor.instances.defaultInstances
     ?? (descriptor.instances.defaultInstance ? [descriptor.instances.defaultInstance] : []);
-  const takesAliases = useSourceControlAuthStore((state) => !defaultInstances.includes(identity.instance)
+  const takesAliases = useStore(source, (state) => !defaultInstances.includes(identity.instance)
     && state.identities.some((known) => known.provider === identity.provider && known.instance === identity.instance));
   const needsUsername = asksForUsername(descriptor);
   const [isAddingAccount, setIsAddingAccount] = React.useState(false);
@@ -274,7 +277,7 @@ export const ProviderInstanceAccounts: React.FC<ProviderInstanceAccountsProps> =
       if (!isCurrentRuntime()) return;
       await refreshInstances(sourceControl, { force: true });
       if (!isCurrentRuntime()) return;
-      if (useSourceControlAuthStore.getState().identitiesError) {
+      if (source.getState().identitiesError) {
         setAliasError('failed');
         return;
       }

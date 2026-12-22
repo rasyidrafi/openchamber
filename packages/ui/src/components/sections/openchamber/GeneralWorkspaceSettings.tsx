@@ -202,7 +202,7 @@ const FilesAndEditorSection: React.FC = () => {
   );
 };
 
-const TerminalSection: React.FC = () => {
+export const TerminalSection: React.FC<{ hideShell?: boolean; shellOnly?: boolean }> = ({ hideShell, shellOnly }) => {
   const { t } = useI18n();
   const { isMobile } = useDeviceInfo();
   const { terminal } = useRuntimeAPIs();
@@ -256,7 +256,7 @@ const TerminalSection: React.FC = () => {
 
   return (
     <SettingsSection title={t('settings.layout.general.terminal.title')} contentClassName="space-y-3">
-      <SettingsFieldRow
+      {!hideShell && <SettingsFieldRow
         label={t('settings.openchamber.visual.field.terminalShell')}
         info={t('settings.openchamber.visual.field.terminalShellHint')}
         settingsItem="appearance.terminal-shell"
@@ -276,9 +276,9 @@ const TerminalSection: React.FC = () => {
             ))}
           </SelectContent>
         </Select>
-      </SettingsFieldRow>
+      </SettingsFieldRow>}
       <div className={SETTINGS_OPTION_STACK_CLASS}>
-        {terminalShellSupportsLogin ? (
+        {!hideShell && terminalShellSupportsLogin ? (
           <SettingsCheckboxRow
             checked={terminalLoginShellEnabled}
             onChange={setTerminalLoginShellEnabled}
@@ -287,7 +287,7 @@ const TerminalSection: React.FC = () => {
             settingsItem="appearance.terminal-login-shell"
           />
         ) : null}
-        <SettingsCheckboxRow
+        {!shellOnly && <><SettingsCheckboxRow
           checked={terminalCloseOnExit}
           onChange={setTerminalCloseOnExit}
           label={t('settings.openchamber.visual.field.terminalCloseOnExit')}
@@ -317,7 +317,7 @@ const TerminalSection: React.FC = () => {
               alt: formatShortcutForDisplay('alt'),
             })}
           />
-        ) : null}
+        ) : null}</>}
       </div>
     </SettingsSection>
   );
@@ -448,10 +448,10 @@ export const GeneralInterfaceSettings: React.FC = () => {
   );
 };
 
-export const GeneralFilesAndTerminalSettings: React.FC = () => (
+export const GeneralFilesAndTerminalSettings: React.FC<{ hideShell?: boolean }> = ({ hideShell }) => (
   <>
     <FilesAndEditorSection />
-    {isVSCodeRuntime() ? null : <TerminalSection />}
+    {isVSCodeRuntime() ? null : <TerminalSection hideShell={hideShell} />}
   </>
 );
 

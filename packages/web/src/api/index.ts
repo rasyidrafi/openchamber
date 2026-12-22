@@ -17,6 +17,8 @@ import { createWebPushAPI } from './push';
 import { createWebTrackerAPI } from './trackers';
 import { createWebClientAuthAPI } from './clientAuth';
 import { createWebSourceControlAPI } from './source-control';
+import { captureRuntimeInstance } from '@openchamber/ui/lib/runtime-switch';
+import { runtimeFetch, type RuntimeFetchOptions } from '@openchamber/ui/lib/runtime-fetch';
 
 interface WebAPIsOptions {
   urls?: RuntimeUrlResolver;
@@ -50,6 +52,14 @@ export const createWebAPIs = (options: WebAPIsOptions = {}): RuntimeAPIs => {
   notifications: createWebNotificationsAPI(),
   sourceControl: createWebSourceControlAPI(),
   trackers: createWebTrackerAPI(),
+  machineIntegrations: (machine) => {
+    if (!/^[a-f0-9]{12}$/.test(machine)) throw new Error('Invalid integration machine');
+    const isCurrentVisit = captureRuntimeInstance();
+    const fetch = (path: string, options?: RuntimeFetchOptions) => runtimeFetch(path, {
+      ...options, directory: `/nodes/${machine}@settings`, isCurrentVisit, cache: 'no-store',
+    });
+    return { sourceControl: createWebSourceControlAPI({ fetch, machine: true }), trackers: createWebTrackerAPI({ fetch }) };
+  },
   push: createWebPushAPI(),
   clientAuth: createWebClientAuthAPI(),
   };

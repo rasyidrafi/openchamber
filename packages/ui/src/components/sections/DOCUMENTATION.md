@@ -4,6 +4,16 @@ One directory per Settings page. `shared/` holds the page chrome and controls
 every page is built from; see `.agents/skills/settings-ui-patterns/SKILL.md` for
 which primitive to reach for.
 
+## Machine settings
+
+With paired machines, General, Sessions, Voice, Routing and Notifications use
+`ScopeTabs`. Chat keeps its own tabs. `MachineScope` defaults to the Hub and
+remounts its children when the runtime or target changes. Only forms opt into
+All machines. `MachineEditor` reads each target before enabling edits. The
+stack beside a mixed value shows the values and confirms which machines will
+change. After a partial failure, Retry reads the targets again without replaying
+the writes. Keep search destinations in `machineTabs.ts` aligned with the tabs.
+
 ## Saved machine windows
 
 On desktop, a saved window keeps its usual switch action. Its row can also

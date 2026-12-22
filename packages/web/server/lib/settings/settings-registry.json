@@ -307,6 +307,33 @@
     "sttProvider": {
       "scope": "instance"
     },
+    "voiceProvider": {
+      "scope": "instance"
+    },
+    "openaiVoice": {
+      "scope": "instance"
+    },
+    "openaiCompatibleUrl": {
+      "scope": "instance"
+    },
+    "openaiCompatibleVoice": {
+      "scope": "instance"
+    },
+    "openaiCompatibleTtsModel": {
+      "scope": "instance"
+    },
+    "opencodeTtsModel": {
+      "scope": "instance"
+    },
+    "opencodeTtsVoice": {
+      "scope": "instance"
+    },
+    "localTtsModelId": {
+      "scope": "instance"
+    },
+    "localTtsVoiceId": {
+      "scope": "instance"
+    },
     "sttOpencodeModel": {
       "scope": "instance"
     },

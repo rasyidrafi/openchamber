@@ -34,9 +34,9 @@ type UpdateGuestResult =
   | { ok: true; guest: InstalledGuest }
   | { ok: false; code: UpdateGuestErrorCode; required?: string };
 
-export const checkGuestUpdates = async (force: boolean): Promise<CheckGuestUpdatesResult> => {
+export const checkGuestUpdates = async (force: boolean, send = runtimeFetch): Promise<CheckGuestUpdatesResult> => {
   try {
-    const response = await runtimeFetch('/api/guests/updates/check', {
+    const response = await send('/api/guests/updates/check', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({ force }),
@@ -65,9 +65,9 @@ const readUpdateError = async (response: Response): Promise<{ code: UpdateGuestE
   }
 };
 
-export const updateGuest = async (id: string): Promise<UpdateGuestResult> => {
+export const updateGuest = async (id: string, send = runtimeFetch): Promise<UpdateGuestResult> => {
   try {
-    const response = await runtimeFetch(`/api/guests/${id}/update`, {
+    const response = await send(`/api/guests/${id}/update`, {
       method: 'POST',
       headers: { Accept: 'application/json' },
     });

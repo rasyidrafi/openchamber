@@ -7,7 +7,8 @@ import {
 import { toast } from '@/components/ui';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useGuestOauthStore } from '@/lib/guests/oauth-store';
+import { useStore } from 'zustand';
+import { ExtensionScope } from './extensionScope';
 import { useI18n } from '@/lib/i18n';
 import { reportSettingsSaveState } from '@/lib/persistence';
 import { getRuntimeKey } from '@/lib/runtime-switch';
@@ -16,18 +17,19 @@ type Props = { guestId: string; sections: GuestSettingsSection[]; disabled: bool
 
 export const ExtensionSettings = ({ guestId, sections, disabled }: Props) => {
   const { t } = useI18n();
-  const status = useGuestOauthStore((state) => state.byId[guestId]);
+  const { settings } = React.useContext(ExtensionScope);
+  const status = useStore(settings, (state) => state.byId[guestId]);
   const [load, setLoad] = React.useState<'loading' | 'ready' | 'failed'>('loading');
   const [drafts, setDrafts] = React.useState<Record<string, string>>({});
   const [pending, setPending] = React.useState<Record<string, { value: string }>>({});
   const [owner] = React.useState(getRuntimeKey);
   React.useEffect(() => {
     let current = true;
-    void useGuestOauthStore.getState().refresh(guestId).then((result) => {
+    void settings.getState().refresh(guestId).then((result) => {
       if (current) setLoad(result ? 'ready' : 'failed');
     });
     return () => { current = false; };
-  }, [guestId]);
+  }, [guestId, settings]);
 
   const locked = disabled || load !== 'ready';
   const save = async (field: GuestSettingField, value: string) => {
@@ -36,7 +38,7 @@ export const ExtensionSettings = ({ guestId, sections, disabled }: Props) => {
     const edit = { value };
     if (!secret) setPending((current) => ({ ...current, [field.id]: edit }));
     reportSettingsSaveState('saving');
-    const saved = await useGuestOauthStore.getState().saveSetting(guestId, field.id, value, secret);
+    const saved = await settings.getState().saveSetting(guestId, field.id, value, secret);
     if (!secret) setPending((current) => {
       if (current[field.id] !== edit) return current;
       const next = { ...current };

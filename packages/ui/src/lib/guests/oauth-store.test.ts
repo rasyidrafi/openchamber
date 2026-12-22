@@ -1,10 +1,27 @@
 import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 import { switchRuntimeEndpoint } from '@/lib/runtime-switch';
-import { useGuestOauthStore } from './oauth-store';
+import { createGuestOauthStore, useGuestOauthStore } from './oauth-store';
 
 afterEach(() => useGuestOauthStore.getState().resetForRuntimeSwitch());
 
 describe('instance-scoped extension accounts', () => {
+  test('identical extension IDs on different machines keep separate settings and write queues', async () => {
+    const reply = (title: string) => Response.json({ connected: true, account: title, hasClient: false, settings: { title } });
+    let finish!: (response: Response) => void;
+    const slow = new Promise<Response>(resolve => { finish = resolve; });
+    const first = createGuestOauthStore(async () => slow, 'aaaaaaaaaaaa');
+    const second = createGuestOauthStore(async () => reply('Second'), 'bbbbbbbbbbbb');
+    const pending = first.getState().saveSetting('board', 'title', 'First', false);
+    try {
+      expect(await second.getState().saveSetting('board', 'title', 'Second', false)).toBe(true);
+      expect(first.getState().byId.board).toBeUndefined();
+    } finally { finish(reply('First')); }
+    expect(await pending).toBe(true);
+    expect(first.getState().byId.board.connection.account).toBe('First');
+    expect(second.getState().byId.board.connection.account).toBe('Second');
+    expect(useGuestOauthStore.getState().byId.board).toBeUndefined();
+  });
+
   test('a slow status read cannot roll back a saved field, and a failed edit leaves it intact', async () => {
     const reply = (title: string) => Response.json({ connected: false, account: '', hasClient: false, settings: { title } });
     let finish: ((response: Response) => void) | undefined;

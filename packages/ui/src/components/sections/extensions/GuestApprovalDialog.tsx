@@ -47,6 +47,7 @@ const CAPABILITY_ROWS = {
 } satisfies Record<GuestCapability, { icon: IconName; titleKey: I18nKey; detailKey: I18nKey }>;
 
 type GuestApprovalDialogProps = {
+  machineName?: string;
   guest: InstalledGuest | null;
   busy: boolean;
   onApprove: (guest: InstalledGuest) => void;
@@ -55,7 +56,7 @@ type GuestApprovalDialogProps = {
   onDismiss: () => void;
 };
 
-export const GuestApprovalDialog: React.FC<GuestApprovalDialogProps> = ({ guest, busy, onApprove, onDecline, onLater, onDismiss }) => {
+export const GuestApprovalDialog: React.FC<GuestApprovalDialogProps> = ({ guest, machineName, busy, onApprove, onDecline, onLater, onDismiss }) => {
   const { t } = useI18n();
   const requested = guest?.capabilities.requested ?? [];
   const listedFor = (capability: GuestCapability): string[] => {
@@ -85,7 +86,7 @@ export const GuestApprovalDialog: React.FC<GuestApprovalDialogProps> = ({ guest,
     >
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>{t('settings.extensions.dialog.approveTitle', { name: guest?.name ?? '' })}</DialogTitle>
+          <DialogTitle>{t('settings.extensions.dialog.approveTitle', { name: guest?.name ?? '' })}{machineName && <> · <bdi>{machineName}</bdi></>}</DialogTitle>
           <DialogDescription>
             {t('settings.extensions.dialog.approveDescription', {
               name: guest?.name ?? '',

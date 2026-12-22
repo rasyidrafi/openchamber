@@ -88,6 +88,38 @@ afterAll(async () => {
     else Reflect.deleteProperty(globalThis, key);
   }
 });
+test('the selected machine owns catalog reads and installs even with another remote checkout active', async () => {
+  const previous = useDirectoryStore.getState().currentDirectory;
+  const reads: (string | null | undefined)[] = [];
+  const writes: (string | null | undefined)[] = [];
+  useDirectoryStore.setState({ currentDirectory: '/nodes/bbbbbbbbbbbb/project' });
+  useMcpConfigStore.setState({
+    loadMcpConfigs: async options => { reads.push(options?.directory); return true; },
+    createMcp: async (_, directory) => { writes.push(directory); return { ok: true }; },
+  });
+  const requests = spyOn(globalThis, 'fetch').mockImplementation(async () => Response.json({ entries: [], files: [], guests: [] }));
+  try {
+    for (const machine of ['aaaaaaaaaaaa', 'local']) {
+      await act(async () => {
+        useUIStore.setState({ integrationsCatalogMachine: machine });
+        root.render(<I18nProvider><IntegrationsCatalogView /></I18nProvider>);
+      });
+      const body = browser.document.body;
+      const card = findClickable([...body.querySelectorAll('main [role="button"]')], 'Redocly');
+      if (!card) throw new Error('Redocly card missing');
+      await act(async () => card.click());
+      const install = [...body.querySelectorAll('button')].find(button => button.textContent?.trim() === 'Install');
+      if (!(install instanceof HTMLElement)) throw new Error('Install button missing');
+      await act(async () => install.click());
+    }
+    expect(reads).toEqual(['/nodes/aaaaaaaaaaaa@settings', null]);
+    expect(writes).toEqual(reads);
+  } finally {
+    requests.mockRestore();
+    await act(async () => useDirectoryStore.setState({ currentDirectory: previous }));
+  }
+});
+
 test('the catalog lists entries, filters by category and opens a detail page on click', async () => {
   useMcpConfigStore.setState({
     mcpServers: [{

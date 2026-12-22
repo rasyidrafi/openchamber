@@ -236,9 +236,7 @@ type PostBody =
   | ReviewBody
   | MutationBody;
 
-interface WebSourceControlAPIOptions {
-  fetch?: SourceControlFetch;
-}
+type WebSourceControlAPIOptions = { fetch?: SourceControlFetch; machine?: boolean };
 
 
 type InstanceFormat = SourceControlProviderDescriptor['instances']['format'];
@@ -1192,7 +1190,7 @@ export const createWebSourceControlAPI = (options: WebSourceControlAPIOptions = 
     },
     providers: async () => {
       const descriptors = await fetchSourceControlProviders(fetch);
-      rememberProviderInstances(descriptors);
+      if (!options.machine) rememberProviderInstances(descriptors);
       return descriptors;
     },
     authInstances: async (directory) => {

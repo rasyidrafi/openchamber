@@ -376,7 +376,10 @@ export const SettingsCheckboxRow: React.FC<SettingsCheckboxRowProps> = ({
       tabIndex={disabled ? -1 : 0}
       aria-pressed={checked}
       aria-disabled={disabled || undefined}
-      onClick={toggle}
+      onClick={(event) => {
+        if (!(event.target instanceof Element) || !event.currentTarget.contains(event.target) || event.target.closest('button')) return;
+        toggle();
+      }}
       onKeyDown={(event) => {
         if (event.target !== event.currentTarget) return;
         if (event.key === ' ' || event.key === 'Enter') {

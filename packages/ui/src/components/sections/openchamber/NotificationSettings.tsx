@@ -13,7 +13,10 @@ import { useI18n } from '@/lib/i18n';
 import { JevAccessNote } from '@/components/sections/classification/JevAccessNote';
 import { useJevBlockedByEnterprise } from '@/stores/useEnterprisePolicyStore';
 import { useMachinesAllowed } from '@/components/session/sidebar/list/useMachineProjects';
-import { useExtensionNotificationSettings } from './useExtensionNotificationSettings';
+import { useExtensionNotificationSettings } from '@/hooks/useExtensionNotificationSettings';
+import { SettingsLoading } from '../shared/SettingsSection';
+import { MachineScope, ScopeTabs } from './MachineScope';
+import { useHasPairedMachines } from '@/hooks/useMachines';
 import {
   SettingsSection,
   SettingsTwoColumn,
@@ -101,7 +104,7 @@ export const NotificationSettings: React.FC = () => {
   const [pushSubscribed, setPushSubscribed] = React.useState(false);
   const [pushBusy, setPushBusy] = React.useState(false);
   const pushBusyBlink = useWaitingBlink(pushBusy);
-  const { notifyGuests, busyGuestId, toggleGuestNotify } = useExtensionNotificationSettings(isVSCode);
+  const paired = useHasPairedMachines();
 
   React.useEffect(() => {
     if (!isBrowser) {
@@ -486,8 +489,7 @@ export const NotificationSettings: React.FC = () => {
     }
   };
 
-  return (
-    <>
+  const delivery = (
         <SettingsSection
           settingsItem="notifications.delivery"
           title={t('settings.notifications.page.delivery.title')}
@@ -564,7 +566,8 @@ export const NotificationSettings: React.FC = () => {
           )}
         </SettingsSection>
 
-        {(popupsOn || !isVSCode) && (
+  );
+  const events = (popupsOn || !isVSCode) && (
           <SettingsSection
             settingsItem="notifications.events"
             title={t('settings.notifications.page.events.title')}
@@ -644,32 +647,8 @@ export const NotificationSettings: React.FC = () => {
               )}
             </div>
           </SettingsSection>
-        )}
-
-        {notifyGuests.length > 0 && (
-          <SettingsSection
-            settingsItem="notifications.extensions"
-            title={t('settings.notifications.extensions.title')}
-            info={t('settings.notifications.extensions.info')}
-          >
-            <div className={SETTINGS_OPTION_STACK_CLASS}>
-              {notifyGuests.map((guest) => (
-                <SettingsCheckboxRow
-                  key={guest.id}
-                  checked={guest.notifyEnabled === true}
-                  disabled={busyGuestId === guest.id}
-                  onChange={(checked) => {
-                    void toggleGuestNotify(guest.id, checked);
-                  }}
-                  label={guest.name}
-                  ariaLabel={t('settings.notifications.extensions.toggleAria', { name: guest.name })}
-                />
-              ))}
-            </div>
-          </SettingsSection>
-        )}
-
-        {isBrowser && (
+  );
+  const push = isBrowser && (
           <SettingsSection
             settingsItem="notifications.push"
             title={t('settings.notifications.page.push.title')}
@@ -695,9 +674,8 @@ export const NotificationSettings: React.FC = () => {
               }
             />
           </SettingsSection>
-        )}
-
-        {nativeNotificationsEnabled && canShowNotifications && !isNativeApp && (
+  );
+  const templates = nativeNotificationsEnabled && canShowNotifications && !isNativeApp && (
         <SettingsSection
           title={t('settings.notifications.page.template.title')}
           info={showsMachineName ? t('settings.notifications.page.template.machineNameInfo') : undefined}
@@ -748,7 +726,30 @@ export const NotificationSettings: React.FC = () => {
             ))}
           </SettingsTwoColumn>
         </SettingsSection>
-        )}
-    </>
   );
+  if (isVSCode || !paired) return <>{delivery}{events}{!isVSCode && <NotificationChannels machine="local" />}{push}{templates}</>;
+  return <ScopeTabs page="notifications" tabs={[
+    { label: t('settings.scope.delivery'), content: <>{delivery}{push}</> },
+    { label: t('settings.scope.events'), content: events },
+    { label: t('settings.scope.templates'), content: templates, hidden: !templates },
+    { label: t('settings.scope.channels'), content: <ScopedChannels /> },
+  ]} />;
 };
+
+function ScopedChannels() {
+  return <MachineScope>{target => <NotificationChannels machine={target.machine} showEmpty />}</MachineScope>;
+}
+
+function NotificationChannels({ machine, showEmpty }: { machine: string; showEmpty?: boolean }) {
+  const { t } = useI18n();
+  const { notifyGuests, busyGuestId, toggleGuestNotify, status, failure, reload } = useExtensionNotificationSettings(machine);
+  if (!notifyGuests.length && !showEmpty) return null;
+  return <SettingsSection settingsItem="notifications.extensions" title={t('settings.notifications.extensions.title')} info={t('settings.notifications.extensions.info')}>
+    {status === 'loading' || status === 'idle' ? <SettingsLoading /> : failure || status !== 'ready' ? <p role="alert">{t('common.unavailable')} <Button variant="outline" size="sm" onClick={() => void reload()}>{t('settings.machines.retry')}</Button></p>
+      : !notifyGuests.length ? <p className="typography-ui-label text-muted-foreground">{t('settings.scope.empty')}</p>
+        : <div className={SETTINGS_OPTION_STACK_CLASS}>{notifyGuests.map(guest => <SettingsCheckboxRow
+          key={guest.id} checked={guest.notifyEnabled === true} disabled={busyGuestId !== null}
+          onChange={checked => void toggleGuestNotify(guest.id, checked)} label={guest.name}
+          ariaLabel={t('settings.notifications.extensions.toggleAria', { name: guest.name })} />)}</div>}
+  </SettingsSection>;
+}

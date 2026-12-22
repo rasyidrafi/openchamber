@@ -3,7 +3,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useConfirmDialog } from '@/components/ui/confirm-dialog';
 import { ProviderIcon } from '@/components/sourceControl/ProviderIcon';
-import { getRegisteredRuntimeAPIs } from '@/contexts/runtimeAPIRegistry';
+import { useIntegrationAccounts } from './integrationScope';
+import { useStore } from 'zustand';
 import { useI18n } from '@/lib/i18n';
 import type { SourceControlIdentity } from '@/lib/api/types';
 import { isTransientSourceControlAuthStatus } from '@/lib/source-control/identity';
@@ -14,7 +15,7 @@ import {
   SettingsControlGroup,
   SettingsFieldRow,
 } from '@/components/sections/shared/SettingsSection';
-import { getSourceControlAuthKey, useSourceControlAuthStore } from '@/stores/useSourceControlAuthStore';
+import { getSourceControlAuthKey } from '@/stores/useSourceControlAuthStore';
 import { GitHubComAccountSection } from '@/components/sections/openchamber/GitHubComAccountSection';
 import { ProviderInstanceAccounts } from '@/components/sections/openchamber/ProviderInstanceAccounts';
 import {
@@ -28,10 +29,11 @@ import { IntegrationCatalogCard } from './IntegrationCatalogCard';
 export const SourceControlProviderCard: React.FC<{ descriptor: SourceControlProviderDescriptor }> = ({ descriptor }) => {
   const { t } = useI18n();
   const insecureHttpConfirm = useConfirmDialog();
-  const sourceControl = getRegisteredRuntimeAPIs()?.sourceControl;
-  const identities = useSourceControlAuthStore((state) => state.identities);
-  const entries = useSourceControlAuthStore((state) => state.entries);
-  const refreshInstances = useSourceControlAuthStore((state) => state.refreshInstances);
+  const { api, source } = useIntegrationAccounts();
+  const sourceControl = api?.sourceControl;
+  const identities = useStore(source, (state) => state.identities);
+  const entries = useStore(source, (state) => state.entries);
+  const refreshInstances = useStore(source, (state) => state.refreshInstances);
   const [open, setOpen] = React.useState(false);
   const [pendingIdentity, setPendingIdentity] = React.useState<SourceControlIdentity | null>(null);
   const [instanceInput, setInstanceInput] = React.useState('');

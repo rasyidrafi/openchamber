@@ -13,6 +13,8 @@ import { useProjectsInSidebarOrder } from '@/components/session/sidebar/list/use
 import type { TrackerAPI, TrackerContainerMapping, TrackerMappingResult, TrackerProviderId } from '@/lib/api/types';
 import { trackerProjectContainers } from '@/lib/trackers/projectMapping';
 import { trackerSettingsCopy } from './trackerSettingsCopy';
+import { ExtensionScope } from '../extensions/extensionScope';
+import { machineProjects, type MachineProjects } from '@/lib/machineProjects';
 
 type MappingView = { defaultProjectPath: string | null; containers: TrackerContainerMapping[] };
 
@@ -36,22 +38,26 @@ export function TrackerProjectMapping({
 }) {
   const { t } = useI18n();
   const copy = trackerSettingsCopy(providerId).mapping;
-  const projects = useProjectsInSidebarOrder(useProjectsStore((state) => state.projects));
+  const { machine, directory } = React.useContext(ExtensionScope);
+  const local = useProjectsInSidebarOrder(useProjectsStore((state) => state.projects));
+  const [remote, setRemote] = React.useState<MachineProjects['projects']>();
+  const projects = directory ? remote ?? [] : local;
   const [mapping, setMapping] = React.useState<MappingView | null>(null);
   const [loadFailed, setLoadFailed] = React.useState(false);
   const [isSaving, setIsSaving] = React.useState(false);
 
   React.useEffect(() => {
     let cancelled = false;
-    void trackers.mappingGet(providerId).then((result) => {
+    void Promise.all([trackers.mappingGet(providerId), directory ? machineProjects(machine) : undefined]).then(([result, list]) => {
       if (cancelled) return;
+      setRemote(list?.projects);
       setMapping(toView(result));
       setLoadFailed(false);
     }).catch(() => {
       if (!cancelled) setLoadFailed(true);
     });
     return () => { cancelled = true; };
-  }, [accountId, providerId, trackers]);
+  }, [accountId, directory, machine, providerId, trackers]);
 
   const saveMapping = React.useCallback(async (next: MappingView) => {
     const containerProjectPaths: { [containerId: string]: string } = {};

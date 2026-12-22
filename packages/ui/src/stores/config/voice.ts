@@ -304,6 +304,7 @@ export const createVoiceSettings: ConfigSlice<
 
     setVoiceProvider: (provider: VoiceProvider) => {
         set({ voiceProvider: provider });
+        void updateDesktopSettings({ voiceProvider: provider });
         if (typeof window !== 'undefined') {
             localStorage.setItem('voiceProvider', provider);
         }
@@ -342,6 +343,7 @@ export const createVoiceSettings: ConfigSlice<
 
     setLocalTtsVoiceId: (voiceId: number) => {
         set({ localTtsVoiceId: voiceId });
+        void updateDesktopSettings({ localTtsVoiceId: voiceId });
         if (typeof window !== 'undefined') {
             localStorage.setItem('localTtsVoiceId', String(voiceId));
         }
@@ -349,6 +351,7 @@ export const createVoiceSettings: ConfigSlice<
 
     setLocalTtsModelId: (modelId: string) => {
         set({ localTtsModelId: modelId });
+        void updateDesktopSettings({ localTtsModelId: modelId });
         if (typeof window !== 'undefined') {
             localStorage.setItem('localTtsModelId', modelId);
         }
@@ -370,6 +373,7 @@ export const createVoiceSettings: ConfigSlice<
 
     setOpenaiVoice: (voice: string) => {
         set({ openaiVoice: voice });
+        void updateDesktopSettings({ openaiVoice: voice });
         if (typeof window !== 'undefined') {
             localStorage.setItem('openaiVoice', voice);
         }
@@ -406,6 +410,7 @@ export const createVoiceSettings: ConfigSlice<
 
     setOpenaiCompatibleUrl: (url: string) => {
         set({ openaiCompatibleUrl: url });
+        void updateDesktopSettings({ openaiCompatibleUrl: url });
         if (typeof window !== 'undefined') {
             localStorage.setItem('openaiCompatibleUrl', url);
         }
@@ -414,6 +419,7 @@ export const createVoiceSettings: ConfigSlice<
 
     setOpenaiCompatibleVoice: (voice: string) => {
         set({ openaiCompatibleVoice: voice });
+        void updateDesktopSettings({ openaiCompatibleVoice: voice });
         if (typeof window !== 'undefined') {
             localStorage.setItem('openaiCompatibleVoice', voice);
         }
@@ -421,6 +427,7 @@ export const createVoiceSettings: ConfigSlice<
 
     setOpenaiCompatibleTtsModel: (model: string) => {
         set({ openaiCompatibleTtsModel: model });
+        void updateDesktopSettings({ openaiCompatibleTtsModel: model });
         if (typeof window !== 'undefined') {
             localStorage.setItem('openaiCompatibleTtsModel', model);
         }
@@ -428,12 +435,14 @@ export const createVoiceSettings: ConfigSlice<
 
     setOpencodeTtsModel: (model: string, voice: string) => {
         set({ opencodeTtsModel: model, opencodeTtsVoice: voice });
+        void updateDesktopSettings({ opencodeTtsModel: model, opencodeTtsVoice: voice });
         getSafeStorage().setItem('opencodeTtsModel', model);
         getSafeStorage().setItem('opencodeTtsVoice', voice);
     },
 
     setOpencodeTtsVoice: (voice: string) => {
         set({ opencodeTtsVoice: voice });
+        void updateDesktopSettings({ opencodeTtsVoice: voice });
         getSafeStorage().setItem('opencodeTtsVoice', voice);
     },
 

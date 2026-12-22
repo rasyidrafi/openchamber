@@ -16,7 +16,7 @@ export { customProviderIcon } from './provider-appearance-settings.js';
 import { sanitizeChatActivitySettings } from './settings-chat-activity.js';
 import { sanitizeSelectionQuickReplies } from './settings-selection-quick-replies.js';
 import { sanitizeOutboundProxySettings } from './settings-outbound-proxy.js';
-import { sanitizeDictationSettings } from './settings-dictation.js';
+import { sanitizeDictationSettings, type SpeechSetting } from './settings-dictation.js';
 import { sanitizeChatEnumSettings, type ChatEnumSettings } from './settings-chat-enums.js';
 import { sanitizeChangesViewSettings, type ChangesViewSettings } from './settings-changes-view.js';
 import { sanitizeMachineSettings } from './settings-machines.js';
@@ -132,7 +132,7 @@ type BooleanSettingsKey =
   | 'filesViewShowGitignored' | 'reportUsage' | 'responseStyleEnabled' | 'dictationEnabled' | 'dictationAutoSend'
   | 'sttCorrectTranscript' | (typeof ACCEPTED_BOOLEAN_KEYS)[number];
 
-type StringSettingsKey =
+type StringSettingsKey = SpeechSetting
   | 'themeId' | 'locale' | 'lightThemeId' | 'darkThemeId' | 'splashBgLight' | 'splashFgLight' | 'splashBgDark'
   | 'splashFgDark' | 'lastDirectory' | 'homeDirectory' | 'opencodeBinary' | 'outboundProxyUrl' | 'desktopUiPassword' | 'activeProjectId'
   | 'uiFont' | 'monoFont' | 'customUiFont' | 'customMonoFont' | 'uiFontWeight' | 'githubClientId' | 'githubScopes'
@@ -151,7 +151,7 @@ type ClearableStringSettingsKey =
 
 type NumberSettingsKey =
   | 'inputHistoryLimit' | 'sidebarSessionBatchSize' | 'liveBrowserTabLimit' | 'sessionGoalMaxAutoTurns'
-  | 'sessionGoalDefaultBudget' | 'sessionCostWarnThreshold' | 'sessionCostCriticalThreshold' | 'sessionWorkAutoDoneDays' | 'summaryThreshold' | 'summaryLength' | 'maxLastMessageLength' | 'autoDeleteAfterDays' | 'nodeAgentSlots'
+  | 'sessionGoalDefaultBudget' | 'sessionCostWarnThreshold' | 'sessionCostCriticalThreshold' | 'sessionWorkAutoDoneDays' | 'summaryThreshold' | 'summaryLength' | 'maxLastMessageLength' | 'autoDeleteAfterDays' | 'nodeAgentSlots' | 'localTtsVoiceId'
   | 'tunnelSessionTtlMs' | 'tunnelHttpsPort' | 'fontSize' | 'chatFontSize' | 'chatLineHeight' | 'terminalFontSize' | 'editorFontSize'
   | 'padding' | 'cornerRadius' | 'inputBarOffset';
 

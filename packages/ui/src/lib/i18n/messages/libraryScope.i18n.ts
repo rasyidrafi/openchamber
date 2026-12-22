@@ -1,5 +1,6 @@
 export const libraryScopeI18n = {
   en: {
+    'settings.scope.delivery': 'Delivery', 'settings.scope.events': 'Events', 'settings.scope.templates': 'Templates', 'settings.scope.channels': 'Channels', 'settings.scope.connections': 'Connections', 'settings.scope.preferences': 'Preferences',
     'settings.providers.scope.project': 'View project configuration', 'settings.providers.scope.global': 'Back to global',
     'settings.scope.devices': 'Device access', 'settings.scope.chooseAccess': 'Select a machine above to see who can use it.', 'settings.scope.disconnect': 'To disconnect {name}, remove it from Machines on {hub}.',
     'settings.scope.applying': 'Applying settings for', 'settings.scope.mixed': 'Mixed', 'settings.scope.useHub': 'Use Hub value', 'settings.scope.hint': 'Values differ across machines', 'settings.scope.rename': 'Rename machine', 'settings.scope.hostname': 'Only the OpenChamber name changes. The hostname stays {name}.', 'settings.scope.access': 'Who can use {name}', 'settings.scope.on': 'On', 'settings.scope.empty': 'Not set',
@@ -7,6 +8,7 @@ export const libraryScopeI18n = {
     'settings.library.scope.settingsFor': 'Settings for', 'settings.library.scope.across': 'across', 'settings.library.scope.on': 'on', 'settings.library.scope.globalDefaults': 'Global defaults', 'settings.library.scope.projectOverrides': 'Project overrides',
   },
   ar: {
+    'settings.scope.delivery': 'التسليم', 'settings.scope.events': 'الأحداث', 'settings.scope.templates': 'القوالب', 'settings.scope.channels': 'القنوات', 'settings.scope.connections': 'الاتصالات', 'settings.scope.preferences': 'التفضيلات',
     'settings.providers.scope.project': 'عرض إعدادات المشروع', 'settings.providers.scope.global': 'العودة إلى الإعدادات العامة',
     'settings.scope.devices': 'وصول الأجهزة', 'settings.scope.chooseAccess': 'اختر جهازًا أعلاه لمعرفة من يمكنه استخدامه.', 'settings.scope.disconnect': 'لقطع اتصال {name}، أزله من قائمة الأجهزة على {hub}.',
     'settings.scope.applying': 'تطبيق الإعدادات على', 'settings.scope.mixed': 'مختلط', 'settings.scope.useHub': 'استخدام قيمة المركز', 'settings.scope.hint': 'تختلف القيم بين الأجهزة', 'settings.scope.rename': 'إعادة تسمية الجهاز', 'settings.scope.hostname': 'يتغير الاسم في OpenChamber فقط. يبقى اسم المضيف {name}.', 'settings.scope.access': 'من يمكنه استخدام {name}', 'settings.scope.on': 'مفعّل', 'settings.scope.empty': 'غير محدد',
@@ -14,6 +16,7 @@ export const libraryScopeI18n = {
     'settings.library.scope.settingsFor': 'إعدادات', 'settings.library.scope.across': 'عبر', 'settings.library.scope.on': 'على', 'settings.library.scope.globalDefaults': 'الإعدادات الافتراضية العامة', 'settings.library.scope.projectOverrides': 'الإعدادات المخصصة للمشروع',
   },
   de: {
+    'settings.scope.delivery': 'Zustellung', 'settings.scope.events': 'Ereignisse', 'settings.scope.templates': 'Vorlagen', 'settings.scope.channels': 'Kanäle', 'settings.scope.connections': 'Verbindungen', 'settings.scope.preferences': 'Einstellungen',
     'settings.providers.scope.project': 'Projektkonfiguration anzeigen', 'settings.providers.scope.global': 'Zurück zu globalen Einstellungen',
     'settings.scope.devices': 'Gerätezugriff', 'settings.scope.chooseAccess': 'Wähle oben einen Rechner aus, um zu sehen, wer ihn nutzen darf.', 'settings.scope.disconnect': 'Um die Verbindung zu {name} zu trennen, entferne den Rechner auf {hub} unter „Rechner“.',
     'settings.scope.applying': 'Einstellungen anwenden für', 'settings.scope.mixed': 'Gemischt', 'settings.scope.useHub': 'Hub-Wert übernehmen', 'settings.scope.hint': 'Die Werte unterscheiden sich je nach Rechner', 'settings.scope.rename': 'Rechner umbenennen', 'settings.scope.hostname': 'Nur der Name in OpenChamber ändert sich. Der Hostname bleibt {name}.', 'settings.scope.access': 'Wer {name} nutzen darf', 'settings.scope.on': 'Ein', 'settings.scope.empty': 'Nicht festgelegt',
@@ -21,6 +24,7 @@ export const libraryScopeI18n = {
     'settings.library.scope.settingsFor': 'Einstellungen für', 'settings.library.scope.across': 'auf', 'settings.library.scope.on': 'auf', 'settings.library.scope.globalDefaults': 'Globale Standardwerte', 'settings.library.scope.projectOverrides': 'Projektspezifische Einstellungen',
   },
   es: {
+    'settings.scope.delivery': 'Entrega', 'settings.scope.events': 'Eventos', 'settings.scope.templates': 'Plantillas', 'settings.scope.channels': 'Canales', 'settings.scope.connections': 'Conexiones', 'settings.scope.preferences': 'Preferencias',
     'settings.providers.scope.project': 'Ver configuración del proyecto', 'settings.providers.scope.global': 'Volver a la configuración global',
     'settings.scope.devices': 'Acceso de dispositivos', 'settings.scope.chooseAccess': 'Selecciona una máquina arriba para ver quién puede usarla.', 'settings.scope.disconnect': 'Para desconectar {name}, elimínala de Máquinas en {hub}.',
     'settings.scope.applying': 'Aplicar ajustes a', 'settings.scope.mixed': 'Mixto', 'settings.scope.useHub': 'Usar valor del Hub', 'settings.scope.hint': 'Los valores varían entre equipos', 'settings.scope.rename': 'Cambiar nombre del equipo', 'settings.scope.hostname': 'Solo cambia el nombre en OpenChamber. El nombre de host sigue siendo {name}.', 'settings.scope.access': 'Quién puede usar {name}', 'settings.scope.on': 'Activado', 'settings.scope.empty': 'Sin definir',
@@ -28,6 +32,7 @@ export const libraryScopeI18n = {
     'settings.library.scope.settingsFor': 'Ajustes de', 'settings.library.scope.across': 'en', 'settings.library.scope.on': 'en', 'settings.library.scope.globalDefaults': 'Valores globales predeterminados', 'settings.library.scope.projectOverrides': 'Ajustes específicos del proyecto',
   },
   fr: {
+    'settings.scope.delivery': 'Envoi', 'settings.scope.events': 'Événements', 'settings.scope.templates': 'Modèles', 'settings.scope.channels': 'Canaux', 'settings.scope.connections': 'Connexions', 'settings.scope.preferences': 'Préférences',
     'settings.providers.scope.project': 'Voir la configuration du projet', 'settings.providers.scope.global': 'Revenir aux réglages globaux',
     'settings.scope.devices': 'Accès des appareils', 'settings.scope.chooseAccess': 'Sélectionnez une machine ci-dessus pour voir qui peut l’utiliser.', 'settings.scope.disconnect': 'Pour déconnecter {name}, retirez-la de la liste des machines sur {hub}.',
     'settings.scope.applying': 'Appliquer les paramètres à', 'settings.scope.mixed': 'Mixte', 'settings.scope.useHub': 'Utiliser la valeur du Hub', 'settings.scope.hint': 'Les valeurs diffèrent selon la machine', 'settings.scope.rename': 'Renommer la machine', 'settings.scope.hostname': 'Seul le nom dans OpenChamber change. Le nom d’hôte reste {name}.', 'settings.scope.access': 'Qui peut utiliser {name}', 'settings.scope.on': 'Activé', 'settings.scope.empty': 'Non défini',
@@ -35,6 +40,7 @@ export const libraryScopeI18n = {
     'settings.library.scope.settingsFor': 'Paramètres pour', 'settings.library.scope.across': 'sur', 'settings.library.scope.on': 'sur', 'settings.library.scope.globalDefaults': 'Valeurs globales par défaut', 'settings.library.scope.projectOverrides': 'Paramètres propres au projet',
   },
   gl: {
+    'settings.scope.delivery': 'Entrega', 'settings.scope.events': 'Eventos', 'settings.scope.templates': 'Modelos', 'settings.scope.channels': 'Canles', 'settings.scope.connections': 'Conexións', 'settings.scope.preferences': 'Preferencias',
     'settings.providers.scope.project': 'Ver a configuración do proxecto', 'settings.providers.scope.global': 'Volver á configuración global',
     'settings.scope.devices': 'Acceso dos dispositivos', 'settings.scope.chooseAccess': 'Selecciona unha máquina arriba para ver quen pode usala.', 'settings.scope.disconnect': 'Para desconectar {name}, retíraa de Máquinas en {hub}.',
     'settings.scope.applying': 'Aplicar axustes a', 'settings.scope.mixed': 'Mixto', 'settings.scope.useHub': 'Usar o valor do Hub', 'settings.scope.hint': 'Os valores varían entre equipos', 'settings.scope.rename': 'Renomear equipo', 'settings.scope.hostname': 'Só cambia o nome en OpenChamber. O nome do servidor segue sendo {name}.', 'settings.scope.access': 'Quen pode usar {name}', 'settings.scope.on': 'Activado', 'settings.scope.empty': 'Sen definir',
@@ -42,6 +48,7 @@ export const libraryScopeI18n = {
     'settings.library.scope.settingsFor': 'Axustes de', 'settings.library.scope.across': 'en', 'settings.library.scope.on': 'en', 'settings.library.scope.globalDefaults': 'Valores globais predeterminados', 'settings.library.scope.projectOverrides': 'Axustes específicos do proxecto',
   },
   he: {
+    'settings.scope.delivery': 'מסירה', 'settings.scope.events': 'אירועים', 'settings.scope.templates': 'תבניות', 'settings.scope.channels': 'ערוצים', 'settings.scope.connections': 'חיבורים', 'settings.scope.preferences': 'העדפות',
     'settings.providers.scope.project': 'הצגת הגדרות הפרויקט', 'settings.providers.scope.global': 'חזרה להגדרות הכלליות',
     'settings.scope.devices': 'גישת מכשירים', 'settings.scope.chooseAccess': 'יש לבחור מחשב למעלה כדי לראות מי יכול להשתמש בו.', 'settings.scope.disconnect': 'כדי לנתק את {name}, יש להסיר אותו מרשימת המחשבים ב־{hub}.',
     'settings.scope.applying': 'החלת הגדרות עבור', 'settings.scope.mixed': 'מעורב', 'settings.scope.useHub': 'שימוש בערך של המרכז', 'settings.scope.hint': 'הערכים שונים בין המחשבים', 'settings.scope.rename': 'שינוי שם המחשב', 'settings.scope.hostname': 'רק השם ב־OpenChamber משתנה. שם המארח נשאר {name}.', 'settings.scope.access': 'מי יכול להשתמש ב־{name}', 'settings.scope.on': 'פעיל', 'settings.scope.empty': 'לא הוגדר',
@@ -49,6 +56,7 @@ export const libraryScopeI18n = {
     'settings.library.scope.settingsFor': 'הגדרות עבור', 'settings.library.scope.across': 'בקרב', 'settings.library.scope.on': 'במחשב', 'settings.library.scope.globalDefaults': 'ברירות מחדל כלליות', 'settings.library.scope.projectOverrides': 'הגדרות ייחודיות לפרויקט',
   },
   it: {
+    'settings.scope.delivery': 'Consegna', 'settings.scope.events': 'Eventi', 'settings.scope.templates': 'Modelli', 'settings.scope.channels': 'Canali', 'settings.scope.connections': 'Connessioni', 'settings.scope.preferences': 'Preferenze',
     'settings.providers.scope.project': 'Mostra configurazione del progetto', 'settings.providers.scope.global': 'Torna alle impostazioni globali',
     'settings.scope.devices': 'Accesso dei dispositivi', 'settings.scope.chooseAccess': 'Seleziona una macchina sopra per vedere chi può usarla.', 'settings.scope.disconnect': 'Per disconnettere {name}, rimuovila da Macchine su {hub}.',
     'settings.scope.applying': 'Applica impostazioni a', 'settings.scope.mixed': 'Misto', 'settings.scope.useHub': 'Usa valore del Hub', 'settings.scope.hint': 'I valori variano tra i computer', 'settings.scope.rename': 'Rinomina computer', 'settings.scope.hostname': 'Cambia solo il nome in OpenChamber. Il nome host resta {name}.', 'settings.scope.access': 'Chi può usare {name}', 'settings.scope.on': 'Attivo', 'settings.scope.empty': 'Non impostato',
@@ -56,6 +64,7 @@ export const libraryScopeI18n = {
     'settings.library.scope.settingsFor': 'Impostazioni per', 'settings.library.scope.across': 'su', 'settings.library.scope.on': 'su', 'settings.library.scope.globalDefaults': 'Valori predefiniti globali', 'settings.library.scope.projectOverrides': 'Impostazioni specifiche del progetto',
   },
   ja: {
+    'settings.scope.delivery': '配信', 'settings.scope.events': 'イベント', 'settings.scope.templates': 'テンプレート', 'settings.scope.channels': 'チャンネル', 'settings.scope.connections': '接続', 'settings.scope.preferences': '環境設定',
     'settings.providers.scope.project': 'プロジェクト設定を表示', 'settings.providers.scope.global': 'グローバル設定に戻る',
     'settings.scope.devices': 'デバイスのアクセス権', 'settings.scope.chooseAccess': '上でマシンを選択すると、利用できるユーザーを確認できます。', 'settings.scope.disconnect': '{name} の接続を解除するには、{hub} の「マシン」から削除してください。',
     'settings.scope.applying': '設定の適用先', 'settings.scope.mixed': '混在', 'settings.scope.useHub': 'ハブの値を使用', 'settings.scope.hint': 'マシン間で値が異なります', 'settings.scope.rename': 'マシン名を変更', 'settings.scope.hostname': 'OpenChamber の表示名のみ変更します。ホスト名は {name} のままです。', 'settings.scope.access': '{name} を利用できるユーザー', 'settings.scope.on': 'オン', 'settings.scope.empty': '未設定',
@@ -63,6 +72,7 @@ export const libraryScopeI18n = {
     'settings.library.scope.settingsFor': '設定対象：', 'settings.library.scope.across': '対象マシン：', 'settings.library.scope.on': '対象マシン：', 'settings.library.scope.globalDefaults': 'グローバルの既定値', 'settings.library.scope.projectOverrides': 'プロジェクト固有の設定',
   },
   ko: {
+    'settings.scope.delivery': '전송', 'settings.scope.events': '이벤트', 'settings.scope.templates': '템플릿', 'settings.scope.channels': '채널', 'settings.scope.connections': '연결', 'settings.scope.preferences': '환경설정',
     'settings.providers.scope.project': '프로젝트 설정 보기', 'settings.providers.scope.global': '전역 설정으로 돌아가기',
     'settings.scope.devices': '기기 접근 권한', 'settings.scope.chooseAccess': '위에서 머신을 선택하면 누가 사용할 수 있는지 확인할 수 있습니다.', 'settings.scope.disconnect': '{name} 연결을 끊으려면 {hub}의 머신 목록에서 삭제하세요.',
     'settings.scope.applying': '설정 적용 대상', 'settings.scope.mixed': '혼합', 'settings.scope.useHub': '허브 값 사용', 'settings.scope.hint': '컴퓨터마다 값이 다릅니다', 'settings.scope.rename': '컴퓨터 이름 변경', 'settings.scope.hostname': 'OpenChamber의 이름만 변경됩니다. 호스트 이름은 {name} 그대로입니다.', 'settings.scope.access': '{name} 사용 권한', 'settings.scope.on': '켜짐', 'settings.scope.empty': '미설정',
@@ -70,6 +80,7 @@ export const libraryScopeI18n = {
     'settings.library.scope.settingsFor': '설정 대상:', 'settings.library.scope.across': '적용할 컴퓨터:', 'settings.library.scope.on': '적용할 컴퓨터:', 'settings.library.scope.globalDefaults': '전역 기본값', 'settings.library.scope.projectOverrides': '프로젝트별 설정',
   },
   nl: {
+    'settings.scope.delivery': 'Bezorging', 'settings.scope.events': 'Gebeurtenissen', 'settings.scope.templates': 'Sjablonen', 'settings.scope.channels': 'Kanalen', 'settings.scope.connections': 'Verbindingen', 'settings.scope.preferences': 'Voorkeuren',
     'settings.providers.scope.project': 'Projectconfiguratie bekijken', 'settings.providers.scope.global': 'Terug naar algemene instellingen',
     'settings.scope.devices': 'Apparaattoegang', 'settings.scope.chooseAccess': 'Selecteer hierboven een machine om te zien wie deze kan gebruiken.', 'settings.scope.disconnect': 'Verwijder {name} uit Machines op {hub} om de verbinding te verbreken.',
     'settings.scope.applying': 'Instellingen toepassen op', 'settings.scope.mixed': 'Gemengd', 'settings.scope.useHub': 'Hubwaarde gebruiken', 'settings.scope.hint': 'Waarden verschillen per computer', 'settings.scope.rename': 'Computer hernoemen', 'settings.scope.hostname': 'Alleen de naam in OpenChamber verandert. De hostnaam blijft {name}.', 'settings.scope.access': 'Wie mag {name} gebruiken', 'settings.scope.on': 'Aan', 'settings.scope.empty': 'Niet ingesteld',
@@ -77,6 +88,7 @@ export const libraryScopeI18n = {
     'settings.library.scope.settingsFor': 'Instellingen voor', 'settings.library.scope.across': 'op', 'settings.library.scope.on': 'op', 'settings.library.scope.globalDefaults': 'Algemene standaardwaarden', 'settings.library.scope.projectOverrides': 'Projectspecifieke instellingen',
   },
   pl: {
+    'settings.scope.delivery': 'Dostarczanie', 'settings.scope.events': 'Zdarzenia', 'settings.scope.templates': 'Szablony', 'settings.scope.channels': 'Kanały', 'settings.scope.connections': 'Połączenia', 'settings.scope.preferences': 'Preferencje',
     'settings.providers.scope.project': 'Pokaż konfigurację projektu', 'settings.providers.scope.global': 'Wróć do ustawień globalnych',
     'settings.scope.devices': 'Dostęp urządzeń', 'settings.scope.chooseAccess': 'Wybierz powyżej maszynę, aby zobaczyć, kto może jej używać.', 'settings.scope.disconnect': 'Aby rozłączyć {name}, usuń tę maszynę z listy maszyn na {hub}.',
     'settings.scope.applying': 'Zastosuj ustawienia dla', 'settings.scope.mixed': 'Różne', 'settings.scope.useHub': 'Użyj wartości z centrali', 'settings.scope.hint': 'Wartości różnią się między komputerami', 'settings.scope.rename': 'Zmień nazwę komputera', 'settings.scope.hostname': 'Zmienia się tylko nazwa w OpenChamber. Nazwa hosta pozostaje taka sama: {name}.', 'settings.scope.access': 'Kto może korzystać z {name}', 'settings.scope.on': 'Włączone', 'settings.scope.empty': 'Nie ustawiono',
@@ -84,6 +96,7 @@ export const libraryScopeI18n = {
     'settings.library.scope.settingsFor': 'Ustawienia dla', 'settings.library.scope.across': 'na komputerach:', 'settings.library.scope.on': 'na komputerze:', 'settings.library.scope.globalDefaults': 'Globalne wartości domyślne', 'settings.library.scope.projectOverrides': 'Ustawienia właściwe dla projektu',
   },
   'pt-BR': {
+    'settings.scope.delivery': 'Entrega', 'settings.scope.events': 'Eventos', 'settings.scope.templates': 'Modelos', 'settings.scope.channels': 'Canais', 'settings.scope.connections': 'Conexões', 'settings.scope.preferences': 'Preferências',
     'settings.providers.scope.project': 'Ver configuração do projeto', 'settings.providers.scope.global': 'Voltar às configurações globais',
     'settings.scope.devices': 'Acesso de dispositivos', 'settings.scope.chooseAccess': 'Selecione uma máquina acima para ver quem pode usá-la.', 'settings.scope.disconnect': 'Para desconectar {name}, remova a máquina da lista em {hub}.',
     'settings.scope.applying': 'Aplicar configurações a', 'settings.scope.mixed': 'Misto', 'settings.scope.useHub': 'Usar valor do Hub', 'settings.scope.hint': 'Os valores variam entre máquinas', 'settings.scope.rename': 'Renomear máquina', 'settings.scope.hostname': 'Só o nome no OpenChamber muda. O nome do host continua sendo {name}.', 'settings.scope.access': 'Quem pode usar {name}', 'settings.scope.on': 'Ativado', 'settings.scope.empty': 'Não definido',
@@ -91,6 +104,7 @@ export const libraryScopeI18n = {
     'settings.library.scope.settingsFor': 'Configurações de', 'settings.library.scope.across': 'em', 'settings.library.scope.on': 'em', 'settings.library.scope.globalDefaults': 'Padrões globais', 'settings.library.scope.projectOverrides': 'Configurações específicas do projeto',
   },
   tr: {
+    'settings.scope.delivery': 'Teslimat', 'settings.scope.events': 'Olaylar', 'settings.scope.templates': 'Şablonlar', 'settings.scope.channels': 'Kanallar', 'settings.scope.connections': 'Bağlantılar', 'settings.scope.preferences': 'Tercihler',
     'settings.providers.scope.project': 'Proje yapılandırmasını göster', 'settings.providers.scope.global': 'Genel ayarlara dön',
     'settings.scope.devices': 'Cihaz erişimi', 'settings.scope.chooseAccess': 'Kimlerin kullanabildiğini görmek için yukarıdan bir makine seçin.', 'settings.scope.disconnect': '{name} bağlantısını kesmek için makineyi {hub} üzerindeki Makineler listesinden kaldırın.',
     'settings.scope.applying': 'Ayarların uygulanacağı hedef', 'settings.scope.mixed': 'Karışık', 'settings.scope.useHub': 'Merkez değerini kullan', 'settings.scope.hint': 'Değerler makineye göre değişir', 'settings.scope.rename': 'Makineyi yeniden adlandır', 'settings.scope.hostname': 'Yalnızca OpenChamber adı değişir. Ana makine adı {name} olarak kalır.', 'settings.scope.access': '{name} makinesini kimler kullanabilir', 'settings.scope.on': 'Açık', 'settings.scope.empty': 'Ayarlanmadı',
@@ -98,6 +112,7 @@ export const libraryScopeI18n = {
     'settings.library.scope.settingsFor': 'Ayar kapsamı:', 'settings.library.scope.across': 'Bilgisayarlar:', 'settings.library.scope.on': 'Bilgisayar:', 'settings.library.scope.globalDefaults': 'Genel varsayılanlar', 'settings.library.scope.projectOverrides': 'Projeye özel ayarlar',
   },
   uk: {
+    'settings.scope.delivery': 'Доставка', 'settings.scope.events': 'Події', 'settings.scope.templates': 'Шаблони', 'settings.scope.channels': 'Канали', 'settings.scope.connections': 'Підключення', 'settings.scope.preferences': 'Налаштування',
     'settings.providers.scope.project': 'Переглянути налаштування проєкту', 'settings.providers.scope.global': 'До глобальних налаштувань',
     'settings.scope.devices': 'Доступ пристроїв', 'settings.scope.chooseAccess': 'Виберіть машину вище, щоб побачити, хто може нею користуватися.', 'settings.scope.disconnect': 'Щоб від’єднати {name}, видаліть її зі списку машин на {hub}.',
     'settings.scope.applying': 'Застосувати налаштування для', 'settings.scope.mixed': 'Різні', 'settings.scope.useHub': 'Взяти значення з хаба', 'settings.scope.hint': 'Значення на машинах відрізняються', 'settings.scope.rename': 'Перейменувати машину', 'settings.scope.hostname': 'Зміниться лише назва в OpenChamber. Ім’я хоста залишиться {name}.', 'settings.scope.access': 'Хто може користуватися {name}', 'settings.scope.on': 'Увімкнено', 'settings.scope.empty': 'Не задано',
@@ -105,6 +120,7 @@ export const libraryScopeI18n = {
     'settings.library.scope.settingsFor': 'Налаштування для', 'settings.library.scope.across': 'на комп’ютерах:', 'settings.library.scope.on': 'на комп’ютері:', 'settings.library.scope.globalDefaults': 'Глобальні типові значення', 'settings.library.scope.projectOverrides': 'Налаштування окремого проєкту',
   },
   'zh-CN': {
+    'settings.scope.delivery': '推送', 'settings.scope.events': '事件', 'settings.scope.templates': '模板', 'settings.scope.channels': '渠道', 'settings.scope.connections': '连接', 'settings.scope.preferences': '偏好设置',
     'settings.providers.scope.project': '查看项目配置', 'settings.providers.scope.global': '返回全局配置',
     'settings.scope.devices': '设备访问权限', 'settings.scope.chooseAccess': '在上方选择一台机器，查看谁可以使用它。', 'settings.scope.disconnect': '要断开与 {name} 的连接，请在 {hub} 的机器列表中移除它。',
     'settings.scope.applying': '应用设置到', 'settings.scope.mixed': '混合', 'settings.scope.useHub': '使用中心主机的值', 'settings.scope.hint': '各机器的值不同', 'settings.scope.rename': '重命名机器', 'settings.scope.hostname': '只更改 OpenChamber 中的名称。主机名仍为 {name}。', 'settings.scope.access': '谁可以使用 {name}', 'settings.scope.on': '开启', 'settings.scope.empty': '未设置',
@@ -112,6 +128,7 @@ export const libraryScopeI18n = {
     'settings.library.scope.settingsFor': '设置范围：', 'settings.library.scope.across': '应用到：', 'settings.library.scope.on': '所在计算机：', 'settings.library.scope.globalDefaults': '全局默认设置', 'settings.library.scope.projectOverrides': '项目专属设置',
   },
   'zh-TW': {
+    'settings.scope.delivery': '推送', 'settings.scope.events': '事件', 'settings.scope.templates': '範本', 'settings.scope.channels': '頻道', 'settings.scope.connections': '連線', 'settings.scope.preferences': '偏好設定',
     'settings.providers.scope.project': '檢視專案設定', 'settings.providers.scope.global': '返回全域設定',
     'settings.scope.devices': '裝置存取權限', 'settings.scope.chooseAccess': '在上方選擇一台機器，查看誰可以使用它。', 'settings.scope.disconnect': '若要中斷與 {name} 的連線，請從 {hub} 的機器清單中移除它。',
     'settings.scope.applying': '套用設定至', 'settings.scope.mixed': '混合', 'settings.scope.useHub': '使用中樞主機的值', 'settings.scope.hint': '各機器的值不同', 'settings.scope.rename': '重新命名機器', 'settings.scope.hostname': '只更改 OpenChamber 中的名稱。主機名稱仍為 {name}。', 'settings.scope.access': '誰可以使用 {name}', 'settings.scope.on': '開啟', 'settings.scope.empty': '未設定',

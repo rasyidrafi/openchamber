@@ -13,7 +13,7 @@ import { Input } from '@/components/ui/input';
 import { canRequestNativeDirectoryAccess, requestDirectoryAccess } from '@/lib/desktop';
 import { isFullFolderPath } from '@/lib/guests/folders';
 import { setGuestFolders } from '@/lib/guests/install';
-import { reloadGuestCatalog } from '@/lib/guests/load-catalog';
+import { ExtensionScope } from './extensionScope';
 import type { InstalledGuest } from '@/lib/guests/types';
 import { useI18n } from '@/lib/i18n';
 import { cn, formatPathForDisplay } from '@/lib/utils';
@@ -34,8 +34,9 @@ const ExtensionFoldersField: React.FC<FoldersFieldProps & Partial<HeldDraftProps
   const [ownDraft, setOwnDraft] = React.useState('');
   const draft = heldDraft ?? ownDraft;
   const setDraft = onDraftChange ?? setOwnDraft;
-  const homeDirectory = useDirectoryStore((state) => state.homeDirectory);
-  const nativePaths = canRequestNativeDirectoryAccess();
+  const { directory } = React.useContext(ExtensionScope);
+  const homeDirectory = useDirectoryStore((state) => directory ? '' : state.homeDirectory);
+  const nativePaths = !directory && canRequestNativeDirectoryAccess();
 
   const add = (value: string) => {
     const folder = value.trim();
@@ -113,18 +114,19 @@ const ExtensionFoldersField: React.FC<FoldersFieldProps & Partial<HeldDraftProps
 };
 
 export const ExtensionFoldersSection: React.FC<{ guest: InstalledGuest; busy: boolean }> = ({ guest, busy }) => {
+  const { send, reload } = React.useContext(ExtensionScope);
   const { t } = useI18n();
   const [saving, setSaving] = React.useState(false);
 
   const save = async (folders: string[]) => {
     setSaving(true);
-    const ok = await setGuestFolders(guest.id, folders);
+    const ok = await setGuestFolders(guest.id, folders, send);
     if (!ok) {
       setSaving(false);
       toast.error(t('settings.extensions.folders.toast.failed'));
       return;
     }
-    await reloadGuestCatalog();
+    await reload();
     setSaving(false);
   };
 

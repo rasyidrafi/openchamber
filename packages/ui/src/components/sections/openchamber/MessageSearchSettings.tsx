@@ -16,6 +16,8 @@ import {
   type MessageSearchServerStatus,
 } from '@/lib/messageSearch';
 import { useUIStore } from '@/stores/useUIStore';
+import { MachineScope, MachineEditor } from './MachineScope';
+import { MachineField } from './MachineFormFields';
 
 const STATUS_POLL_MS = 2_000;
 
@@ -43,6 +45,16 @@ export const MessageSearchSettings: React.FC = () => {
   const { t } = useI18n();
   const enabled = useUIStore((state) => state.messageSearchEnabled);
   const setEnabled = useUIStore((state) => state.setMessageSearchEnabled);
+  return <MachineScope bulk>{target => target.machine === 'local' ? <SettingsSection title={t('settings.openchamber.messageSearch.title')} settingsItem="chat.message-search">
+    <IndexStatus enabled={enabled} setEnabled={setEnabled} />
+  </SettingsSection> : <MachineEditor target={target} area="chat">{editor => <SettingsSection title={t('settings.openchamber.messageSearch.title')} settingsItem="chat.message-search">
+    <MachineField editor={editor} field="messageSearchEnabled" item="chat.message-search-enabled" label="settings.openchamber.messageSearch.field.enabled" />
+    {editor.rows.map(row => <IndexStatus key={row.id} enabled={row.fields.messageSearchEnabled === true} directory={row.directory} name={row.name} />)}
+  </SettingsSection>}</MachineEditor>}</MachineScope>;
+};
+
+function IndexStatus({ enabled, setEnabled, directory, name }: { enabled: boolean; setEnabled?: (value: boolean) => void; directory?: string; name?: string }) {
+  const { t } = useI18n();
   const [view, setView] = React.useState<StatusView>({ kind: 'loading' });
   const [working, setWorking] = React.useState(false);
 
@@ -50,7 +62,7 @@ export const MessageSearchSettings: React.FC = () => {
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const poll = () => {
-      readMessageSearchStatus(controller.signal)
+      readMessageSearchStatus(controller.signal, directory)
         .then((status) => {
           if (controller.signal.aborted) return;
           setView({ kind: 'ready', status });
@@ -65,15 +77,15 @@ export const MessageSearchSettings: React.FC = () => {
       controller.abort();
       clearTimeout(timer);
     };
-  }, [enabled]);
+  }, [enabled, directory]);
 
   const handleDelete = React.useCallback(() => {
     setWorking(true);
-    deleteMessageSearchIndex()
+    deleteMessageSearchIndex(directory)
       .then((status) => setView({ kind: 'ready', status }))
       .catch(() => setView({ kind: 'error' }))
       .finally(() => setWorking(false));
-  }, []);
+  }, [directory]);
 
   const status = view.kind === 'ready' ? view.status : null;
   const unsupported = status?.state === 'unsupported';
@@ -105,8 +117,8 @@ export const MessageSearchSettings: React.FC = () => {
   }
 
   return (
-    <SettingsSection title={t('settings.openchamber.messageSearch.title')} settingsItem="chat.message-search">
-      <SettingsCheckboxRow
+    <>
+      {setEnabled && <SettingsCheckboxRow
         settingsItem="chat.message-search-enabled"
         checked={enabled}
         onChange={setEnabled}
@@ -114,9 +126,9 @@ export const MessageSearchSettings: React.FC = () => {
         label={t('settings.openchamber.messageSearch.field.enabled')}
         ariaLabel={t('settings.openchamber.messageSearch.field.enabled')}
         info={t('settings.openchamber.messageSearch.field.enabledInfo')}
-      />
+      />}
       <SettingsInset>
-        <SettingsFieldRow label={t('settings.openchamber.messageSearch.field.index')}>
+        <SettingsFieldRow label={name ?? t('settings.openchamber.messageSearch.field.index')}>
           {enabled ? (
             <Button
               type="button"
@@ -143,6 +155,6 @@ export const MessageSearchSettings: React.FC = () => {
         </SettingsFieldRow>
         <p className={SETTINGS_HELPER_CLASS} aria-live="polite">{statusText}</p>
       </SettingsInset>
-    </SettingsSection>
+    </>
   );
-};
+}

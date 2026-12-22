@@ -60,6 +60,32 @@ async function withMachine(run) {
   }
 }
 
+it('edits only the chosen field on a paired machine and rejects stale values', () => withMachine(async (send, settings) => {
+  settings.defaultModel = 'test/one';
+  settings.defaultVariant = 'high';
+  settings.terminalShell = 'bash';
+  settings.terminalLoginShells = ['zsh'];
+  const path = area => `/api/config/machine-fields/${area}`;
+  const read = async area => (await (await send(undefined, path(area))).json()).fields;
+  expect(await read('chat')).toEqual({ messageSearchEnabled: true });
+  for (const [area, field, expected, value] of [
+    ['chat', 'messageSearchEnabled', true, false], ['sessions', 'defaultModel', 'test/one', 'test/two'],
+    ['general', 'terminalLogin', false, true], ['voice', 'localTtsVoiceId', 3, 0], ['connections', 'sttServerUrl', '', 'https://voice.example'],
+  ]) {
+    const change = { field, expected, value, ...(field === 'terminalLogin' && { shell: 'bash' }) };
+    expect((await send(change, path(area))).status, field).toBe(200);
+    expect((await read(area))[field]).toBe(value);
+    expect((await send({ ...change, expected: 'stale', value: expected }, path(area))).status).toBe(409);
+    expect((await read(area))[field]).toBe(value);
+  }
+  expect(settings.defaultVariant).toBe('');
+  expect(settings.terminalLoginShells).toEqual(['zsh', 'bash']);
+  expect((await send({ field: 'gitmojiEnabled', expected: true, value: false }, path('general'))).status).toBe(400);
+  expect((await send({ field: 'autoDeleteAfterDays', expected: 30, value: 0 }, path('sessions'))).status).toBe(400);
+  expect((await send({ field: 'sttServerUrl', expected: 'https://voice.example', value: 'https://voice.example/?private=1' }, path('connections'))).status).toBe(400);
+  expect(settings.gitmojiEnabled).toBe(true);
+}));
+
 it('routes the Git default to just the selected machine without opening its general settings', () => withMachine(async (send, settings) => {
     expect(await (await send()).json()).toEqual({ defaultGitIdentityId: 'work' });
     expect((await send({ defaultGitIdentityId: 'other', gitmojiEnabled: false })).status).toBe(400);

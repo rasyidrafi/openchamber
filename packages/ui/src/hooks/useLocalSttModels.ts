@@ -14,7 +14,9 @@ const statusSchema = z.object({
     ttsModels: z.array(localModelSchema).optional(),
     activeModel: z.string().nullable().optional(),
 });
-export function useLocalSttModels(savedModelId: string) {
+export function useLocalSttModels(savedModelId: string, directory?: string) {
+    const base = directory ? '/api/machine-voice' : '/api/dictation';
+    const [status, setStatus] = useState<'loading' | 'failed' | 'ready'>('loading');
     const [recognition, setRecognition] = useState<DictationModelState[]>([]);
     const [activeModel, setActiveModel] = useState<string | null>(null);
     const version = useRef(0);
@@ -24,17 +26,19 @@ export function useLocalSttModels(savedModelId: string) {
     const refresh = useCallback(async () => {
         const current = ++version.current;
         try {
-            const response = await runtimeFetch('/api/dictation/status', { query: { provider: 'local', localModel: savedModelId } });
-            if (!response.ok) return;
+            const response = await runtimeFetch(`${base}/status`, { directory, query: { provider: 'local', localModel: savedModelId } });
+            if (!response.ok) throw new Error('Dictation unavailable');
             const result = statusSchema.safeParse(await response.json());
-            if (!result.success || version.current !== current) return;
+            if (!result.success || (!result.data.models && !result.data.ttsModels)) throw new Error('Dictation status unavailable');
+            if (version.current !== current) return;
+            setStatus('ready');
             if (result.data.models) setRecognition(result.data.models);
             if (result.data.ttsModels) setModels(result.data.ttsModels);
             setActiveModel(result.data.activeModel ?? null);
         } catch {
-            return;
+            if (version.current === current) setStatus('failed');
         }
-    }, [savedModelId]);
+    }, [base, directory, savedModelId]);
 
     useEffect(() => {
         void refresh();
@@ -57,11 +61,11 @@ export function useLocalSttModels(savedModelId: string) {
         setRequestingId(modelId);
         try {
             const path = method === 'POST'
-                ? `/api/dictation/models/${encodeURIComponent(modelId)}/download`
-                : `/api/dictation/models/${encodeURIComponent(modelId)}`;
+                ? `${base}/models/${encodeURIComponent(modelId)}/download`
+                : `${base}/models/${encodeURIComponent(modelId)}`;
             const response = await runtimeFetch(path, accepted && method === 'POST'
-                ? { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ acceptedLicense: 'OpenRAIL-M-2022-08-18' }) }
-                : { method });
+                ? { directory, method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ acceptedLicense: 'OpenRAIL-M-2022-08-18' }) }
+                : { directory, method });
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
             await refresh();
         } catch (error) {
@@ -71,7 +75,7 @@ export function useLocalSttModels(savedModelId: string) {
         } finally {
             setRequestingId(null);
         }
-    }, [refresh]);
+    }, [refresh, base, directory]);
 
-    return { models, recognition, activeModel, requestingId, request, refresh };
+    return { models, recognition, activeModel, requestingId, request, refresh, status };
 }

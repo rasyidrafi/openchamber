@@ -28,10 +28,16 @@ const RETENTION_ACTION_OPTIONS: Array<{ value: 'archive' | 'delete'; labelKey: I
   { value: 'delete', labelKey: 'settings.openchamber.sessionRetention.action.delete' },
 ];
 
-export const SessionRetentionSettings: React.FC = () => {
+export function DeletionDialogSetting() {
   const { t } = useI18n();
   const showDeletionDialog = useUIStore((state) => state.showDeletionDialog);
   const setShowDeletionDialog = useUIStore((state) => state.setShowDeletionDialog);
+  return <SettingsCheckboxRow settingsItem="sessions.deletion-dialog" checked={showDeletionDialog} onChange={setShowDeletionDialog}
+    label={t('settings.openchamber.defaults.field.showDeletionDialog')} ariaLabel={t('settings.openchamber.defaults.field.showDeletionDialogAria')} />;
+}
+
+export const SessionRetentionSettings: React.FC<{ hideDialog?: boolean }> = ({ hideDialog }) => {
+  const { t } = useI18n();
   const autoDeleteEnabled = useUIStore((state) => state.autoDeleteEnabled);
   const autoDeleteAfterDays = useUIStore((state) => state.autoDeleteAfterDays);
   const onlyArchived = useUIStore((state) => state.sessionRetentionOnlyArchived);
@@ -104,13 +110,7 @@ export const SessionRetentionSettings: React.FC = () => {
       contentClassName="space-y-2"
     >
       <div className={SETTINGS_OPTION_STACK_CLASS}>
-        <SettingsCheckboxRow
-          settingsItem="sessions.deletion-dialog"
-          checked={showDeletionDialog}
-          onChange={setShowDeletionDialog}
-          label={t('settings.openchamber.defaults.field.showDeletionDialog')}
-          ariaLabel={t('settings.openchamber.defaults.field.showDeletionDialogAria')}
-        />
+        {!hideDialog && <DeletionDialogSetting />}
         <SettingsCheckboxRow
           settingsItem="sessions.auto-cleanup"
           checked={autoDeleteEnabled}

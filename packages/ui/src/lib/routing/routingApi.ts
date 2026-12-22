@@ -115,8 +115,9 @@ const readState = async (response: Response): Promise<RoutingState> => {
 const classifierPath = (directory?: string) => directory ? '/api/config/machine-classification' : '/api/routing';
 export const fetchRoutingState = async (directory?: string): Promise<RoutingState> => readState(await runtimeFetch(classifierPath(directory), { directory }));
 
-export const saveRoutingConfig = async (config: RoutingConfig): Promise<RoutingState> =>
-  readState(await runtimeFetch('/api/routing', {
+export const saveRoutingConfig = async (config: RoutingConfig, directory?: string): Promise<RoutingState> =>
+  readState(await runtimeFetch(classifierPath(directory), {
+    directory,
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ config }),

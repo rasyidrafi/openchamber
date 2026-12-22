@@ -70,9 +70,9 @@ export const parseNotificationChannelsJson = (json: string): NotificationChannel
   return channels;
 };
 
-export const loadNotificationChannels = async (): Promise<NotificationChannel[] | null> => {
+export const loadNotificationChannels = async (send = runtimeFetch): Promise<NotificationChannel[] | null> => {
   try {
-    const response = await runtimeFetch('/api/notifications/channels');
+    const response = await send('/api/notifications/channels');
     if (!response.ok) return null;
     return parseNotificationChannelsJson(await response.text());
   } catch {
@@ -90,9 +90,9 @@ const readFailure = async (response: Response): Promise<ConnectChannelResult> =>
   return { ok: false, code: known.success ? known.data : 'failed', message: parsed.data.error };
 };
 
-export const connectNotificationChannel = async (providerId: string, input: ConnectChannelInput): Promise<ConnectChannelResult> => {
+export const connectNotificationChannel = async (providerId: string, input: ConnectChannelInput, send = runtimeFetch): Promise<ConnectChannelResult> => {
   try {
-    const response = await runtimeFetch(`/api/notifications/channels/${encodeURIComponent(providerId)}/account`, {
+    const response = await send(`/api/notifications/channels/${encodeURIComponent(providerId)}/account`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(input),
@@ -105,9 +105,9 @@ export const connectNotificationChannel = async (providerId: string, input: Conn
   }
 };
 
-export const disconnectNotificationChannel = async (providerId: string): Promise<boolean> => {
+export const disconnectNotificationChannel = async (providerId: string, send = runtimeFetch): Promise<boolean> => {
   try {
-    const response = await runtimeFetch(`/api/notifications/channels/${encodeURIComponent(providerId)}/account`, { method: 'DELETE' });
+    const response = await send(`/api/notifications/channels/${encodeURIComponent(providerId)}/account`, { method: 'DELETE' });
     return response.ok;
   } catch {
     return false;

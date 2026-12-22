@@ -1,4 +1,11 @@
 import React from 'react';
+import { useStore } from 'zustand';
+import { useMachines } from '@/hooks/useMachines';
+import { MachineSelect } from '../shared/SettingsScopeBar';
+import { SettingsLoading } from '../shared/SettingsSection';
+import { ExtensionScope, useExtensionScope, closeExtensionTabs, useGuestIconSrc } from './extensionScope';
+import { isVSCodeRuntime } from '@/lib/desktop';
+import { useExtensionMachine, useExtensionIdentities } from '@/hooks/useExtensionMachine';
 
 import { Icon } from '@/components/icon/Icon';
 import { GuestIcon } from '@/components/layout/GuestRailIcon';
@@ -29,25 +36,19 @@ import { loadGuestServiceFailure, setGuestServiceSocketPath } from '@/lib/guests
 import { guestNeedsApproval } from '@/lib/guests/capabilities';
 import { SESSION_EVENT_LABEL_KEYS } from '@/lib/guests/session-event-labels';
 import { useEnterpriseMode } from '@/stores/useEnterprisePolicyStore';
-import { guestPackageIconSrc, resolveGuestIconName } from '@/lib/guests/icon';
+import { resolveGuestIconName } from '@/lib/guests/icon';
 import { getGuestSourceUrl } from '@/lib/guests/source-url';
 import { installGuest, setGuestEnabled, uninstallGuest, uploadGuestZip } from '@/lib/guests/install';
 import { errorToastKey, updateErrorToastKey } from './extensionToasts';
 import { approveExtension } from './approveExtension';
-import { closeGuestTabsById } from '@/lib/guests/tabs';
-import { loadGuestCatalog } from '@/lib/guests/load-catalog';
 import { openCodePluginNotice } from '@/lib/guests/opencode-plugin';
 import { useGuestInstallRequestStore } from '@/lib/guests/install-request';
 import { describeGuestRequestFailure } from '@/lib/guests/request-failure';
-import { getGitIdentities, getGlobalGitIdentity } from '@/lib/gitApi';
 import { captureRuntimeInstance, getRuntimeKey } from '@/lib/runtime-switch';
-import type { GitIdentityProfile } from '@/stores/useGitIdentitiesStore';
 import { IdentityDropdown } from '@/components/views/git/GitHeader';
 import { checkGuestUpdates, updateGuest } from '@/lib/guests/updates';
 import type { GuestSource, InstalledGuest, UnreadableGuest } from '@/lib/guests/types';
-import { useGuestsStore } from '@/lib/guests/store';
 import { useI18n, type I18nKey, type Locale } from '@/lib/i18n';
-import { getRuntimeUrlResolver } from '@/lib/runtime-url';
 import { cn } from '@/lib/utils';
 import { isMobileSurfaceRuntime } from '@/lib/runtimeSurface';
 import { openExternalUrl } from '@/lib/url';
@@ -102,6 +103,7 @@ const SocketOverrideRow: React.FC<{
   busy: boolean;
   onSaved: () => Promise<void>;
 }> = ({ guest, binding, busy, onSaved }) => {
+  const { send } = React.useContext(ExtensionScope);
   const { t } = useI18n();
   const [value, setValue] = React.useState(binding.override ?? binding.resolved ?? '');
   const [saving, setSaving] = React.useState(false);
@@ -116,7 +118,7 @@ const SocketOverrideRow: React.FC<{
 
   const save = async (next: string | null) => {
     setSaving(true);
-    const ok = await setGuestServiceSocketPath(guest.id, binding.id, next);
+    const ok = await setGuestServiceSocketPath(guest.id, binding.id, next, send);
     setSaving(false);
     if (!ok) {
       toast.error(t('settings.extensions.toast.socketSaveFailed'));
@@ -228,11 +230,6 @@ const extensionState = (guest: InstalledGuest) => {
   };
 };
 
-const useGuestIconSrc = (guest: InstalledGuest) => React.useMemo(
-  () => guestPackageIconSrc(guest.id, guest.icon, getRuntimeUrlResolver().authenticatedAsset),
-  [guest.id, guest.icon],
-);
-
 type ExtensionHandlers = {
   busy: boolean;
   onReview: (guest: InstalledGuest) => void;
@@ -313,8 +310,9 @@ const extensionMeta = (guest: InstalledGuest, t: ReturnType<typeof useI18n>['t']
   guest.entry ? null : t('settings.extensions.source.noPanel'),
 ].filter(Boolean).join(' · ');
 
-const ExtensionDetail: React.FC<ExtensionHandlers & { guest: InstalledGuest; onBack: () => void }> = ({
+const ExtensionDetail: React.FC<ExtensionHandlers & { guest: InstalledGuest; machineName?: string; onBack: () => void }> = ({
   guest,
+  machineName,
   busy,
   onBack,
   onReview,
@@ -327,7 +325,8 @@ const ExtensionDetail: React.FC<ExtensionHandlers & { guest: InstalledGuest; onB
   const iconSrc = useGuestIconSrc(guest);
   const permissions = servicePermissionList(guest);
   const [serviceFailure, setServiceFailure] = React.useState<{ at: number; output: string } | null>(null);
-  const watchesService = Boolean(guest.service) && guest.enabled !== false;
+  const { catalog, directory, load } = React.useContext(ExtensionScope);
+  const watchesService = !directory && Boolean(guest.service) && guest.enabled !== false;
   React.useEffect(() => {
     if (!watchesService) return;
     let current = true;
@@ -338,14 +337,14 @@ const ExtensionDetail: React.FC<ExtensionHandlers & { guest: InstalledGuest; onB
   }, [guest.id, guest.revision, watchesService]);
   const location = guest.path || guest.id;
   const hasPermissions = Boolean(permissions) || Boolean(guest.service);
-  const opencodePlugins = useGuestsStore((store) => store.opencodePlugins);
+  const opencodePlugins = useStore(catalog, (store) => store.opencodePlugins);
   const [pluginAdded, setPluginAdded] = React.useState<string | null>(null);
-  const pluginNotice = openCodePluginNotice({ guest, plugins: opencodePlugins, active: state.active, added: pluginAdded });
+  const pluginNotice = openCodePluginNotice({ guest, plugins: opencodePlugins, active: state.active && !directory, added: pluginAdded });
   const hasNotices = state.enterpriseBlocked || state.needsApproval || Boolean(state.update) || pluginNotice !== null;
 
   return (
     <SettingsPageLayout
-      title={guest.name}
+      title={machineName ? `${guest.name} · ${machineName}` : guest.name}
       showSaveStatus={Boolean(guest.settings)}
       titleLeading={(
         <>
@@ -516,7 +515,7 @@ const ExtensionDetail: React.FC<ExtensionHandlers & { guest: InstalledGuest; onB
                 guest={guest}
                 binding={binding}
                 busy={busy}
-                onSaved={loadGuestCatalog}
+                onSaved={load}
               />
             ))
             : null}
@@ -562,21 +561,27 @@ const UnreadableExtensionCard: React.FC<{
 };
 
 export const ExtensionsPage: React.FC = () => {
+  const [machine, setMachine] = useExtensionMachine();
+  const scope = useExtensionScope(machine);
+  return <ExtensionScope.Provider value={scope}>
+    <ExtensionList key={`${getRuntimeKey()}:${machine}`} onMachine={setMachine} />
+  </ExtensionScope.Provider>;
+};
+
+const ExtensionList = ({ onMachine }: { onMachine: (id: string) => void }) => {
   const { t, locale } = useI18n();
-  const guests = useGuestsStore((state) => state.guests);
+  const nodes = useMachines();
+  const scope = React.useContext(ExtensionScope);
+  const { machine, directory, catalog, send, load: loadGuestCatalog } = scope;
+  const machineName = directory ? nodes.find(node => node.id === machine)?.name || machine : undefined;
+  const guests = useStore(catalog, (state) => state.guests);
   const updatable = React.useMemo(() => guests.filter((guest) => guest.source === 'git' && guest.update), [guests]);
-  const unreadable = useGuestsStore((state) => state.unreadable);
-  const status = useGuestsStore((state) => state.status);
-  const catalogFailure = useGuestsStore((state) => state.failure);
-  const runtimeKey = useGuestsStore((state) => state.runtimeKey);
-  const [identityData, setIdentityData] = React.useState<{
-    runtimeKey: string;
-    profiles: GitIdentityProfile[];
-    global: Awaited<ReturnType<typeof getGlobalGitIdentity>>;
-  } | null>(null);
-  const [identityLoadFailed, setIdentityLoadFailed] = React.useState(false);
-  const [selectedGitIdentityId, setSelectedGitIdentityId] = React.useState('global');
+  const unreadable = useStore(catalog, (state) => state.unreadable);
+  const status = useStore(catalog, (state) => state.status);
+  const catalogFailure = useStore(catalog, (state) => state.failure);
+  const runtimeKey = useStore(catalog, (state) => state.runtimeKey);
   const unsupported = status === 'unsupported';
+  const { identities, identityData, identityLoadFailed, selectedGitIdentity, setSelectedGitIdentityId } = useExtensionIdentities(directory, unsupported);
   const [installValue, setInstallValue] = React.useState('');
   const enterpriseMode = useEnterpriseMode();
   const [busy, setBusy] = React.useState(false);
@@ -594,60 +599,33 @@ export const ExtensionsPage: React.FC = () => {
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
   const dragDepth = React.useRef(0);
   const zipInputRef = React.useRef<HTMLInputElement | null>(null);
-  const nativePaths = canRequestNativeDirectoryAccess();
+  const nativePaths = !directory && canRequestNativeDirectoryAccess();
 
   React.useEffect(() => {
     void loadGuestCatalog();
-  }, []);
+  }, [loadGuestCatalog]);
 
-  React.useEffect(() => {
-    let cancelled = false;
-    setIdentityData(null);
-    setIdentityLoadFailed(false);
-    setSelectedGitIdentityId('global');
-    setReinstall(null);
-    setApproval(null);
-    checkedOnOpen.current = false;
-    if (unsupported) return;
-    void Promise.all([getGitIdentities(), getGlobalGitIdentity()]).then(([profiles, global]) => {
-      if (!cancelled) setIdentityData({ runtimeKey, profiles, global });
-    }).catch(() => {
-      if (!cancelled) setIdentityLoadFailed(true);
-    });
-    return () => { cancelled = true; };
-  }, [runtimeKey, unsupported]);
-
-  const identities = React.useMemo<GitIdentityProfile[]>(() => {
-    const data = identityData?.runtimeKey === runtimeKey ? identityData : null;
-    return [{
-      id: 'global', name: t('settings.gitIdentities.editor.title.globalIdentity'),
-      userName: data?.global?.userName ?? '', userEmail: data?.global?.userEmail ?? '',
-      icon: 'fingerprint', color: 'info',
-    }, ...(data?.profiles.filter((profile) => profile.id !== 'global') ?? [])];
-  }, [identityData, runtimeKey, t]);
-  const selectedGitIdentity = identities.find((profile) => profile.id === selectedGitIdentityId) ?? identities[0];
 
   React.useEffect(() => {
     if (status !== 'ready' || checkedOnOpen.current) return;
     checkedOnOpen.current = true;
-    const runtimeKey = useGuestsStore.getState().runtimeKey;
-    void checkGuestUpdates(false).then((result) => {
+    void checkGuestUpdates(false, send).then((result) => {
       if (result.ok) {
-        useGuestsStore.getState().applyUpdates(result.updates, runtimeKey);
+        catalog.getState().applyUpdates(result.updates, runtimeKey);
       }
     });
-  }, [status]);
+  }, [status, catalog, runtimeKey, send]);
 
   const checkForUpdates = async () => {
     setChecking(true);
-    const runtimeKey = useGuestsStore.getState().runtimeKey;
-    const result = await checkGuestUpdates(true);
+    const result = await checkGuestUpdates(true, send);
     setChecking(false);
     if (!result.ok) {
       toast.error(t('settings.extensions.toast.checkFailed'));
       return;
     }
-    useGuestsStore.getState().applyUpdates(result.updates, runtimeKey);
+    catalog.getState().applyUpdates(result.updates, runtimeKey);
+    if (directory) await loadGuestCatalog();
     if (Object.keys(result.updates).length === 0) {
       toast.success(t('settings.extensions.toast.upToDate'));
     }
@@ -663,7 +641,7 @@ export const ExtensionsPage: React.FC = () => {
 
   const update = async (guest: InstalledGuest) => {
     setBusy(true);
-    const result = await updateGuest(guest.id);
+    const result = await updateGuest(guest.id, send);
     setBusy(false);
     if (!result.ok) {
       updateErrorToast(result);
@@ -686,7 +664,7 @@ export const ExtensionsPage: React.FC = () => {
     let updated = 0;
     let needsApproval: InstalledGuest | null = null;
     for (const guest of targets) {
-      const result = await updateGuest(guest.id);
+      const result = await updateGuest(guest.id, send);
       if (!isCurrent()) return;
       if (!result.ok) {
         updateErrorToast(result);
@@ -771,8 +749,8 @@ export const ExtensionsPage: React.FC = () => {
     }
     setBusy(true);
     const result = source.kind === 'file'
-      ? await uploadGuestZip(source.file, { ...options, folders })
-      : await installGuest(source.input, { ...options, gitIdentityId: source.gitIdentityId, folders });
+      ? await uploadGuestZip(source.file, { ...options, folders }, send)
+      : await installGuest(source.input, { ...options, gitIdentityId: source.gitIdentityId, folders }, send);
     setBusy(false);
     if (getRuntimeKey() !== requestRuntimeKey) return;
     await finishInstall(result, source, { allowConflictDialog: !options.replace });
@@ -782,7 +760,7 @@ export const ExtensionsPage: React.FC = () => {
   const runInstallRef = React.useRef(runInstall);
   runInstallRef.current = runInstall;
   React.useEffect(() => {
-    if (!installRequest || status !== 'ready' || busy) return;
+    if (directory || !installRequest || status !== 'ready' || busy) return;
     const request = useGuestInstallRequestStore.getState().take();
     if (!request) return;
     if (request.confirmed) {
@@ -792,7 +770,7 @@ export const ExtensionsPage: React.FC = () => {
     setInstallValue(request.source);
     installFolders.reset();
     setAddOpen(true);
-  }, [busy, installRequest, status]);
+  }, [busy, directory, installFolders, installRequest, status]);
 
   const add = async () => {
     const trimmed = installValue.trim();
@@ -888,20 +866,20 @@ export const ExtensionsPage: React.FC = () => {
 
   const remove = async (id: string, name: string) => {
     setBusy(true);
-    const result = await uninstallGuest(id);
+    const result = await uninstallGuest(id, send);
     setBusy(false);
     if (!result.ok) {
       toast.error(t('settings.extensions.toast.removeFailed'));
       return;
     }
-    closeGuestTabsById(id);
+    closeExtensionTabs(machine, id);
     toast.success(t('settings.extensions.toast.removed', { name }));
     await loadGuestCatalog();
   };
 
   const approve = async (guest: InstalledGuest) => {
     setBusy(true);
-    await approveExtension(guest, { t, setApproval, settle: () => setBusy(false) });
+    await approveExtension(guest, { t, scope, setApproval, settle: () => setBusy(false) });
   };
 
   const decline = async (guest: InstalledGuest) => {
@@ -911,14 +889,14 @@ export const ExtensionsPage: React.FC = () => {
 
   const setEnabled = async (id: string, name: string, enabled: boolean) => {
     setBusy(true);
-    const ok = await setGuestEnabled(id, enabled);
+    const ok = await setGuestEnabled(id, enabled, send);
     setBusy(false);
     if (!ok) {
       toast.error(t('settings.extensions.toast.enabledFailed'));
       return;
     }
     if (!enabled) {
-      closeGuestTabsById(id);
+      closeExtensionTabs(machine, id);
     }
     toast.success(
       enabled
@@ -949,7 +927,7 @@ export const ExtensionsPage: React.FC = () => {
       <Dialog open={addOpen} onOpenChange={(open) => { if (!busy) setAddOpen(open); }}>
         <DialogContent className="max-w-xl">
           <DialogHeader>
-            <DialogTitle>{t('settings.extensions.grid.addTitle')}</DialogTitle>
+            <DialogTitle>{t('settings.extensions.grid.addTitle')}{machineName && <> · <bdi>{machineName}</bdi></>}</DialogTitle>
             <DialogDescription>
               {enterpriseMode ? (
                 <>
@@ -1057,6 +1035,7 @@ export const ExtensionsPage: React.FC = () => {
       </Dialog>
 
       <GuestApprovalDialog
+        machineName={machineName}
         guest={approval}
         busy={busy}
         onApprove={(guest) => void approve(guest)}
@@ -1076,7 +1055,7 @@ export const ExtensionsPage: React.FC = () => {
       >
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>{t('settings.extensions.dialog.reinstallTitle')}</DialogTitle>
+            <DialogTitle>{t('settings.extensions.dialog.reinstallTitle')}{machineName && <> · <bdi>{machineName}</bdi></>}</DialogTitle>
             <DialogDescription>
               {t('settings.extensions.dialog.reinstallDescription', {
                 name: reinstall?.name ?? '',
@@ -1109,7 +1088,7 @@ export const ExtensionsPage: React.FC = () => {
   if (selectedGuest) {
     return (
       <>
-        <ExtensionDetail key={`${runtimeKey}:${selectedGuest.id}`} guest={selectedGuest} onBack={() => setSelectedId(null)} {...handlers} />
+        <ExtensionDetail key={`${runtimeKey}:${selectedGuest.id}`} guest={selectedGuest} machineName={machineName} onBack={() => setSelectedId(null)} {...handlers} />
         {dialogs}
       </>
     );
@@ -1123,7 +1102,12 @@ export const ExtensionsPage: React.FC = () => {
         title={t('settings.page.extensions.title')}
         namedBySidebar
         headerEnd={unsupported ? null : (
-          <div className="flex items-center gap-2">
+          <div className="flex w-full min-w-0 items-center justify-end gap-2">
+            {!isVSCodeRuntime() && (nodes.length > 0 || directory) ? (
+              <div className="me-auto flex min-w-0">
+                <MachineSelect nodes={nodes} value={machine} onChange={onMachine} disabled={busy} />
+              </div>
+            ) : null}
             {enterpriseMode ? null : (
               <Button
                 type="button"
@@ -1131,12 +1115,13 @@ export const ExtensionsPage: React.FC = () => {
                 size="sm"
                 className="h-9 shrink-0 gap-1.5"
                 data-settings-item="extensions.browse"
+                aria-label={t('settings.extensions.browse.label')}
                 title={t('settings.extensions.browse.hint')}
                 onClick={() => void openExternalUrl(communityExtensionsUrl(locale))}
               >
                 <Icon name="compass-3" className="size-4" />
-                {t('settings.extensions.browse.label')}
-                <Icon name="external-link" className="size-3.5 text-muted-foreground" />
+                <span className="hidden @xl:inline">{t('settings.extensions.browse.label')}</span>
+                <Icon name="external-link" className="hidden size-3.5 text-muted-foreground @xl:block" />
               </Button>
             )}
             {updatable.length > 1 ? (
@@ -1167,7 +1152,7 @@ export const ExtensionsPage: React.FC = () => {
           </div>
         )}
       >
-        <div className="relative" {...(unsupported ? {} : dropHandlers)}>
+        <div className="relative" {...(status === 'ready' ? dropHandlers : {})}>
           {dropActive && !addOpen ? (
             <span className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-xl border border-dashed border-primary bg-background/80 typography-ui-label text-primary">
               {t('settings.extensions.add.drop.active')}
@@ -1178,9 +1163,10 @@ export const ExtensionsPage: React.FC = () => {
             <p className="mb-4 typography-meta whitespace-pre-line text-destructive">
               {t('settings.extensions.toast.loadFailed')}
               {catalogFailure ? `\n${describeGuestRequestFailure(catalogFailure, t)}` : ''}
+              <Button className="ms-2" size="sm" variant="outline" onClick={() => void scope.reload()}>{t('settings.machines.retry')}</Button>
             </p>
           ) : null}
-          {unsupported ? (
+          {status === 'loading' || status === 'idle' ? <SettingsLoading /> : status === 'error' ? null : unsupported ? (
             <p className="typography-meta text-muted-foreground">{t('settings.extensions.unsupported')}</p>
           ) : (
             <div className={SETTINGS_CARD_GRID_CLASS}>

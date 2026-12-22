@@ -4,6 +4,7 @@ import type { createSettingsRuntime } from './settings-runtime.js';
 import { registerModelVisibility } from './model-visibility.js';
 import { registerMachineProjects } from './machine-projects.js';
 import { registerProviderAccountSwitch } from './provider-account-switch.js';
+import { registerMachineFields } from './machine-fields.js';
 
 const route = '/api/git/default-identity';
 const choice = z.strictObject({ defaultGitIdentityId: z.string().trim().min(1).max(200).nullable() });
@@ -12,6 +13,7 @@ export function registerMachineSettingsRoutes(app: Application, storage: Pick<Re
   registerModelVisibility(app, storage);
   registerMachineProjects(app, storage);
   registerProviderAccountSwitch(app, storage);
+  registerMachineFields(app, storage);
   app.get(route, async (_req, res) => {
     try {
       const settings = await storage.readSettingsFromDiskMigrated();

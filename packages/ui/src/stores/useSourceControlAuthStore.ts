@@ -57,21 +57,6 @@ type SourceControlAuthStore = {
   resetForRuntimeSwitch: () => void;
 };
 
-const inFlight = new Map<string, Promise<SourceControlAuthStatus | null>>();
-const queuedRechecks = new WeakSet<Promise<SourceControlAuthStatus | null>>();
-const inFlightTokens = new Map<string, symbol>();
-const inFlightForced = new Set<string>();
-const versions = new Map<string, number>();
-const bumpVersion = (key: string): number => {
-  const next = (versions.get(key) ?? 0) + 1;
-  versions.set(key, next);
-  return next;
-};
-let instancesInFlight: Promise<SourceControlIdentity[]> | null = null;
-let instancesInFlightForced = false;
-let instancesVersion = 0;
-let generation = 0;
-
 const sameIdentities = (held: readonly SourceControlIdentity[], next: readonly SourceControlIdentity[]): boolean => (
   held.length === next.length
   && held.every((identity, index) => {
@@ -100,7 +85,22 @@ const keepLastKnownAccounts = (
 
 const createEntry = (): SourceControlAuthEntry => ({ status: null, isLoading: false, hasChecked: false });
 
-export const useSourceControlAuthStore = create<SourceControlAuthStore>((set, get) => ({
+export function createSourceControlAuthStore() {
+  const inFlight = new Map<string, Promise<SourceControlAuthStatus | null>>();
+  const queuedRechecks = new WeakSet<Promise<SourceControlAuthStatus | null>>();
+  const inFlightTokens = new Map<string, symbol>();
+  const inFlightForced = new Set<string>();
+  const versions = new Map<string, number>();
+  const bumpVersion = (key: string): number => {
+    const next = (versions.get(key) ?? 0) + 1;
+    versions.set(key, next);
+    return next;
+  };
+  let instancesInFlight: Promise<SourceControlIdentity[]> | null = null;
+  let instancesInFlightForced = false;
+  let instancesVersion = 0;
+  let generation = 0;
+  return create<SourceControlAuthStore>((set, get) => ({
   identities: [],
   identitiesLoaded: false,
   identitiesError: null,
@@ -262,7 +262,10 @@ export const useSourceControlAuthStore = create<SourceControlAuthStore>((set, ge
     instancesInFlightForced = false;
     set({ identities: [], identitiesLoaded: false, identitiesError: null, entries: {} });
   },
-}));
+  }));
+}
+
+export const useSourceControlAuthStore = createSourceControlAuthStore();
 
 export const useSourceControlAuthEntry = (identity: SourceControlIdentity): SourceControlAuthEntry | undefined => {
   const key = getSourceControlAuthKey(identity);

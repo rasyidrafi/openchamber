@@ -40,26 +40,28 @@ export const speechServerOrigin = (address: string | null | undefined) => {
   }
 };
 
-export const fetchVoiceApiKeys = async (): Promise<VoiceApiKeyState> => {
+export const fetchVoiceApiKeys = async (directory?: string): Promise<VoiceApiKeyState> => {
   const runtimeKey = getRuntimeKey();
-  const response = await runtimeFetch('/api/voice/keys', { headers: { Accept: 'application/json' } });
+  const response = await runtimeFetch(directory ? '/api/machine-voice/keys' : '/api/voice/keys', { directory, headers: { Accept: 'application/json' } });
   if (!response.ok) throw new Error(`Failed to read voice keys: ${response.status}`);
-  return readAnswer(response, runtimeKey);
+  return directory ? voiceApiKeyStateSchema.parse(await response.json()) : readAnswer(response, runtimeKey);
 };
 
 export const updateVoiceApiKeys = async (
   patch: Partial<Record<VoiceApiKeyKind, string | null>>,
   speechServer?: string | null,
+  directory?: string,
 ): Promise<VoiceApiKeyState> => {
   const runtimeKey = getRuntimeKey();
-  const response = await runtimeFetch('/api/voice/keys', {
+  const response = await runtimeFetch(directory ? '/api/machine-voice/keys' : '/api/voice/keys', {
+    directory,
     method: 'PUT',
     query: { speechServer: speechServerOrigin(speechServer) },
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify(patch),
   });
   if (!response.ok) throw new Error(`Failed to save voice keys: ${response.status}`);
-  return readAnswer(response, runtimeKey);
+  return directory ? voiceApiKeyStateSchema.parse(await response.json()) : readAnswer(response, runtimeKey);
 };
 
 export const migrateLegacyVoiceApiKeys = async (): Promise<VoiceApiKeyState | null> => {

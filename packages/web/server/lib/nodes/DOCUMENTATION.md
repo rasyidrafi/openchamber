@@ -1,5 +1,11 @@
 # Machines (hub side)
 
+### Extension and integration settings
+
+`machineExtensionPath` maps only management verbs and paths to the destination. Guest frames, service calls and SDK grants stay outside that mapping. The transport checks the rewritten path before sending account changes or extension writes.
+
+OAuth redirects arrive at the Hub without a machine header. The Hub records a short-lived state only from a sign-in response with the expected callback URL. It consumes the state once, sends the result to the initiating machine and renders its own response page. The destination keeps the provider credentials.
+
 Squad knowledge requests in the workflow agent outbox are handled before
 turn completion. The hub checks the machine and active claim before serving
 facts. `workflow-agent.pool-reply` requires agent access like a new prompt.

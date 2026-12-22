@@ -119,6 +119,14 @@ describe('usePluginsStore', () => {
     queuedResponses = [];
   });
 
+  test('a malformed plugin list cannot replace the last usable catalog', async () => {
+    usePluginsStore.setState({ entries: [entry], files: [file] });
+    queueFetchResponses([jsonResponse([])]);
+    expect(await usePluginsStore.getState().loadPlugins({ force: true })).toBe(false);
+    expect(usePluginsStore.getState().entries).toEqual([entry]);
+    expect(usePluginsStore.getState().files).toEqual([file]);
+  });
+
   test('loadPlugins calls config plugins endpoint once and populates entries/files', async () => {
     queueFetchResponses([jsonResponse(pluginListPayload), jsonResponse({ results: [registryOk] })]);
 

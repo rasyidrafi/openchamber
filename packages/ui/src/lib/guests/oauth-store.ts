@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { getRuntimeKey } from '@/lib/runtime-switch';
+import { runtimeFetch } from '@/lib/runtime-fetch';
 
 import { loadGuestOauthStatus, saveExtensionSetting, type GuestOauthStatus } from './oauth.ts';
 
@@ -17,7 +18,7 @@ let leaveRuntime = () => {};
 const untilRuntimeSwitch = () => new Promise<void>((resolve) => { leaveRuntime = resolve; });
 let runtimeLeft = untilRuntimeSwitch();
 
-export const useGuestOauthStore = create<GuestOauthState>((set, get) => ({
+export const createGuestOauthStore = (send = runtimeFetch, scope = 'local') => create<GuestOauthState>((set, get) => ({
   byId: {},
   setStatus: (guestId, status) => {
     set((state) => ({ byId: { ...state.byId, [guestId]: status } }));
@@ -26,7 +27,7 @@ export const useGuestOauthStore = create<GuestOauthState>((set, get) => ({
     const requestGeneration = generation;
     const runtimeKey = getRuntimeKey();
     const before = get().byId[guestId];
-    const status = await loadGuestOauthStatus(guestId);
+    const status = await loadGuestOauthStatus(guestId, send);
     if (requestGeneration !== generation || getRuntimeKey() !== runtimeKey) return null;
     if (get().byId[guestId] !== before) return get().byId[guestId] ?? null;
     if (status) {
@@ -38,9 +39,10 @@ export const useGuestOauthStore = create<GuestOauthState>((set, get) => ({
     const owner = generation;
     const runtime = getRuntimeKey();
     const current = () => owner === generation && runtime === getRuntimeKey();
-    const write = Promise.race([writes.get(guestId), runtimeLeft]).then(async () => {
+    const key = `${scope}:${guestId}`;
+    const write = Promise.race([writes.get(key), runtimeLeft]).then(async () => {
       if (!current()) return false;
-      const status = await saveExtensionSetting(guestId, id, value, secret);
+      const status = await saveExtensionSetting(guestId, id, value, secret, send);
       if (!status) return false;
       if (current()) {
         const known = get().byId[guestId];
@@ -48,11 +50,11 @@ export const useGuestOauthStore = create<GuestOauthState>((set, get) => ({
       }
       return true;
     });
-    writes.set(guestId, write);
+    writes.set(key, write);
     try {
       return await write;
     } finally {
-      if (writes.get(guestId) === write) writes.delete(guestId);
+      if (writes.get(key) === write) writes.delete(key);
     }
   },
   resetForRuntimeSwitch: () => {
@@ -63,3 +65,5 @@ export const useGuestOauthStore = create<GuestOauthState>((set, get) => ({
     set({ byId: {} });
   },
 }));
+
+export const useGuestOauthStore = createGuestOauthStore();

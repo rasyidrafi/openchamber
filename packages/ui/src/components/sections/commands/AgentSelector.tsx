@@ -23,6 +23,7 @@ import { useAgentColors } from '@/hooks/useAgentColors';
 import { restingAgentColor } from '@/lib/agentColors';
 
 interface AgentSelectorProps {
+    placeholder?: string;
     agentName: string;
     onChange: (agentName: string) => void;
     className?: string;
@@ -33,6 +34,7 @@ interface AgentSelectorProps {
 }
 
 export const AgentSelector: React.FC<AgentSelectorProps> = ({
+    placeholder,
     agentName,
     onChange,
     className,
@@ -140,7 +142,7 @@ export const AgentSelector: React.FC<AgentSelectorProps> = ({
                             <>
                                 <Icon name="robot-2" className="h-3.5 w-3.5 text-muted-foreground" />
                                 <span className="typography-meta font-medium text-foreground">
-                                    {selectedAgentLabel || t('settings.commands.agentSelector.selectAgentPlaceholder')}
+                                    {selectedAgentLabel || placeholder || t('settings.commands.agentSelector.selectAgentPlaceholder')}
                                 </span>
                             </>
                         )}
@@ -182,7 +184,7 @@ export const AgentSelector: React.FC<AgentSelectorProps> = ({
                                 style={agentName ? { color: restingAgentColor(getAgentColor(agentName).color) } : undefined}
                             />
                             <span className={cn('typography-meta max-w-[min(48vw,16rem)] truncate text-start font-medium', agentName ? 'text-foreground' : 'text-muted-foreground')}>
-                                {selectedAgentLabel || t('settings.commands.agentSelector.notSelected')}
+                                {selectedAgentLabel || placeholder || t('settings.commands.agentSelector.notSelected')}
                             </span>
                             <Icon name="arrow-down-s" className="size-4 flex-shrink-0 text-muted-foreground" />
                         </button>

@@ -1,3 +1,9 @@
+import { useCatalogMachine } from '@/hooks/useCatalogMachine';
+import { useMcpStore } from '@/stores/useMcpStore';
+import { selectMcpServersForDirectory, useMcpConfigStore, type McpDraft } from '@/stores/useMcpConfigStore';
+import { useSkillsStore } from '@/stores/useSkillsStore';
+import { getRuntimeKey } from '@/lib/runtime-switch';
+import { closeExtensionTabs } from '../sections/extensions/extensionScope';
 import { rankByQuery } from '@/lib/search/fuzzySearch';
 import React from 'react';
 import { toast } from '@/components/ui';
@@ -25,17 +31,10 @@ import { McpOAuthSignIn } from '@/components/sections/mcp/McpOAuthSignIn';
 import { MCP_DRAFT_OAUTH_UNSET } from '@/components/sections/mcp/mcpDraft';
 import { cn } from '@/lib/utils';
 import { useI18n, type I18nKey } from '@/lib/i18n';
-import { useDirectoryStore } from '@/stores/useDirectoryStore';
-import { useMcpConfigStore, type McpDraft } from '@/stores/useMcpConfigStore';
-import { useMcpStore } from '@/stores/useMcpStore';
-import type { McpServerStatus } from '@/lib/opencode/model';
-import { usePluginsStore, type PluginEntry, type RegistryResult } from '@/stores/usePluginsStore';
-import { useSkillsStore, type DiscoveredSkill } from '@/stores/useSkillsStore';
 import { openSkillSettings } from '@/components/sections/skills/openSkillSettings';
-import { useSkillsCatalogStore } from '@/stores/useSkillsCatalogStore';
-import { useGuestsStore } from '@/lib/guests/store';
+import { openMachineExtensions } from '@/lib/guests/install-request';
+import { selectSettingsTarget } from '@/lib/settings/machine-target';
 import { installGuest, uninstallGuest } from '@/lib/guests/install';
-import { loadGuestCatalog } from '@/lib/guests/load-catalog';
 import { useUIStore } from '@/stores/useUIStore';
 import { brandIconFor } from '@/lib/integrations-catalog/brand-icons';
 import { vendorLogoFor } from '@/lib/integrations-catalog/vendor-logos';
@@ -80,12 +79,6 @@ type ConfirmRequest =
 
 
 const EMPTY_MCP_SERVERS: never[] = [];
-const EMPTY_MCP_STATUSES: Record<string, McpServerStatus> = {};
-const EMPTY_PLUGIN_ENTRIES: PluginEntry[] = [];
-const EMPTY_GUESTS: import('@/lib/guests/types').InstalledGuest[] = [];
-const EMPTY_REGISTRY_INFO: Record<string, RegistryResult> = {};
-const EMPTY_SKILLS: DiscoveredSkill[] = [];
-
 const skillReportedName = (component: CatalogSkillComponent): string => component.skillName ?? component.skillDir;
 
 const requiresNoteKey = {
@@ -193,29 +186,23 @@ const COMPONENT_ICON = {
 } satisfies Record<CatalogComponent['kind'], IconName>;
 
 export function IntegrationsCatalogView(): React.ReactNode {
+  const machine = useUIStore(state => state.integrationsCatalogMachine);
+  return <Catalog key={`${getRuntimeKey()}:${machine}`} machine={machine} />;
+}
+
+function Catalog({ machine }: { machine: string }) {
   const { t } = useI18n();
   const open = useUIStore((state) => state.isIntegrationsCatalogOpen);
   const setSettingsDialogOpen = useUIStore((state) => state.setSettingsDialogOpen);
   const setSettingsPage = useUIStore((state) => state.setSettingsPage);
-  const currentDirectory = useDirectoryStore((state) => state.currentDirectory);
 
-  const mcpServers = useMcpConfigStore((state) => open ? state.mcpServers : EMPTY_MCP_SERVERS);
-  const loadMcpConfigs = useMcpConfigStore((state) => state.loadMcpConfigs);
-  const createMcp = useMcpConfigStore((state) => state.createMcp);
-  const deleteMcp = useMcpConfigStore((state) => state.deleteMcp);
-  const setSelectedMcp = useMcpConfigStore((state) => state.setSelectedMcp);
-  const refreshMcpStatus = useMcpStore((state) => state.refresh);
-  const mcpStatuses = useMcpStore((state) => open ? state.getStatusForDirectory(currentDirectory) : EMPTY_MCP_STATUSES);
-  const pluginEntries = usePluginsStore((state) => open ? state.entries : EMPTY_PLUGIN_ENTRIES);
-  const pluginRegistryInfo = usePluginsStore((state) => open ? state.registryInfo : EMPTY_REGISTRY_INFO);
-  const loadPlugins = usePluginsStore((state) => state.loadPlugins);
-  const createPluginEntry = usePluginsStore((state) => state.createEntry);
-  const deletePluginEntry = usePluginsStore((state) => state.deleteEntry);
-  const setSelectedPlugin = usePluginsStore((state) => state.setSelected);
-  const skills = useSkillsStore((state) => open ? state.skills : EMPTY_SKILLS);
-  const loadSkills = useSkillsStore((state) => state.loadSkills);
-  const installSkills = useSkillsCatalogStore((state) => state.installSkills);
-  const guests = useGuestsStore((state) => open ? state.guests : EMPTY_GUESTS);
+  const {
+    machineName, current, currentDirectory, directory, send, load, guests,
+    localCheckout, createMcp, deleteMcp, setSelectedMcp, mcpStatuses,
+    pluginEntries, pluginRegistryInfo, createPluginEntry, deletePluginEntry, setSelectedPlugin,
+    skills, installSkills,
+  } = useCatalogMachine(machine, open);
+  const mcpServers = useMcpConfigStore(state => !open ? EMPTY_MCP_SERVERS : directory || !localCheckout ? selectMcpServersForDirectory(state, directory) : state.mcpServers);
 
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
   const [pendingSignInId, setPendingSignInId] = React.useState<string | null>(null);
@@ -239,14 +226,6 @@ export function IntegrationsCatalogView(): React.ReactNode {
   const [inputValues, setInputValues] = React.useState<Record<string, Record<string, string>>>({});
   const [tokenValues, setTokenValues] = React.useState<Record<string, string>>({});
 
-  React.useEffect(() => {
-    if (!open) return;
-    void loadMcpConfigs();
-    void loadPlugins();
-    void loadSkills();
-    void loadGuestCatalog();
-    void refreshMcpStatus({ directory: currentDirectory });
-  }, [open, loadMcpConfigs, loadPlugins, loadSkills, refreshMcpStatus, currentDirectory]);
 
   React.useEffect(() => {
     if (!open) {
@@ -357,6 +336,7 @@ export function IntegrationsCatalogView(): React.ReactNode {
   const openInSettings = React.useCallback((entry: CatalogEntry) => {
     const mcp = catalogMcpComponent(entry);
     const plugin = entry.components.find((component): component is CatalogPluginComponent => component.kind === 'plugin');
+    selectSettingsTarget(mcp || plugin ? 'opencode' : 'library', machine === 'local' ? null : machine, null);
     if (mcp) {
       setSettingsPage('mcp');
       setSelectedMcp(entry.id);
@@ -364,14 +344,17 @@ export function IntegrationsCatalogView(): React.ReactNode {
       setSettingsPage('plugins');
       const installed = pluginEntries.find((candidate) => catalogPluginPackageName(candidate.spec) === catalogPluginPackageName(plugin.spec));
       setSelectedPlugin(installed?.id ?? null);
+    } else if (entry.components.some(component => component.kind === 'extension')) {
+      openMachineExtensions(machine);
     } else {
       setSettingsPage('skills.catalog');
     }
     setSettingsDialogOpen(true);
-  }, [pluginEntries, setSettingsDialogOpen, setSelectedMcp, setSelectedPlugin, setSettingsPage]);
+  }, [machine, pluginEntries, setSettingsDialogOpen, setSelectedMcp, setSelectedPlugin, setSettingsPage]);
 
   const configureComponent = React.useCallback((entry: CatalogEntry, component: CatalogComponent) => {
     if (component.kind === 'skill') return openSkillSettings(skillReportedName(component), currentDirectory);
+    if (component.kind !== 'extension') selectSettingsTarget('opencode', machine === 'local' ? null : machine, null);
     if (component.kind === 'mcp') {
       setSettingsPage('mcp');
       setSelectedMcp(entry.id);
@@ -380,10 +363,10 @@ export function IntegrationsCatalogView(): React.ReactNode {
       const installed = pluginEntries.find((candidate) => catalogPluginPackageName(candidate.spec) === catalogPluginPackageName(component.spec));
       setSelectedPlugin(installed?.id ?? null);
     } else {
-      setSettingsPage('extensions');
+      openMachineExtensions(machine);
     }
     setSettingsDialogOpen(true);
-  }, [currentDirectory, pluginEntries, setSettingsDialogOpen, setSelectedMcp, setSelectedPlugin, setSettingsPage]);
+  }, [currentDirectory, machine, pluginEntries, setSettingsDialogOpen, setSelectedMcp, setSelectedPlugin, setSettingsPage]);
 
   const installEntry = React.useCallback(async (entry: CatalogEntry, only?: CatalogComponent) => {
     setBusyId(entry.id);
@@ -392,12 +375,13 @@ export function IntegrationsCatalogView(): React.ReactNode {
       let errorDetail: string | null = null;
       const pendingSkills = new Map<string, CatalogSkillComponent[]>();
       for (const component of only ? [only] : entry.components) {
+        if (!current()) return;
         if (component.kind === 'mcp') {
           if (isMcpInstalled(entry)) continue;
           const token = component.auth === 'token' ? readToken(entry) : '';
           const values: Record<string, string> = {};
           for (const input of entry.inputs ?? []) values[input.id] = readInput(entry, input.id);
-          const result = await createMcp(buildCatalogMcpDraft(entry, component, values, token));
+          const result = await createMcp(buildCatalogMcpDraft(entry, component, values, token), directory);
           if (!result.ok) {
             failed = true;
             continue;
@@ -420,7 +404,8 @@ export function IntegrationsCatalogView(): React.ReactNode {
           if (!result.ok) failed = true;
         } else if (component.kind === 'extension') {
           if (isExtensionInstalled(component.guestId)) continue;
-          const result = await installGuest(component.gitUrl);
+          const result = await installGuest(component.gitUrl, {}, send);
+          if (result.ok) await load();
           if (!result.ok) {
             failed = true;
             errorDetail = errorDetail ?? result.code;
@@ -433,12 +418,13 @@ export function IntegrationsCatalogView(): React.ReactNode {
         }
       }
       for (const [source, batch] of pendingSkills) {
+        if (!current()) return;
         const response = await installSkills({
           source,
           scope: 'user',
           selections: batch.map((component) => ({ skillDir: component.subpath })),
           conflictPolicy: 'skipAll',
-        });
+        }, { directory });
         if (!response.ok) {
           failed = true;
           errorDetail = response.error?.message ?? errorDetail;
@@ -454,7 +440,7 @@ export function IntegrationsCatalogView(): React.ReactNode {
     } finally {
       setBusyId(null);
     }
-  }, [createMcp, createPluginEntry, currentDirectory, installSkills, isExtensionInstalled, isMcpInstalled, isPluginInstalled, isSkillInstalled, readInput, readToken, t]);
+  }, [createMcp, createPluginEntry, current, currentDirectory, directory, send, load, installSkills, isExtensionInstalled, isMcpInstalled, isPluginInstalled, isSkillInstalled, readInput, readToken, t]);
 
   const uninstallEntry = React.useCallback(async (entry: CatalogEntry) => {
     setBusyId(entry.id);
@@ -464,13 +450,14 @@ export function IntegrationsCatalogView(): React.ReactNode {
       let errorDetail: string | null = null;
       const mcp = catalogMcpComponent(entry);
       if (mcp && isMcpInstalled(entry)) {
-        const result = await deleteMcp(entry.id);
+        const result = await deleteMcp(entry.id, directory);
         if (!result.ok) {
           failed = true;
           errorDetail = t('integrationsCatalog.uninstall.mcpDetail', { name: entry.id });
         }
       }
       for (const component of entry.components) {
+        if (!current()) return;
         if (component.kind === 'plugin' && isPluginInstalled(component)) {
           const installed = pluginEntries.find((candidate) => catalogPluginPackageName(candidate.spec) === catalogPluginPackageName(component.spec));
           if (installed) {
@@ -482,7 +469,11 @@ export function IntegrationsCatalogView(): React.ReactNode {
           }
         }
         if (component.kind === 'extension' && isExtensionInstalled(component.guestId)) {
-          const result = await uninstallGuest(component.guestId);
+          const result = await uninstallGuest(component.guestId, send);
+          if (result.ok) {
+            closeExtensionTabs(machine, component.guestId);
+            await load();
+          }
           if (!result.ok) {
             failed = true;
             errorDetail = t('integrationsCatalog.uninstall.extensionDetail', { name: component.guestId });
@@ -506,7 +497,7 @@ export function IntegrationsCatalogView(): React.ReactNode {
     } finally {
       setBusyId(null);
     }
-  }, [currentDirectory, deleteMcp, deletePluginEntry, isExtensionInstalled, isMcpInstalled, isPluginInstalled, isSkillInstalled, pluginEntries, t]);
+  }, [current, currentDirectory, directory, machine, send, load, deleteMcp, deletePluginEntry, isExtensionInstalled, isMcpInstalled, isPluginInstalled, isSkillInstalled, pluginEntries, t]);
 
   const canInstallEntry = (entry: CatalogEntry): boolean => {
     const mcp = catalogMcpComponent(entry);
@@ -668,9 +659,9 @@ export function IntegrationsCatalogView(): React.ReactNode {
   };
 
   const renderBrowse = (): React.ReactNode => (
-    <div className="mx-auto w-full max-w-[920px] px-8 pb-12">
+    <div className="mx-auto w-full max-w-[920px] px-8 pb-12 pt-4">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <h1 className="min-w-0 text-2xl font-semibold text-foreground">{t('integrationsCatalog.page.title')}</h1>
+        <h1 className="min-w-0 text-2xl font-semibold text-foreground">{t('integrationsCatalog.page.title')}{machineName && <> · <bdi>{machineName}</bdi></>}</h1>
         <div className="relative w-full max-w-xs">
           <Icon
             name="search"
@@ -1002,7 +993,7 @@ export function IntegrationsCatalogView(): React.ReactNode {
           <BrandTile entry={entry} size="lg" />
           <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0 flex-1">
-              <h1 className="text-2xl font-semibold text-foreground">{entry.name}</h1>
+              <h1 className="text-2xl font-semibold text-foreground">{entry.name}{machineName && <> · <bdi>{machineName}</bdi></>}</h1>
               <p className="mt-1 text-sm text-muted-foreground">{t(entry.descriptionKey)}</p>
               <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
                 <span className="inline-flex items-center gap-1">

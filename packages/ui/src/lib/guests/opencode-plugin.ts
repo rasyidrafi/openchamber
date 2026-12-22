@@ -73,9 +73,10 @@ const pluginOptionsFailure = (
 
 export const loadGuestOpenCodePluginOptions = async (
   guestId: string,
+  send = runtimeFetch,
 ): Promise<GuestOpenCodePluginOptionsCallResult> => {
   try {
-    const response = await runtimeFetch(`/api/guests/${guestId}/opencode-plugin/options`, {
+    const response = await send(`/api/guests/${guestId}/opencode-plugin/options`, {
       headers: { Accept: 'application/json' },
     });
     const body: unknown = await response.json().catch(() => null);
@@ -96,9 +97,10 @@ export const loadGuestOpenCodePluginOptions = async (
 export const updateGuestOpenCodePluginOptions = async (
   guestId: string,
   update: GuestOpenCodePluginOptionsUpdate,
+  send = runtimeFetch,
 ): Promise<GuestOpenCodePluginOptionsCallResult> => {
   try {
-    const response = await runtimeFetch(`/api/guests/${guestId}/opencode-plugin/options`, {
+    const response = await send(`/api/guests/${guestId}/opencode-plugin/options`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify(update),

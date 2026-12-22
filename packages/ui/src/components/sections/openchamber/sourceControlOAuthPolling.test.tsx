@@ -293,6 +293,7 @@ const gitLabAuthEntry = { status: nullable<SourceControlAuthStatus>(null), isLoa
 
 const authStoreState = {
   entries: {
+    gitlab: gitLabAuthEntry,
     github: {
       status: nullable<SourceControlAuthStatus>(null),
       isLoading: false,
@@ -363,12 +364,14 @@ mock.module('@/components/sections/shared/SettingsSection', () => ({
 mock.module('@/contexts/runtimeAPIRegistry', () => ({
   getRegisteredRuntimeAPIs: () => ({ sourceControl }),
 }));
-mock.module('@/hooks/useRuntimeAPIs', () => ({
-  useRuntimeAPIs: () => ({ sourceControl, git, runtime: { isVSCode: false } }),
-}));
 mock.module('@/hooks/useEffectiveDirectory', () => ({ useEffectiveDirectory: () => effectiveDirectory }));
+mock.module('@/components/sections/integrations/integrationScope', () => ({
+  useIntegrationAccounts: () => ({ api: { sourceControl, git }, source: {
+    getState: () => authStoreState, getInitialState: () => authStoreState, subscribe: () => () => {},
+  } }),
+}));
 mock.module('@/stores/useSourceControlAuthStore', () => ({
-  getSourceControlAuthKey: () => 'github',
+  getSourceControlAuthKey: (identity: SourceControlIdentity) => identity.provider,
   useSourceControlAuthEntry: () => gitLabAuthEntry,
   useSourceControlAuthStore: <Value,>(selector: (state: typeof authStoreState) => Value) => selector(authStoreState),
 }));

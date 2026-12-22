@@ -9,16 +9,17 @@ import { useConfigStore } from '@/stores/useConfigStore';
 import type { VoiceApiKeyKind } from '@/lib/voiceKeysApi';
 import { VOICE_TEXT_INPUT_CLASS } from './CompatibleVoiceField';
 
-export const VoiceApiKeyField: React.FC<{ kind: VoiceApiKeyKind; speechServer?: string | null; onSaved?: () => void }> = ({ kind, speechServer, onSaved }) => {
+type KeyTarget = { saved: boolean; save: (value: string | null) => Promise<boolean> };
+export const VoiceApiKeyField: React.FC<{ kind: VoiceApiKeyKind; speechServer?: string | null; onSaved?: () => void; target?: KeyTarget }> = ({ kind, speechServer, onSaved, target }) => {
     const { t } = useI18n();
-    const saved = useConfigStore((state) => state.voiceApiKeys[kind]);
+    const saved = useConfigStore((state) => target?.saved ?? state.voiceApiKeys[kind]);
     const setVoiceApiKey = useConfigStore((state) => state.setVoiceApiKey);
     const [draft, setDraft] = useState('');
     const [isSaving, setIsSaving] = useState(false);
 
     const save = useCallback(async (value: string | null) => {
         setIsSaving(true);
-        const ok = await setVoiceApiKey(kind, value, speechServer);
+        const ok = await (target ? target.save(value) : setVoiceApiKey(kind, value, speechServer));
         setIsSaving(false);
         if (ok) {
             setDraft('');
@@ -26,7 +27,7 @@ export const VoiceApiKeyField: React.FC<{ kind: VoiceApiKeyKind; speechServer?: 
         } else {
             toast.error(t('settings.voice.page.toast.apiKeySaveFailed'));
         }
-    }, [kind, onSaved, setVoiceApiKey, speechServer, t]);
+    }, [kind, onSaved, setVoiceApiKey, speechServer, t, target]);
 
     const commitDraft = useCallback(() => {
         const value = draft.trim();

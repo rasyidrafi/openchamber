@@ -195,13 +195,13 @@ export const createNavigationActions: UIStoreSlice<
     });
   },
 
-  setIntegrationsCatalogOpen: (open) => {
+  setIntegrationsCatalogOpen: (open, machine = 'local') => {
     if (!open) {
       set({ isIntegrationsCatalogOpen: false });
       return;
     }
     guardGuestPageLeave(() => {
-      set({ isIntegrationsCatalogOpen: true, isArchivePageOpen: false, isUsageStatsPageOpen: false, isSourceBoardOpen: false, isOverviewOpen: false, isScheduledTasksDialogOpen: false, worktreesPageProjectId: null, spacesPageProjectId: null, runOverviewKey: null, openGuestPageId: null });
+      set({ isIntegrationsCatalogOpen: true, integrationsCatalogMachine: machine, isArchivePageOpen: false, isUsageStatsPageOpen: false, isSourceBoardOpen: false, isOverviewOpen: false, isScheduledTasksDialogOpen: false, worktreesPageProjectId: null, spacesPageProjectId: null, runOverviewKey: null, openGuestPageId: null });
     });
   },
 

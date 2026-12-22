@@ -92,6 +92,17 @@ describe('VoiceSettings endpoint paths', () => {
     return host.querySelector('[data-settings-item="voice.call"]')!;
   };
 
+  test('paired device preferences do not open Hub provider or credential editors', async () => {
+    useVoiceTab.getState().setTab('recognition');
+    await act(async () => root.render(<I18nProvider><VoiceSettings scope="preferences" /></I18nProvider>));
+    expect(host.querySelector('[data-settings-item="voice.input"]')).not.toBeNull();
+    expect(host.querySelector('[data-settings-item="voice.call"], [data-settings-item="voice.speech-recognition"], input[type="password"]')).toBeNull();
+    await act(async () => root.render(<I18nProvider><VoiceSettings scope="machine" /></I18nProvider>));
+    expect(host.querySelector('[data-settings-item="voice.speech-recognition"]')).not.toBeNull();
+    expect(host.querySelector('[data-settings-item="voice.tts-provider"]')).not.toBeNull();
+    expect(host.querySelector('[data-settings-item="voice.input"]')).toBeNull();
+  });
+
   test('shows a prompt when no voice call model is selected', async () => {
     globalThis.fetch = async (input) => String(input).includes('/api/voice-call/config')
       ? Response.json({ enabled: false, baseUrl: '', model: '', voice: '', hasApiKey: false, configured: false, canConfigure: true, transport: 'datachannel' })

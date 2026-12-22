@@ -180,9 +180,10 @@ export const setGuestServiceSocketPath = async (
   guestId: string,
   socketId: string,
   socketPath: string | null,
+  send = runtimeFetch,
 ): Promise<boolean> => {
   try {
-    const response = await runtimeFetch(`/api/guests/${guestId}/service/sockets`, {
+    const response = await send(`/api/guests/${guestId}/service/sockets`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id: socketId, path: socketPath }),

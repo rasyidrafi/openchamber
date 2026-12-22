@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-export type ChatSettingsTab = 'messages' | 'composer' | 'assistance';
+export type ChatSettingsTab = 'messages' | 'composer' | 'assistance' | 'search';
 
 export const useChatSettingsTabStore = create<{
   tab: ChatSettingsTab;
@@ -32,8 +32,8 @@ const SEARCH_TARGET_TABS = new Map<string, ChatSettingsTab>([
   ['chat.table-cell-wrap', 'messages'],
   ['chat.copy-plain-text', 'messages'],
   ['chat.image-export', 'messages'],
-  ['chat.message-search', 'messages'],
-  ['chat.message-search-enabled', 'messages'],
+  ['chat.message-search', 'search'],
+  ['chat.message-search-enabled', 'search'],
   ['chat.composer', 'composer'],
   ['chat.enter-to-send', 'composer'],
   ['chat.mobile-return-key-sends', 'composer'],

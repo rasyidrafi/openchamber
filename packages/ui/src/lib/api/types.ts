@@ -78,7 +78,7 @@ import type {
   UpdateDiscussionInput,
 } from '../source-control/types';
 import type { SourceControlProviderDescriptor } from '../source-control/providers/descriptor';
-import type { TrackerAPI } from '../trackers/types';
+import type { MachineIntegrationAPIs } from './machine-integrations';
 
 export type * from '../source-control/types';
 export type { IssueCloseReason, SetAssigneesInput, SetIssueStateInput } from '../source-control/mutation-writes';
@@ -1670,7 +1670,7 @@ export interface ClipboardAPI {
   };
 }
 
-export interface RuntimeAPIs {
+export interface RuntimeAPIs extends MachineIntegrationAPIs {
   themeFiles?: {
     pick(): Promise<{ status: 'unsupported' } | { status: 'picked'; file: { name: string; size: number; text?: string; bytes?: Uint8Array } | null }>;
   };
@@ -1682,8 +1682,6 @@ export interface RuntimeAPIs {
   settings: SettingsAPI;
   permissions: PermissionsAPI;
   notifications: NotificationsAPI;
-  sourceControl: SourceControlAPI;
-  trackers?: TrackerAPI;
   push?: PushAPI;
   diagnostics?: DiagnosticsAPI;
   clientAuth?: ClientAuthAPI;

@@ -1,8 +1,10 @@
 import { chatSettingsTabForSearchTarget, useChatSettingsTabStore } from '@/components/sections/openchamber/chatSettingsTabs';
 import { useVoiceTab, voiceTabForTarget } from '@/components/sections/openchamber/voiceSettingsTabs';
+import { selectMachineTabForSearch } from '@/components/sections/openchamber/machineTabs';
 import { themeVariantForSearchTarget, useThemeVariantTabStore } from '@/components/sections/openchamber/themeVariantTab';
 
 export function openSettingsTabFor(itemId: string) {
+  selectMachineTabForSearch(itemId);
   const chatTab = chatSettingsTabForSearchTarget(itemId);
   if (chatTab) useChatSettingsTabStore.getState().setTab(chatTab);
   const voiceTab = voiceTabForTarget(itemId);

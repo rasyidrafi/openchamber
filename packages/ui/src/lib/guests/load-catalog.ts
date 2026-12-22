@@ -36,10 +36,10 @@ export const reloadGuestCatalog = (): Promise<void> => {
   return loadGuestCatalog();
 };
 
-const loadGuestCatalogOnce = async (runtimeKey: string): Promise<void> => {
-  alignCatalogRuntime(runtimeKey);
+export const loadGuestCatalogOnce = async (runtimeKey: string, catalogStore = useGuestsStore, request = runtimeFetch): Promise<void> => {
+  if (catalogStore === useGuestsStore) alignCatalogRuntime(runtimeKey);
 
-  const store = useGuestsStore.getState();
+  const store = catalogStore.getState();
   if (isVSCodeRuntime()) {
     store.markUnsupported(runtimeKey);
     return;
@@ -47,8 +47,8 @@ const loadGuestCatalogOnce = async (runtimeKey: string): Promise<void> => {
 
   store.markLoading();
   try {
-    const response = await runtimeFetch('/api/guests');
-    if (useGuestsStore.getState().runtimeKey !== runtimeKey) {
+    const response = await request('/api/guests');
+    if (catalogStore.getState().runtimeKey !== runtimeKey) {
       return;
     }
     if (!response.ok) {
@@ -57,17 +57,17 @@ const loadGuestCatalogOnce = async (runtimeKey: string): Promise<void> => {
     }
     const content = await response.text().catch(() => null);
     const catalog = content === null ? null : parseGuestCatalogJson(content);
-    if (useGuestsStore.getState().runtimeKey !== runtimeKey) {
+    if (catalogStore.getState().runtimeKey !== runtimeKey) {
       return;
     }
     if (!catalog) {
       store.markFailed(runtimeKey, { method: 'GET', path: '/api/guests', kind: 'invalid-response', status: response.status });
       return;
     }
-    const previous = useGuestsStore.getState().guests;
-    useGuestsStore.getState().replaceCatalog(catalog.guests, runtimeKey, catalog.unreadable, catalog.opencodePlugins);
-    closeGuestTabsOutsideChangedFolders(previous, catalog.guests);
+    const previous = catalogStore.getState().guests;
+    store.replaceCatalog(catalog.guests, runtimeKey, catalog.unreadable, catalog.opencodePlugins);
+    if (catalogStore === useGuestsStore) closeGuestTabsOutsideChangedFolders(previous, catalog.guests);
   } catch {
-    useGuestsStore.getState().markFailed(runtimeKey, { method: 'GET', path: '/api/guests', kind: 'network' });
+    store.markFailed(runtimeKey, { method: 'GET', path: '/api/guests', kind: 'network' });
   }
 };

@@ -6,6 +6,13 @@ This module owns OpenChamber's settings persistence: the instance and profile fi
 
 ## Invariants
 
+- `GET /api/config/machine-fields/:area` projects only the editable fields for
+  General, Sessions, Chat, Voice or voice connections. `PUT` checks the expected
+  value inside the settings write queue and returns 409 on a concurrent change.
+  A model change clears its variant. Keys and installed models use separate
+  routes and never enter these snapshots. The Hub dispatches one request per
+  machine, not a replacement settings document.
+
 - `GET /api/machine-projects` returns the machine's home, projects and membership revision. `PUT` adds directories against that revision or edits and closes one project against its membership version. A conflict returns 409. Closing a project keeps its files. The endpoint never accepts general settings.
 
 - Paired machines expose only `defaultGitIdentityId` through `GET` and `PUT /api/git/default-identity`. A null value clears the default. The Hub never forwards general `/api/config/settings` requests to a paired machine.

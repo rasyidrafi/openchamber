@@ -52,14 +52,14 @@ const putRequest = (update: EnvironmentUpdate): RequestInit => ({
 
 const projectPath = (projectId: string): string => `/api/environment/projects/${encodeURIComponent(projectId)}`;
 
-export const fetchUserEnvironment = async (): Promise<UserEnvironment> => readJson(
-  await runtimeFetch('/api/environment', { headers: { Accept: 'application/json' } }),
+export const fetchUserEnvironment = async (directory?: string): Promise<UserEnvironment> => readJson(
+  await runtimeFetch('/api/environment', { directory, headers: { Accept: 'application/json' } }),
   userEnvironmentSchema,
   'Failed to read environment variables',
 );
 
-export const updateUserEnvironment = async (update: Pick<EnvironmentUpdate, 'variables' | 'secrets'>): Promise<UserEnvironment> => readJson(
-  await runtimeFetch('/api/environment', putRequest(update)),
+export const updateUserEnvironment = async (update: Pick<EnvironmentUpdate, 'variables' | 'secrets'>, directory?: string): Promise<UserEnvironment> => readJson(
+  await runtimeFetch('/api/environment', { ...putRequest(update), directory }),
   userEnvironmentSchema,
   'Failed to save environment variables',
 );

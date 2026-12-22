@@ -145,6 +145,7 @@ const readInstallResponse = async (response: Response, path: GuestRequestFailure
 export const installGuest = async (
   input: string,
   options: InstallGuestOptions = {},
+  send = runtimeFetch,
 ): Promise<InstallGuestResult> => {
   const parsed = parseInstallInput(input);
   if (!parsed.ok) {
@@ -155,7 +156,7 @@ export const installGuest = async (
   if ('url' in body && options.gitIdentityId) body.gitIdentityId = options.gitIdentityId;
   if (options.folders) body.folders = [...options.folders];
   try {
-    const response = await runtimeFetch('/api/guests', {
+    const response = await send('/api/guests', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify(body),
@@ -169,9 +170,10 @@ export const installGuest = async (
 export const uploadGuestZip = async (
   file: File,
   options: InstallGuestOptions = {},
+  send = runtimeFetch,
 ): Promise<InstallGuestResult> => {
   try {
-    const response = await runtimeFetch('/api/guests/upload', {
+    const response = await send('/api/guests/upload', {
       method: 'POST',
       query: {
         replace: options.replace ? 'true' : undefined,
@@ -187,13 +189,13 @@ export const uploadGuestZip = async (
   }
 };
 
-export const uninstallGuest = async (id: string): Promise<UninstallGuestResult> => {
+export const uninstallGuest = async (id: string, send = runtimeFetch): Promise<UninstallGuestResult> => {
   const catalog = useGuestsStore.getState();
   const runtimeKey = getRuntimeKey();
-  const storageId = catalog.runtimeKey === runtimeKey
+  const storageId = send === runtimeFetch && catalog.runtimeKey === runtimeKey
     ? catalog.guests.find((guest) => guest.id === id)?.storageId : undefined;
   try {
-    const response = await runtimeFetch(`/api/guests/${id}`, { method: 'DELETE' });
+    const response = await send(`/api/guests/${id}`, { method: 'DELETE' });
     if (response.status === 204) {
       if (storageId && globalThis.indexedDB) {
         await removeDeviceGuestStorage({ runtimeKey, guestId: id, storageId }).catch(() => {
@@ -209,9 +211,9 @@ export const uninstallGuest = async (id: string): Promise<UninstallGuestResult> 
   }
 };
 
-export const setGuestEnabled = async (id: string, enabled: boolean): Promise<boolean> => {
+export const setGuestEnabled = async (id: string, enabled: boolean, send = runtimeFetch): Promise<boolean> => {
   try {
-    const response = await runtimeFetch(`/api/guests/${id}/enabled`, {
+    const response = await send(`/api/guests/${id}/enabled`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ enabled }),
@@ -222,9 +224,9 @@ export const setGuestEnabled = async (id: string, enabled: boolean): Promise<boo
   }
 };
 
-export const setGuestNotifyEnabled = async (id: string, enabled: boolean): Promise<boolean> => {
+export const setGuestNotifyEnabled = async (id: string, enabled: boolean, send = runtimeFetch): Promise<boolean> => {
   try {
-    const response = await runtimeFetch(`/api/guests/${encodeURIComponent(id)}/notify-enabled`, {
+    const response = await send(`/api/guests/${encodeURIComponent(id)}/notify-enabled`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ enabled }),
@@ -235,9 +237,9 @@ export const setGuestNotifyEnabled = async (id: string, enabled: boolean): Promi
   }
 };
 
-export const setGuestFolders = async (id: string, folders: readonly string[]): Promise<boolean> => {
+export const setGuestFolders = async (id: string, folders: readonly string[], send = runtimeFetch): Promise<boolean> => {
   try {
-    const response = await runtimeFetch(`/api/guests/${id}/folders`, {
+    const response = await send(`/api/guests/${id}/folders`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ folders }),
@@ -248,9 +250,9 @@ export const setGuestFolders = async (id: string, folders: readonly string[]): P
   }
 };
 
-export const approveGuestCapabilities = async (guest: Pick<InstalledGuest, 'id' | 'urlSchemes'>, granted: readonly GuestCapability[]): Promise<'ok' | 'stale' | 'failed'> => {
+export const approveGuestCapabilities = async (guest: Pick<InstalledGuest, 'id' | 'urlSchemes'>, granted: readonly GuestCapability[], send = runtimeFetch): Promise<'ok' | 'stale' | 'failed'> => {
   try {
-    const response = await runtimeFetch(`/api/guests/${guest.id}/capabilities`, {
+    const response = await send(`/api/guests/${guest.id}/capabilities`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ granted, ...(granted.includes('urlSchemes') ? { urlSchemes: guest.urlSchemes ?? [] } : {}) }),

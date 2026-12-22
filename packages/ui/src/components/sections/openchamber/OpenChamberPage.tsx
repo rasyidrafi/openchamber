@@ -1,6 +1,6 @@
 import React from 'react';
 import { OpenChamberVisualSettings } from './OpenChamberVisualSettings';
-import { SessionRetentionSettings } from './SessionRetentionSettings';
+import { DeletionDialogSetting, SessionRetentionSettings } from './SessionRetentionSettings';
 import { SessionCostSettings } from './SessionCostSettings';
 import { FinishedWorktreesSettings } from './FinishedWorktreesSettings';
 import { SessionWorkSettings } from './SessionWorkSettings';
@@ -19,7 +19,7 @@ import { OpenChamberToolsSettings } from './OpenChamberToolsSettings';
 import { DesktopNetworkSettings } from './DesktopNetworkSettings';
 import { DesktopAppSettings, DesktopQuickAccessSettings } from './DesktopAppSettings';
 import { ChatSettings } from './ChatSettings';
-import { GeneralConnectionAndPrivacySettings, GeneralFilesAndTerminalSettings, GeneralInterfaceSettings } from './GeneralWorkspaceSettings';
+import { GeneralConnectionAndPrivacySettings, GeneralFilesAndTerminalSettings, GeneralInterfaceSettings, TerminalSection } from './GeneralWorkspaceSettings';
 import { MobileAppSettings } from './MobileAppSettings';
 import { KeyboardShortcutsSettings } from './KeyboardShortcutsSettings';
 import { SettingsPageLayout } from '@/components/sections/shared/SettingsPageLayout';
@@ -29,6 +29,10 @@ import { isCapacitorApp } from '@/lib/platform';
 import { useI18n } from '@/lib/i18n';
 import { subscribeRuntimeEndpointChanged } from '@/lib/runtime-switch';
 import type { OpenChamberSection } from './types';
+import { useHasPairedMachines } from '@/hooks/useMachines';
+import { MachineEditor, MachineScope, ScopeTabs } from './MachineScope';
+import { ContextFields, GeneralFields, SessionFields } from './MachineFormFields';
+import { ScopedVoice } from './ScopedVoice';
 
 const useRuntimeEndpointEpoch = (): number => {
     const [epoch, setEpoch] = React.useState(0);
@@ -63,7 +67,7 @@ export const OpenChamberPage: React.FC<OpenChamberPageProps> = ({ section }) => 
             case 'git':
                 return <GitSectionContent />;
             case 'notifications':
-                return <NotificationSectionContent />;
+                return <NotificationSettings />;
             case 'voice':
                 return <VoiceSectionContent />;
             case 'tunnel':
@@ -106,29 +110,41 @@ const ShortcutsSectionContent: React.FC = () => {
 };
 
 const GeneralSectionContent: React.FC = () => {
+    const { t } = useI18n();
+    const paired = useHasPairedMachines() && !isVSCodeRuntime();
     const isVSCode = isVSCodeRuntime();
     const runtimeEndpointEpoch = useRuntimeEndpointEpoch();
     const isLocalDesktop = isDesktopShell() && isDesktopLocalOriginActive();
     const showPasskeySettings = isWebRuntime() && !isDesktopShell() && !isVSCode && !isCapacitorApp();
-    return (
+    const preferences = (
         <>
             {isDesktopShell() && <DesktopAppSettings />}
             <MobileAppSettings />
-            {!isVSCode && <OpenChamberToolsSettings />}
+            {!paired && !isVSCode && <OpenChamberToolsSettings />}
             {isLocalDesktop && <DesktopNetworkSettings />}
             {showPasskeySettings && <PasskeySettings />}
             <GeneralInterfaceSettings />
             {isLocalDesktop && <DesktopQuickAccessSettings />}
-            {!isVSCode && <OpenCodeCliSettings />}
-            <SettingsAnchorGate id="general.outbound-proxy">
+            {!paired && !isVSCode && <OpenCodeCliSettings />}
+            {!paired && <SettingsAnchorGate id="general.outbound-proxy">
                 <OutboundProxySettings key={runtimeEndpointEpoch} />
-            </SettingsAnchorGate>
-            {!isVSCode && <EnvironmentVariablesSettings key={runtimeEndpointEpoch} />}
-            <GeneralFilesAndTerminalSettings />
+            </SettingsAnchorGate>}
+            {!paired && !isVSCode && <EnvironmentVariablesSettings key={runtimeEndpointEpoch} />}
+            <GeneralFilesAndTerminalSettings hideShell={paired} />
             <AppLinkSecuritySettings />
             <GeneralConnectionAndPrivacySettings />
         </>
     );
+    if (!paired) return preferences;
+    return <ScopeTabs page="general" tabs={[
+      { label: t('helpDialog.section.interface'), content: preferences },
+      { label: t('settings.library.scope.machine'), content: <MachineScope bulk>{target => target.machine === 'local' ? <>
+        <OpenCodeCliSettings /><TerminalSection shellOnly />
+        <SettingsAnchorGate id="general.outbound-proxy"><OutboundProxySettings /></SettingsAnchorGate>
+        <OpenChamberToolsSettings />
+      </> : <MachineEditor area="general" target={target}>{editor => <GeneralFields editor={editor} />}</MachineEditor>}</MachineScope> },
+      { label: t('settings.environment.user.title'), content: <MachineScope>{target => <EnvironmentVariablesSettings directory={target.targets[0].directory} />}</MachineScope> },
+    ]} />;
 };
 
 const VisualSectionContent: React.FC = () => {
@@ -154,6 +170,17 @@ const VisualSectionContent: React.FC = () => {
 const ChatSectionContent: React.FC = () => <ChatSettings />;
 
 const SessionsSectionContent: React.FC<{ runtimeEndpointEpoch: number }> = ({ runtimeEndpointEpoch }) => {
+    const { t } = useI18n();
+    const paired = useHasPairedMachines() && !isVSCodeRuntime();
+    if (paired) return <ScopeTabs page="sessions" tabs={[
+      { label: t('settings.scope.preferences'), content: <><SessionWorkSettings /><DeletionDialogSetting /></> },
+      { label: t('settings.library.scope.machine'), content: <MachineScope bulk>{target => target.machine === 'local' ? <>
+        <DefaultsSettings /><SessionCostSettings /><SessionRetentionSettings hideDialog /><FinishedWorktreesSettings /><SessionContextSettings />
+      </> : <>
+        <MachineEditor area="sessions" target={target}>{editor => <SessionFields editor={editor} />}</MachineEditor>
+        <MachineEditor area="context" target={target}>{editor => <ContextFields editor={editor} />}</MachineEditor>
+      </>}</MachineScope> },
+    ]} />;
     return (
         <>
             <DefaultsSettings key={`defaults-${runtimeEndpointEpoch}`} />
@@ -170,15 +197,12 @@ const GitSectionContent: React.FC = () => {
     return <GitSettings />;
 };
 
-const NotificationSectionContent: React.FC = () => {
-    return <NotificationSettings />;
-};
-
 const VoiceSectionContent: React.FC = () => {
+    const paired = useHasPairedMachines();
     if (isVSCodeRuntime()) {
         return null;
     }
-    return <VoiceSettings />;
+    return paired ? <ScopedVoice /> : <VoiceSettings />;
 };
 
 const SpacesSectionContent: React.FC = () => {

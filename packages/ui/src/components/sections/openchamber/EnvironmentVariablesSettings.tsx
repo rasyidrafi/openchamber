@@ -16,7 +16,7 @@ type LoadState =
   | { state: 'ready'; names: string[]; secrets: string[] }
   | { state: 'failed' };
 
-export const EnvironmentVariablesSettings: React.FC = () => {
+export const EnvironmentVariablesSettings: React.FC<{ directory?: string }> = ({ directory }) => {
   const { t } = useI18n();
   const enterpriseMode = useEnterpriseMode();
   const connectedToSharedService = useSharedOpenCodeService();
@@ -26,7 +26,7 @@ export const EnvironmentVariablesSettings: React.FC = () => {
 
   React.useEffect(() => {
     let cancelled = false;
-    fetchUserEnvironment()
+    fetchUserEnvironment(directory)
       .then((environment) => {
         if (!cancelled) setLoad({ state: 'ready', names: environment.names, secrets: environment.secrets });
       })
@@ -36,12 +36,12 @@ export const EnvironmentVariablesSettings: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [directory]);
 
   const save = React.useCallback(async (update: Pick<EnvironmentUpdate, 'variables' | 'secrets'>): Promise<boolean> => {
     reportSettingsSaveState('saving');
     try {
-      const environment = await updateUserEnvironment(update);
+      const environment = await updateUserEnvironment(update, directory);
       setLoad({ state: 'ready', names: environment.names, secrets: environment.secrets });
       if (update.variables) setChanged(true);
       reportSettingsSaveState('saved');
@@ -51,7 +51,7 @@ export const EnvironmentVariablesSettings: React.FC = () => {
       toast.error(t('settings.environment.editor.saveFailed'));
       return false;
     }
-  }, [t]);
+  }, [directory, t]);
 
   const handleRestart = React.useCallback(async () => {
     setRestarting(true);
@@ -94,7 +94,7 @@ export const EnvironmentVariablesSettings: React.FC = () => {
             <p className={SETTINGS_HELPER_CLASS}>
               {t(connectedToSharedService ? 'settings.environment.user.sharedServiceNote' : 'settings.environment.user.restartNote')}
             </p>
-            <Button
+            {!directory && <Button
               type="button"
               variant="outline"
               size="xs"
@@ -105,7 +105,7 @@ export const EnvironmentVariablesSettings: React.FC = () => {
               {restarting
                 ? t('settings.openchamber.opencodeCli.actions.restartingOpenCode')
                 : t('settings.openchamber.opencodeCli.actions.restart')}
-            </Button>
+            </Button>}
           </div>
         ) : null}
       </div>

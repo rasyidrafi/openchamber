@@ -1,6 +1,10 @@
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { once } from 'node:events';
+import { Readable } from 'node:stream';
+import { createNodeDispatcher } from '../nodes/dispatcher.js';
+import { registerCommonRequestMiddleware } from '../server-frame/common-request-middleware.js';
 
 import express from 'express';
 import request from 'supertest';
@@ -32,11 +36,61 @@ const fixture = async () => {
   await fs.mkdir(packageRoot);
   await Promise.all(packageFiles.map((file) => fs.writeFile(path.join(packageRoot, file.name), file.data)));
   const app = express();
+  registerCommonRequestMiddleware(app, { express });
   const onGuestsChanged = vi.fn();
   registerGuestRoutes(app, { openchamberDataDir: root, resolveGitBinaryForSpawn: () => 'git', onGuestsChanged });
   const row = async () => (await request(app).get('/api/guests').expect(200)).body.guests.find((guest) => guest.id === 'folders-test');
   return { app, root, packageRoot, onGuestsChanged, row };
 };
+
+it('manages only the selected installation through the Hub, including streamed ZIPs', async () => {
+  const local = await fixture();
+  const remote = await fixture();
+  const server = remote.app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const id = 'abcdef012345';
+  const dispatcher = createNodeDispatcher({
+    nodes: {
+      isKnown: async key => key === id, reachOf: () => 'online', want: () => {}, tokenOf: async () => 'test',
+      requester: {
+        hostFor: () => 'machine.test',
+        request: async (key, { method, path, headers, body }) => {
+          expect(key).toBe(id);
+          const reply = await fetch(`http://127.0.0.1:${server.address().port}${path}`, { method, headers, body, duplex: 'half' });
+          return { status: reply.status, headers: Object.fromEntries(reply.headers), body: reply.body ? Readable.fromWeb(reply.body) : Readable.from([]) };
+        },
+      },
+    },
+    sessions: { holderOf: () => null, isConflicting: () => false },
+  });
+  const hub = express();
+  registerCommonRequestMiddleware(hub, { express, skipBodyParsing: dispatcher.skipsBodyParsing });
+  hub.use(dispatcher.middleware, local.app);
+  const target = { 'x-opencode-directory': `/nodes/${id}@settings` };
+  const api = '/api/machine-extensions';
+  const item = `${api}/folders-test`;
+  try {
+    await request(hub).post('/api/guests').send({ path: local.packageRoot }).expect(201);
+    await request(hub).post(api).set(target).send({ path: remote.packageRoot }).expect(201);
+    await request(hub).get(api).set(target).expect(200).expect(({ body }) => expect(body.guests[0].id).toBe('folders-test'));
+    await request(hub).put(`${item}/enabled`).set(target).send({ enabled: false }).expect(200);
+    expect((await remote.row()).enabled).toBe(false);
+    await request(hub).put(`${item}/enabled`).set(target).send({ enabled: true }).expect(200);
+    await request(hub).put(`${item}/folders`).set(target).send({ folders: ['/work'] }).expect(200);
+    expect((await remote.row()).folders).toEqual(['/work']);
+    await request(hub).delete(item).set(target).expect(204);
+    expect(await remote.row()).toBeUndefined();
+    await request(hub).post(`${api}/upload`).set(target).type('application/octet-stream').send(buildStoreZip(packageFiles)).expect(201);
+    expect((await remote.row()).source).toBe('zip');
+    for (const path of ['/api/guests', `${item}/service/request`, `${item}/files`, `${item}/frame-grant`, `${item}/oauth/callback`]) {
+      await request(hub).post(path).set(target).send({}).expect(403);
+    }
+    expect((await local.row()).enabled).not.toBe(false);
+    expect((await local.row()).path).toBe(local.packageRoot);
+  } finally {
+    server.closeAllConnections(); server.close();
+  }
+});
 
 const installed = async () => {
   const setup = await fixture();

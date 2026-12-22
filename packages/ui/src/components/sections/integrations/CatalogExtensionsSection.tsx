@@ -16,15 +16,14 @@ import {
 import { toast } from '@/components/ui';
 import { guestNeedsApproval } from '@/lib/guests/capabilities';
 import { installGuest, setGuestEnabled, uninstallGuest } from '@/lib/guests/install';
-import { loadGuestCatalog } from '@/lib/guests/load-catalog';
-import { useGuestsStore } from '@/lib/guests/store';
-import { closeGuestTabsById } from '@/lib/guests/tabs';
+import { ExtensionScope, closeExtensionTabs } from '../extensions/extensionScope';
+import { openMachineExtensions } from '@/lib/guests/install-request';
+import { useStore } from 'zustand';
 import { updateGuest } from '@/lib/guests/updates';
 import { useI18n } from '@/lib/i18n';
 import { getRuntimeKey } from '@/lib/runtime-switch';
 import { isMobileSurfaceRuntime } from '@/lib/runtimeSurface';
 import { openExternalUrl } from '@/lib/url';
-import { useUIStore } from '@/stores/useUIStore';
 import {
   CATALOG_EXTENSIONS,
   getCatalogExtensionState,
@@ -39,19 +38,20 @@ type CardStatus = { status: string; tone: IntegrationCatalogStatusTone };
 
 export const CatalogExtensionsSection: React.FC = () => {
   const { t } = useI18n();
-  const guests = useGuestsStore((state) => state.guests);
-  const catalogStatus = useGuestsStore((state) => state.status);
+  const { machine, directory, catalog, load, send } = React.useContext(ExtensionScope);
+  const guests = useStore(catalog, (state) => state.guests);
+  const catalogStatus = useStore(catalog, (state) => state.status);
   const [pending, setPending] = React.useState<{ guestId: string; action: PendingAction } | null>(null);
   const [openIds, setOpenIds] = React.useState<ReadonlySet<string>>(() => new Set());
   const [removeTarget, setRemoveTarget] = React.useState<CatalogExtensionDefinition | null>(null);
 
   React.useEffect(() => {
-    void loadGuestCatalog();
-  }, []);
+    if (!directory) void load();
+  }, [directory, load]);
 
   const openExtensionsPage = React.useCallback(() => {
-    useUIStore.getState().requestSettingsJump('extensions');
-  }, []);
+    openMachineExtensions(machine);
+  }, [machine]);
 
   const run = React.useCallback(async (
     definition: CatalogExtensionDefinition,
@@ -62,14 +62,14 @@ export const CatalogExtensionsSection: React.FC = () => {
     setPending({ guestId: definition.guestId, action });
     try {
       await perform();
-      if (getRuntimeKey() === runtimeKey) await loadGuestCatalog();
+      if (getRuntimeKey() === runtimeKey) await load();
     } finally {
       setPending(null);
     }
-  }, []);
+  }, [load]);
 
   const install = (definition: CatalogExtensionDefinition) => run(definition, 'install', async () => {
-    const result = await installGuest(definition.gitUrl);
+    const result = await installGuest(definition.gitUrl, {}, send);
     if (!result.ok) {
       toast.error(result.code === 'host-too-old' && result.required
         ? t('settings.extensions.toast.hostTooOld', { version: result.required })
@@ -81,20 +81,20 @@ export const CatalogExtensionsSection: React.FC = () => {
   });
 
   const update = (definition: CatalogExtensionDefinition) => run(definition, 'update', async () => {
-    const result = await updateGuest(definition.guestId);
+    const result = await updateGuest(definition.guestId, send);
     if (!result.ok) {
       toast.error(result.code === 'host-too-old' && result.required
         ? t('settings.extensions.toast.hostTooOld', { version: result.required })
         : t(updateErrorToastKey(result.code)));
       return;
     }
-    closeGuestTabsById(definition.guestId);
+    closeExtensionTabs(machine, definition.guestId);
     toast.success(t('settings.integrations.thirdParty.toast.updated', { name: t(definition.nameKey) }));
     if (guestNeedsApproval(result.guest)) openExtensionsPage();
   });
 
   const enable = (definition: CatalogExtensionDefinition) => run(definition, 'enable', async () => {
-    const ok = await setGuestEnabled(definition.guestId, true);
+    const ok = await setGuestEnabled(definition.guestId, true, send);
     if (!ok) {
       toast.error(t('settings.integrations.extensionCatalog.toast.enableFailed', { name: t(definition.nameKey) }));
       return;
@@ -107,12 +107,12 @@ export const CatalogExtensionsSection: React.FC = () => {
     if (!definition) return;
     setRemoveTarget(null);
     await run(definition, 'remove', async () => {
-      const result = await uninstallGuest(definition.guestId);
+      const result = await uninstallGuest(definition.guestId, send);
       if (!result.ok) {
         toast.error(t('settings.integrations.thirdParty.toast.actionFailed'));
         return;
       }
-      closeGuestTabsById(definition.guestId);
+      closeExtensionTabs(machine, definition.guestId);
       toast.success(t('settings.integrations.thirdParty.toast.removed', { name: t(definition.nameKey) }));
     });
   };

@@ -20,13 +20,13 @@ type GuestsState = {
   resetForRuntimeSwitch: (runtimeKey: string) => void;
 };
 
-export const useGuestsStore = create<GuestsState>((set, get) => ({
+export const createGuestsStore = (runtimeKey = '') => create<GuestsState>((set, get) => ({
   status: 'idle',
   failure: null,
   guests: [],
   unreadable: [],
   opencodePlugins: null,
-  runtimeKey: '',
+  runtimeKey,
   markLoading: () => {
     if (get().status === 'ready') return;
     set({ status: 'loading' });
@@ -80,3 +80,5 @@ export const useGuestsStore = create<GuestsState>((set, get) => ({
     set({ status: 'idle', guests: [], unreadable: [], opencodePlugins: null, runtimeKey, failure: null });
   },
 }));
+
+export const useGuestsStore = createGuestsStore();

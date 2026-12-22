@@ -38,7 +38,7 @@ export function registerRoutingRoutes(app: Application, runtime: RoutingRuntime,
     if (!machine) return state;
     const endpoint = state.customEndpoint;
     const hiddenQuery = endpoint && new URL(endpoint.url).search !== '';
-    return { ...state, customEndpoint: hiddenQuery ? { ...endpoint, url: endpoint.url.split('?')[0], urlRedacted: true } : endpoint, config: null, builtins: [] };
+    return { ...state, customEndpoint: hiddenQuery ? { ...endpoint, url: endpoint.url.split('?')[0], urlRedacted: true } : endpoint };
   };
   app.get(base, async (_req, res) => {
     try {
@@ -49,9 +49,9 @@ export function registerRoutingRoutes(app: Application, runtime: RoutingRuntime,
     }
   });
 
-  if (!machine) app.put<JsonValue | undefined>(base, express.json({ limit: '256kb' }), async (req, res) => {
+  app.put<JsonValue | undefined>(base, express.json({ limit: '256kb' }), async (req, res) => {
     try {
-      res.json(await runtime.updateConfig(hasJsonFields(req.body) ? req.body.config : undefined));
+      res.json(view(await runtime.updateConfig(hasJsonFields(req.body) ? req.body.config : undefined)));
     } catch (error) {
       sendError(res, error);
     }

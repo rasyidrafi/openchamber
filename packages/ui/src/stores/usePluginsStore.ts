@@ -238,6 +238,9 @@ export function createPluginsStore(getPluginsConfigDirectory: () => string | nul
                 throw new Error('Failed to load plugins');
               }
               const data = await readJson<PluginsListResponse>(response);
+              if (!Array.isArray(data?.entries) || (data.files !== undefined && !Array.isArray(data.files))) {
+                throw new Error('Invalid plugin list');
+              }
               if (getPluginCacheKey(getPluginsConfigDirectory()) !== cacheKey) return false;
               set({ entries: data.entries ?? [], files: data.files ?? [], loadedDirectory: configDirectory, loadedRuntimeKey: runtimeKey, isLoading: false });
               pluginsLastLoadedAt.set(cacheKey, Date.now());

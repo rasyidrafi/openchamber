@@ -24,6 +24,8 @@ const documents = z.array(z.discriminatedUnion('type', [
   z.object({ type: z.literal('directory'), path: z.string() }),
   z.object({ type: z.literal('document'), path: z.string().optional(), info: z.object({
     default_agent: z.string().optional(),
+    warming: z.union([z.boolean(), z.object({ duration: z.string().optional() })]).optional(),
+    compaction: z.object({ auto: z.boolean().optional(), background: z.boolean().optional(), buffer: z.union([z.number(), z.string()]).optional(), keep: z.object({ tokens: z.number().optional() }).optional() }).optional(),
     model: z.union([z.string(), z.object({ providerID: z.string(), model: z.string(), variant: z.string().optional() })]).optional(),
     providers: z.record(z.string(), z.object({ name: z.string().optional() })).optional(),
     policies: policies.optional(),

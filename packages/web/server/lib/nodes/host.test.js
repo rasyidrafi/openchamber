@@ -234,6 +234,16 @@ it('blocks file bytes on the verified HTTP network route and allows loopback eve
 
     const credential = { path: '/api/config/machine-classification/token', method: 'PUT', body: Buffer.from('{}'), timeoutMs: 5_000 };
     await expect(host.request(node.id, credential)).rejects.toMatchObject({ code: 'insecure_route' });
+    for (const [method, path] of [
+      ['DELETE', '/api/source-control/github/auth?accountId=sample'],
+      ['DELETE', '/api/linear/auth'],
+      ['POST', '/api/tracker/ext-tools/auth/activate'],
+      ['GET', '/api/guests/tools/oauth/callback'],
+      ['PUT', '/api/guests/tools/token'],
+      ['PUT', '/api/notifications/channels/email/account'],
+    ]) {
+      await expect(host.request(node.id, { method, path })).rejects.toMatchObject({ code: 'insecure_route' });
+    }
     await registry.update(node.id, (entry) => ({ ...entry, routes: [{ kind: 'direct', url: networkUrl }, { kind: 'direct', url: studio.url }] }));
     clock += 10_000;
     await host.retry(node.id);

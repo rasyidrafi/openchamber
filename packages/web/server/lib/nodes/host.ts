@@ -9,7 +9,7 @@ import type { NodeRecord, NodeRegistry, NodeRoute } from './registry.js';
 import { chooseRoute } from './route-choice.js';
 import type { RouteChoice } from './route-choice.js';
 import { INSECURE_FILE_ROUTE, routeCarriesSecrets } from './route-privacy.js';
-import { classifyNodeRoute, isClassifierWrite, isMachineProviderSetup, isMachineSignInRoute, isPluginContentWrite } from './policy.js';
+import { classifyNodeRoute, isClassifierWrite, isIntegrationWrite, isMachineProviderSetup, isMachineSignInRoute, isPluginContentWrite } from './policy.js';
 import { bindingsOf, satelliteStatusSchema, satelliteViewsOf } from './satellites.js';
 import type { SatelliteView } from './satellites.js';
 import { createRelayTunnels } from './routes/relay.js';
@@ -647,7 +647,8 @@ export function createNodesHost({ registry, hubIdentity, controlDirectory, insta
       const pathname = rest.path.split('?')[0] ?? '';
       const mcpWrite = /^(?:POST|PATCH|PUT)$/i.test(method) && /^\/api\/config\/mcp(?:\/|$)/i.test(pathname);
       const pluginWrite = isPluginContentWrite(method, pathname);
-      if (!routeCarriesSecrets(selected.route) && (pluginWrite || mcpWrite || isMachineSignInRoute(method, pathname) || isClassifierWrite(method, pathname) || isMachineProviderSetup(method, pathname))) {
+      const integrationWrite = isIntegrationWrite(method, pathname);
+      if (!routeCarriesSecrets(selected.route) && (integrationWrite || pluginWrite || mcpWrite || isMachineSignInRoute(method, pathname) || isClassifierWrite(method, pathname) || isMachineProviderSetup(method, pathname))) {
         const node = (await readKnown()).find((entry) => entry.id === nodeId);
         const state = states.get(nodeId);
         if (!node || !state) throw new NodeError('node_unreachable', 'The machine is unavailable');

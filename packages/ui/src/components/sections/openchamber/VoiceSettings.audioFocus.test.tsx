@@ -47,6 +47,7 @@ mock.module('@/components/ui/select', () => ({
 const Wrapper = ({ children }: PropsWithChildren) => <div>{children}</div>;
 mock.module('@/components/sections/shared/SettingsInfoHint', () => ({ SettingsInfoHint: () => null }));
 mock.module('@/components/sections/shared/SettingsSection', () => ({
+    SettingsLoading: () => null,
     SettingsGroupTitle: Wrapper, SettingsNewBadge: () => null,
     SettingsSection: Wrapper, SettingsFieldRow: Wrapper, SettingsStackedField: Wrapper, SettingsTwoColumn: Wrapper,
     SETTINGS_FIELDS_STACK_CLASS: '', SETTINGS_SELECT_TRIGGER_CLASS: '',

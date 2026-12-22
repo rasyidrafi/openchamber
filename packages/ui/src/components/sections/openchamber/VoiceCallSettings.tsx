@@ -13,7 +13,7 @@ import { useVoiceTab } from './voiceSettingsTabs';
 
 const models = ['codex/gpt-live-1.1-codex', 'codex/gpt-realtime-2.1'];
 
-export function VoiceCallSettings({ detail = false }: { detail?: boolean }) {
+export function VoiceCallSettings({ detail = false, embedded = false }: { detail?: boolean; embedded?: boolean }) {
     const { t } = useI18n();
     const { config, setConfig, key, setKey, failed, saving, save } = useVoiceCallSettings();
     const setTab = useVoiceTab(state => state.setTab);
@@ -42,6 +42,7 @@ export function VoiceCallSettings({ detail = false }: { detail?: boolean }) {
     const placeholder = t('settings.agents.modelSelector.selectPlaceholder');
     return (
         <div className="space-y-5" data-settings-item="voice.call">
+            {embedded && <h2 className="typography-settings-section-title">{title}</h2>}
             <SettingsCheckboxRow label={t('settings.providers.page.models.filter.enabled')} ariaLabel={title} checked={config.enabled} disabled={saving}
                 onChange={enabled => setConfig({ ...config, enabled })} />
             <SettingsTwoColumn>

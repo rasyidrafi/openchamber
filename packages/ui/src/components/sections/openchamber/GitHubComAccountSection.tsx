@@ -1,8 +1,9 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui';
-import { getRegisteredRuntimeAPIs } from '@/contexts/runtimeAPIRegistry';
-import { getSourceControlAuthKey, useSourceControlAuthStore } from '@/stores/useSourceControlAuthStore';
+import { useIntegrationAccounts } from '../integrations/integrationScope';
+import { useStore } from 'zustand';
+import { getSourceControlAuthKey } from '@/stores/useSourceControlAuthStore';
 import type { SourceControlDeviceFlowStart } from '@/lib/api/types';
 import { openExternalUrl } from '@/lib/url';
 import { useI18n } from '@/lib/i18n';
@@ -14,15 +15,16 @@ import { DeviceFlowCode } from './DeviceFlowCode';
 
 export const GitHubComAccountSection: React.FC = () => {
   const { t } = useI18n();
-  const sourceControl = getRegisteredRuntimeAPIs()?.sourceControl;
+  const { api, source } = useIntegrationAccounts();
+  const sourceControl = api?.sourceControl;
   const authKey = getSourceControlAuthKey(GITHUB_SOURCE_CONTROL_IDENTITY);
-  const authEntry = useSourceControlAuthStore((state) => state.entries[authKey]);
+  const authEntry = useStore(source, (state) => state.entries[authKey]);
   const status = authEntry?.status ?? null;
   const isLoading = authEntry?.isLoading ?? false;
   const hasChecked = authEntry?.hasChecked ?? false;
-  const refreshStatus = useSourceControlAuthStore((state) => state.refreshStatus);
-  const refreshInstances = useSourceControlAuthStore((state) => state.refreshInstances);
-  const setStatus = useSourceControlAuthStore((state) => state.setStatus);
+  const refreshStatus = useStore(source, (state) => state.refreshStatus);
+  const refreshInstances = useStore(source, (state) => state.refreshInstances);
+  const setStatus = useStore(source, (state) => state.setStatus);
 
   const openExternal = React.useCallback(async (url: string) => {
     await openExternalUrl(url);

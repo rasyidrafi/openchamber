@@ -1267,6 +1267,9 @@ describe('settings registry gate', () => {
     customProviderIcons: { 'campus-llm': 'cloud' },
     customProviderLogos: { acme: { mime: 'image/png', updatedAt: 1 } },
     machinePreviewDomain: 'preview.example',
+    voiceProvider: 'local', openaiVoice: 'nova', openaiCompatibleUrl: 'https://voice.example',
+    openaiCompatibleVoice: 'af_sky', openaiCompatibleTtsModel: 'kokoro', opencodeTtsModel: 'test/speech',
+    opencodeTtsVoice: 'one', localTtsModelId: 'kokoro-v1_0', localTtsVoiceId: 0,
   };
 
   it('accepts a valid value for every persistable registry key (no server-side drift)', () => {

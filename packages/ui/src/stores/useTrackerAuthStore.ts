@@ -11,6 +11,7 @@ type TrackerAuthEntry = {
 };
 
 type TrackerAuthStore = {
+  generation: number;
   entries: Readonly<Record<TrackerProviderId, TrackerAuthEntry>>;
   setStatus: (provider: TrackerProviderId, status: TrackerAuthStatusWithError | null) => void;
   refreshStatus: (
@@ -28,16 +29,16 @@ type TrackerAuthStore = {
 
 const EMPTY_ENTRY: TrackerAuthEntry = { status: null, isLoading: false, hasChecked: false };
 
-const inFlight = new Map<TrackerProviderId, Promise<TrackerAuthStatusWithError | null>>();
-const followUp = new Set<TrackerProviderId>();
-let authGeneration = 0;
-
-export const useTrackerAuthStore = create<TrackerAuthStore>((set, get) => {
+export const createTrackerAuthStore = () => create<TrackerAuthStore>((set, get) => {
+  const inFlight = new Map<TrackerProviderId, Promise<TrackerAuthStatusWithError | null>>();
+  const followUp = new Set<TrackerProviderId>();
+  let authGeneration = 0;
   const patch = (provider: TrackerProviderId, next: Partial<TrackerAuthEntry>) => set((state) => ({
     entries: { ...state.entries, [provider]: { ...(state.entries[provider] ?? EMPTY_ENTRY), ...next } },
   }));
 
   return {
+    generation: authGeneration,
     entries: {},
     setStatus: (provider, status) => patch(provider, { status, hasChecked: true }),
     refreshStatus: async (trackers, provider, options) => {
@@ -86,13 +87,15 @@ export const useTrackerAuthStore = create<TrackerAuthStore>((set, get) => {
       authGeneration += 1;
       inFlight.clear();
       followUp.clear();
-      set({ entries: {} });
+      set({ entries: {}, generation: authGeneration });
     },
   };
 });
 
-export const useTrackerAuthEntry = (provider: TrackerProviderId | null | undefined): TrackerAuthEntry => (
-  useTrackerAuthStore((state) => (provider ? state.entries[provider] : undefined) ?? EMPTY_ENTRY)
+export const useTrackerAuthStore = createTrackerAuthStore();
+
+export const useTrackerAuthEntry = (provider: TrackerProviderId | null | undefined, useAuth = useTrackerAuthStore): TrackerAuthEntry => (
+  useAuth((state) => (provider ? state.entries[provider] : undefined) ?? EMPTY_ENTRY)
 );
 
 export const isTrackerConnected = (entry: TrackerAuthEntry | undefined): boolean => entry?.status?.connected === true;
@@ -189,10 +192,10 @@ export const watchTrackerDisconnects = (
 };
 
 export async function refreshTrackers(trackers: TrackerAPI | undefined): Promise<void> {
-  const generation = authGeneration;
+  const { generation } = useTrackerAuthStore.getState();
   const registry = useTrackerRegistry.getState();
   await registry.refresh(trackers);
-  if (generation !== authGeneration) return;
+  if (generation !== useTrackerAuthStore.getState().generation) return;
   const registryState = useTrackerRegistry.getState();
   const providers = registryState.ordered.map((descriptor) => descriptor.id);
   if (registryState.status === 'ready') {

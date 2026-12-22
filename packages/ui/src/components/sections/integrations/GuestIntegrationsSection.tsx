@@ -14,7 +14,9 @@ import { loadNotificationChannels, type NotificationChannel } from '@/lib/notifi
 import { copyTextToClipboard } from '@/lib/clipboard';
 import { useI18n } from '@/lib/i18n';
 import { isGuestActive } from '@/lib/guests/capabilities';
-import { loadGuestCatalog } from '@/lib/guests/load-catalog';
+import { ExtensionScope, useGuestIconSrc } from '../extensions/extensionScope';
+import { IntegrationScope } from './integrationScope';
+import { useStore } from 'zustand';
 import {
   AUTHORIZATION_POLL_MS,
   AUTHORIZATION_WATCH_MS,
@@ -25,14 +27,11 @@ import {
   saveGuestSettings,
   startGuestOauth,
 } from '@/lib/guests/oauth';
-import { useGuestOauthStore } from '@/lib/guests/oauth-store';
-import { useGuestsStore } from '@/lib/guests/store';
 import type { InstalledGuest } from '@/lib/guests/types';
 import { extensionTrackerGuest } from '@/lib/trackers/extension';
 import { useTrackerDescriptors } from '@/lib/trackers/registry';
 import { reportSettingsSaveState } from '@/lib/persistence';
-import { guestPackageIconSrc, resolveGuestIconName } from '@/lib/guests/icon';
-import { getRuntimeUrlResolver } from '@/lib/runtime-url';
+import { resolveGuestIconName } from '@/lib/guests/icon';
 import { getRuntimeKey } from '@/lib/runtime-switch';
 import { openExternalUrl } from '@/lib/url';
 
@@ -43,13 +42,12 @@ type GuestIntegrationCardProps = {
 export const GuestIntegrationCard: React.FC<GuestIntegrationCardProps> = ({ guest }) => {
   const { t } = useI18n();
   const integration = guest.integration;
-  const status = useGuestOauthStore((state) => state.byId[guest.id]);
-  const setStatus = useGuestOauthStore((state) => state.setStatus);
-  const iconSrc = React.useMemo(
-    () => guestPackageIconSrc(guest.id, guest.icon, getRuntimeUrlResolver().authenticatedAsset),
-    [guest.id, guest.icon],
-  );
-  const refresh = useGuestOauthStore((state) => state.refresh);
+  const { send, settings: accounts } = React.useContext(ExtensionScope);
+  const status = useStore(accounts, (state) => state.byId[guest.id]);
+  const setStatus = useStore(accounts, (state) => state.setStatus);
+  const iconSrc = useGuestIconSrc(guest);
+  const refresh = useStore(accounts, (state) => state.refresh);
+  const [failed, setFailed] = React.useState(false);
   const [open, setOpen] = React.useState(false);
   const [isBusy, setIsBusy] = React.useState(false);
   const [isWaiting, setIsWaiting] = React.useState(false);
@@ -74,7 +72,7 @@ export const GuestIntegrationCard: React.FC<GuestIntegrationCardProps> = ({ gues
 
   React.useEffect(() => {
     mountedRef.current = true;
-    void refresh(guest.id);
+    void refresh(guest.id).then(result => { if (mountedRef.current) setFailed(!result); });
     return () => {
       mountedRef.current = false;
       stopWaiting();
@@ -96,7 +94,7 @@ export const GuestIntegrationCard: React.FC<GuestIntegrationCardProps> = ({ gues
   const needsUsername = auth === 'token' && integration.token?.scheme === 'basic';
   const connected = Boolean(status?.connection.connected);
   const account = status?.connection.account.trim() || '';
-  const statusLabel = isWaiting
+  const statusLabel = !status ? t(failed ? 'common.unavailable' : 'common.loading') : isWaiting
     ? t('settings.integrations.guests.status.waiting')
     : connected
       ? (account || t('settings.integrations.guests.status.connected'))
@@ -116,7 +114,7 @@ export const GuestIntegrationCard: React.FC<GuestIntegrationCardProps> = ({ gues
       return false;
     }
     reportSettingsSaveState('saving');
-    const saved = await saveGuestOauthClient(guest.id, nextId, clientSecret.trim() || undefined);
+    const saved = await saveGuestOauthClient(guest.id, nextId, clientSecret.trim() || undefined, send);
     if (!isCurrent()) return false;
     if (!saved) {
       reportSettingsSaveState('error');
@@ -140,7 +138,7 @@ export const GuestIntegrationCard: React.FC<GuestIntegrationCardProps> = ({ gues
     reportSettingsSaveState('saving');
     const saved = await saveGuestSettings(guest.id, Object.fromEntries(
       declared.filter(({ id }) => Object.hasOwn(next, id)).map(({ id }) => [id, next[id]]),
-    ));
+    ), send);
     if (!isCurrent()) return false;
     if (!saved) {
       reportSettingsSaveState('error');
@@ -168,7 +166,7 @@ export const GuestIntegrationCard: React.FC<GuestIntegrationCardProps> = ({ gues
       return false;
     }
     reportSettingsSaveState('saving');
-    const saved = await saveGuestAccessToken(guest.id, nextToken, needsUsername ? nextUsername : undefined);
+    const saved = await saveGuestAccessToken(guest.id, nextToken, needsUsername ? nextUsername : undefined, send);
     if (!isCurrent()) return false;
     if (!saved) {
       reportSettingsSaveState('error');
@@ -205,7 +203,7 @@ export const GuestIntegrationCard: React.FC<GuestIntegrationCardProps> = ({ gues
           return;
         }
       }
-      const authorizationUrl = await startGuestOauth(guest.id);
+      const authorizationUrl = await startGuestOauth(guest.id, send);
       if (!isCurrent()) return;
       if (!authorizationUrl) {
         toast.error(t('settings.integrations.guests.toast.startFailed', { name }));
@@ -249,7 +247,7 @@ export const GuestIntegrationCard: React.FC<GuestIntegrationCardProps> = ({ gues
     setIsBusy(true);
     try {
       stopWaiting();
-      const next = await disconnectGuestOauth(guest.id);
+      const next = await disconnectGuestOauth(guest.id, send);
       if (!isCurrent()) return;
       if (!next) {
         toast.error(t('settings.integrations.guests.toast.disconnectFailed', { name }));
@@ -440,9 +438,11 @@ export const GuestIntegrationCard: React.FC<GuestIntegrationCardProps> = ({ gues
 
 export const GuestIntegrationsSection: React.FC = () => {
   const { t } = useI18n();
-  const guests = useGuestsStore((state) => state.guests);
-  const runtimeKey = useGuestsStore((state) => state.runtimeKey);
-  const trackerDescriptors = useTrackerDescriptors();
+  const { catalog, send, directory, load } = React.useContext(ExtensionScope);
+  const guests = useStore(catalog, (state) => state.guests);
+  const runtimeKey = useStore(catalog, (state) => state.runtimeKey);
+  const localDescriptors = useTrackerDescriptors();
+  const trackerDescriptors = React.useContext(IntegrationScope)?.descriptors ?? localDescriptors;
   const extensionTrackers = React.useMemo(() => trackerDescriptors.flatMap((descriptor) => {
     const guest = extensionTrackerGuest(descriptor, guests);
     return guest?.tracker ? [{ descriptor, extension: { guest, tracker: guest.tracker } }] : [];
@@ -452,7 +452,7 @@ export const GuestIntegrationsSection: React.FC = () => {
   const channelsLoadFailedRef = React.useRef(false);
 
   const refreshChannels = React.useCallback(async () => {
-    const loaded = await loadNotificationChannels();
+    const loaded = await loadNotificationChannels(send);
     if (getRuntimeKey() !== ownerRuntimeKey) return;
     if (loaded === null) {
       if (!channelsLoadFailedRef.current) toast.error(t('settings.integrations.channels.toast.loadFailed'));
@@ -461,11 +461,11 @@ export const GuestIntegrationsSection: React.FC = () => {
     }
     channelsLoadFailedRef.current = false;
     setChannels(loaded);
-  }, [ownerRuntimeKey, t]);
+  }, [ownerRuntimeKey, send, t]);
 
   React.useEffect(() => {
-    void loadGuestCatalog();
-  }, []);
+    if (!directory) void load();
+  }, [directory, load]);
 
   React.useEffect(() => {
     if (isVSCodeRuntime()) return;

@@ -8,7 +8,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { IntegrationCatalogCard, type IntegrationCatalogStatusTone } from './IntegrationCatalogCard';
 import { useI18n } from '@/lib/i18n';
-import { guestPackageIconSrc, resolveGuestIconName } from '@/lib/guests/icon';
+import { resolveGuestIconName } from '@/lib/guests/icon';
+import { ExtensionScope, useGuestIconSrc } from '../extensions/extensionScope';
 import type { InstalledGuest } from '@/lib/guests/types';
 import {
   connectNotificationChannel,
@@ -18,7 +19,6 @@ import {
   type NotificationChannel,
 } from '@/lib/notifications/channels';
 import { reportSettingsSaveState } from '@/lib/persistence';
-import { getRuntimeUrlResolver } from '@/lib/runtime-url';
 import { getRuntimeKey } from '@/lib/runtime-switch';
 import { openExternalUrl } from '@/lib/url';
 
@@ -39,10 +39,8 @@ type NotificationChannelCardProps = {
 
 export const NotificationChannelCard: React.FC<NotificationChannelCardProps> = ({ channel, guest, onChanged }) => {
   const { t } = useI18n();
-  const iconSrc = React.useMemo(
-    () => (guest ? guestPackageIconSrc(guest.id, guest.icon, getRuntimeUrlResolver().authenticatedAsset) ?? undefined : undefined),
-    [guest],
-  );
+  const { send } = React.useContext(ExtensionScope);
+  const iconSrc = useGuestIconSrc(guest);
   const [open, setOpen] = React.useState(false);
   const [isBusy, setIsBusy] = React.useState(false);
   const [instance, setInstance] = React.useState(channel.account?.instance ?? '');
@@ -122,7 +120,7 @@ export const NotificationChannelCard: React.FC<NotificationChannelCardProps> = (
       const input: ConnectChannelInput = { token: nextToken };
       if (needsUsername) input.username = username.trim();
       if (instances.kind === 'user') input.instance = instance.trim();
-      const result = await connectNotificationChannel(channel.providerId, input);
+      const result = await connectNotificationChannel(channel.providerId, input, send);
       if (!isCurrent()) return;
       if (!result.ok) {
         reportSettingsSaveState('error');
@@ -143,7 +141,7 @@ export const NotificationChannelCard: React.FC<NotificationChannelCardProps> = (
     if (!isCurrent()) return;
     setIsBusy(true);
     try {
-      const removed = await disconnectNotificationChannel(channel.providerId);
+      const removed = await disconnectNotificationChannel(channel.providerId, send);
       if (!isCurrent()) return;
       if (!removed) {
         toast.error(t('settings.integrations.guests.toast.disconnectFailed', { name: label }));

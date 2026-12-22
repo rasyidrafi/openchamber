@@ -118,12 +118,12 @@ const parseStatus = async (response: Response): Promise<MessageSearchServerStatu
   return parsed.data;
 };
 
-export const readMessageSearchStatus = async (signal?: AbortSignal): Promise<MessageSearchServerStatus> => (
-  parseStatus(await runtimeFetch('/api/openchamber/message-search/status', { signal }))
+export const readMessageSearchStatus = async (signal?: AbortSignal, directory?: string): Promise<MessageSearchServerStatus> => (
+  parseStatus(await runtimeFetch('/api/openchamber/message-search/status', { signal, directory }))
 );
 
-export const deleteMessageSearchIndex = async (): Promise<MessageSearchServerStatus> => (
-  parseStatus(await runtimeFetch('/api/openchamber/message-search/index', { method: 'DELETE' }))
+export const deleteMessageSearchIndex = async (directory?: string): Promise<MessageSearchServerStatus> => (
+  parseStatus(await runtimeFetch('/api/openchamber/message-search/index', { method: 'DELETE', directory }))
 );
 
 export const splitSnippet = (snippet: string): MatchSegment[] => {
