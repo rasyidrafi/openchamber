@@ -320,7 +320,7 @@ const Overview = ({ sessionId, directory, owner, onNavigate, state, overview, su
       questions={questions} send={sendButton} news={news} summaryTab={summaryTab}>
         {tracks.length > 0 ? (
           <section className="flex flex-col gap-1">
-            <SectionTitle>{t('chat.leadDigest.now')}</SectionTitle>
+            <SectionTitle>{t('lead.activity')}</SectionTitle>
             <ul className="-mx-2 flex flex-col">
               {tracks.map((track) => (
                 <LeadTrackRow

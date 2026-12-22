@@ -91,6 +91,29 @@ describe('subagents rail visibility', () => {
 
   const readShown = () => container.querySelector('span')?.dataset.shown === 'true';
 
+  test('groups by live state and moves a blocked worker back to Working when answered', async () => {
+    useSessionUIStore.setState({ currentSessionId: parent.id, currentSessionDirectory: directory });
+    await act(async () => root.render(
+      <SyncProvider sdk={sdk} directory={directory}>
+        <I18nProvider><SubagentsPanel directory={directory} /></I18nProvider>
+      </SyncProvider>,
+    ));
+    const store = getSyncChildStores().getChild(directory);
+    if (!store) throw new Error('Expected directory store');
+    await act(async () => store.setState({
+      session: [parent, child, { ...child, id: 'done', title: 'Calendar' }, { ...child, id: 'pending', title: 'Login' }],
+      session_status: { child: { type: 'busy' }, done: { type: 'idle' }, pending: { type: 'busy' } },
+      form: { pending: [{ id: 'form', sessionID: 'pending', title: 'Browser', fields: [{ key: 'answer', type: 'string' }] }] },
+    }));
+    const headings = () => Array.from(container.querySelectorAll('h3'), (node) => node.textContent);
+    expect(headings()).toEqual(['Working', 'Waiting', 'Finished']);
+    expect(container.textContent).toContain('1 of 3 finished');
+    expect(container.querySelector('button[aria-label^="Open Login"]')?.getAttribute('aria-label')).toContain('asked a question');
+    await act(async () => store.setState({ form: {} }));
+    expect(headings()).toEqual(['Working', 'Finished']);
+    expect(container.querySelector('button[aria-label^="Open Login"]')?.getAttribute('aria-label')).toContain('is working');
+  });
+
   test('a click opens the child chat beside its parent without expanding the row', async () => {
     useSessionUIStore.setState({ currentSessionId: parent.id, currentSessionDirectory: directory });
     await act(async () => root.render(

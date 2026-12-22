@@ -14,6 +14,26 @@ import { useSessionUIStore } from '@/sync/session-ui-store';
 const VIRTUALIZE_THRESHOLD = 20;
 const ESTIMATED_SUBAGENT_ROW_HEIGHT = 48;
 
+function panelRows(rows: SubagentRow[]) {
+  const working: SubagentRow[] = [];
+  const waiting: SubagentRow[] = [];
+  const unknown: SubagentRow[] = [];
+  const finished: SubagentRow[] = [];
+  for (const row of rows) {
+    if (row.blocked || row.asked || row.waitingOnBackground) waiting.push(row);
+    else if (row.busy) working.push(row);
+    else if (row.finished) finished.push(row);
+    else unknown.push(row);
+  }
+  const groups = [
+    ['multirun.overview.status.working', working],
+    ['chat.leadDigest.track.waiting', waiting],
+    ['gitView.operation.state.unavailable', unknown],
+    ['multirun.overview.status.finished', finished],
+  ] as const;
+  return groups.flatMap(([label, members]) => members.map((row, index) => ({ row, heading: index === 0 ? label : null })));
+}
+
 const SubagentEntry: React.FC<{
   row: SubagentRow;
   directory: string | null;
@@ -30,7 +50,7 @@ const SubagentEntry: React.FC<{
       directory={directory}
       onClick={openChildSession ? handleClick : undefined}
       ariaLabel={t('chat.workStatus.action.openSubagent', { name: label })}
-      showActivity
+      panel
     />
   );
 });
@@ -43,9 +63,11 @@ export const SubagentsPanel: React.FC<{ directory: string | null }> = ({ directo
   const [scrollElement, setScrollElement] = React.useState<HTMLElement | null>(null);
 
   const virtualize = rows.length > VIRTUALIZE_THRESHOLD;
+  const entries = panelRows(rows);
   const virtualizer = useVirtualizer({
     count: virtualize ? rows.length : 0,
     getScrollElement: () => scrollElement,
+    getItemKey: (index) => entries[index]?.row.child.id ?? index,
     estimateSize: () => ESTIMATED_SUBAGENT_ROW_HEIGHT,
     overscan: 6,
     enabled: virtualize && scrollElement !== null,
@@ -64,53 +86,52 @@ export const SubagentsPanel: React.FC<{ directory: string | null }> = ({ directo
 
   const finished = rows.filter((row) => row.finished).length;
   const cost = rows.reduce((sum, row) => sum + row.cost, 0);
-  const openSessionHandler = directory ? openChildSession : null;
+  const entry = ({ row, heading }: typeof entries[number]) => (
+    <React.Fragment key={row.child.id}>
+      {heading ? <h3 className="px-1 pb-1 pt-4 typography-meta text-muted-foreground">{t(heading)}</h3> : null}
+      <SubagentEntry row={row} directory={directory} openChildSession={directory ? openChildSession : null} />
+    </React.Fragment>
+  );
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="@container flex h-full min-h-0 flex-col">
+      <div className="flex shrink-0 items-center justify-between gap-2 px-4 pt-4 typography-meta tabular-nums">
+        <span dir="auto">{t('subagents.panel.summary', { done: finished, total: rows.length })}</span>
+        {cost > 0 ? <span className="text-muted-foreground" dir="ltr">{formatCost(cost)}</span> : null}
+      </div>
       <ScrollableOverlay
         ref={setScrollElement}
         outerClassName="min-h-0 flex-1"
-        className={cn('px-3 py-3', virtualize && '[overflow-anchor:none]')}
+        className={cn('px-3 pb-3', virtualize && '[overflow-anchor:none]')}
         disableHorizontal
       >
         {virtualize ? (
           <div style={{ height: virtualizer.getTotalSize(), position: 'relative', width: '100%' }}>
             {virtualizer.getVirtualItems().map((item) => {
-              const row = rows[item.index];
-              if (!row) return null;
+              const current = entries[item.index];
+              if (!current) return null;
               return (
                 <div
-                  key={row.child.id}
+                  key={item.key}
+                  ref={virtualizer.measureElement}
                   data-index={item.index}
                   style={{
                     position: 'absolute',
                     top: 0,
-                    left: 0,
+                    insetInlineStart: 0,
                     width: '100%',
                     transform: `translateY(${item.start}px)`,
                   }}
                 >
-                  <SubagentEntry row={row} directory={directory} openChildSession={openSessionHandler} />
+                  {entry(current)}
                 </div>
               );
             })}
           </div>
         ) : (
-          rows.map((row) => (
-            <SubagentEntry key={row.child.id} row={row} directory={directory} openChildSession={openSessionHandler} />
-          ))
+          entries.map(entry)
         )}
       </ScrollableOverlay>
-      <div className="flex shrink-0 flex-wrap items-center gap-x-1.5 border-t border-edge px-3 py-2 typography-micro text-muted-foreground">
-        <span className="tabular-nums" dir="auto">{t('subagents.panel.summary', { done: finished, total: rows.length })}</span>
-        {cost > 0 ? (
-          <>
-            <span aria-hidden>·</span>
-            <span className="tabular-nums" dir="ltr">{formatCost(cost)}</span>
-          </>
-        ) : null}
-      </div>
     </div>
   );
 };

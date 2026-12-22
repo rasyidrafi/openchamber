@@ -426,7 +426,7 @@ removing cached sessions. Only the completed list establishes authoritative
 coverage and removes absent records; newer live updates and deletions win over
 both partial pages and the final snapshot.
 
-Each row has a second line. A working subagent's is its agent and model, led
+Each work-status row has a second line. A working subagent's is its agent and model, led
 by a retry or by how long it has been silent when either holds (the current
 tool call changes every few seconds, too fast to read in a row, so only the
 Subagents panel shows it); a finished one's is how long it ran, then its agent and

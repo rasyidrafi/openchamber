@@ -44,7 +44,11 @@ tab the child's own folder.
   nothing on screen.
 - On web and desktop a lead shares this context surface between Overview and
   Subagents. On mobile the workspace drawer hosts the same two tabs.
-  Ordinary sessions keep the work-status rows.
+  Ordinary sessions open the same Subagents panel directly. Both group rows by
+  Working, Waiting, unknown status and Finished. Requests and background waits
+  take precedence over busy status. Unknown status never counts as finished.
+  Only working rows show a second line. Measure the heading with its first row
+  so the virtual list accounts for both heights.
 
 ## Decisions
 

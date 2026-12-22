@@ -11,7 +11,7 @@ export const subagentsI18n = {
     'subagents.panel.openSession': 'Open session',
     'subagents.panel.empty': 'No subagents yet',
     'subagents.panel.emptyDescription': 'When this session starts subagents, you can follow their progress here.',
-    'subagents.panel.summary': '{done}/{total} finished',
+    'subagents.panel.summary': '{done} of {total} finished',
   },
   de: {
     'chat.workStatus.subagent.activity.thinking': 'Denkt nach',

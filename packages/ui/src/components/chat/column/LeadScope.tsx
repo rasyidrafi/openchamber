@@ -26,37 +26,35 @@ function Directions({ directions, selected, select, list = false, intro }: {
   directions: DirectionPreview[]; selected?: string; select: (next: Selection) => void; list?: boolean;
 }) {
   const { t } = useI18n();
-  return (['active', 'closed'] as const).map((state) => {
-    const rows = directions.filter((item) => item.state === state);
-    if (!rows.length) return null;
-    const closed = state === 'closed';
-    const buttons = () => rows.map((item) => {
-          const label = directionLabel(item);
-          const line = item.line.trim();
-          return (
-            <button type="button" key={item.id} aria-current={selected === item.id ? 'page' : undefined}
-              data-lead-direction={item.id} onClick={() => select({ id: item.id })} className={cn(row, !list && 'items-start py-1.5')}>
-              <Icon name={closed ? 'checkbox-circle' : 'record-circle'} aria-hidden="true"
-                className={cn('size-3 shrink-0', !list && 'mt-1', closed ? 'text-[var(--status-success)]' : 'text-[var(--status-info)]')} />
-              <span className="min-w-0 flex-1">
-                <bdi className="line-clamp-2 oc-ui-start-align" title={label}>{label}</bdi>
-                {!list && line && line !== label && line !== intro ? <bdi className="line-clamp-2 oc-ui-start-align text-muted-foreground">{line}</bdi> : null}
-              </span>
-              {!list ? <Icon name="arrow-right-s" className="mt-0.5 size-3.5 shrink-0 text-muted-foreground rtl:rotate-180" /> : null}
-            </button>
-          );
-        });
-    if (closed && !list) return <LeadSection key={state} kind="completed" count={rows.length}>{buttons}</LeadSection>;
+  const date = useLeadDate();
+  if (!directions.length) return null;
+  const closed = directions[0].state === 'closed';
+  const buttons = () => directions.map((item) => {
+    const label = directionLabel(item);
+    const line = item.line.trim();
     return (
-      <section key={state}>
-        <h3 className="flex items-center gap-1.5 px-2 pb-1 typography-meta text-muted-foreground">
-          {t(closed ? 'chat.todo.completed' : 'chat.leadDigest.now')}
-          {list ? <span className="ms-auto typography-micro tabular-nums">{rows.length}</span> : null}
-        </h3>
-        {buttons()}
-      </section>
+      <button type="button" key={item.id} aria-current={selected === item.id ? 'page' : undefined}
+        data-lead-direction={item.id} onClick={() => select({ id: item.id })} className={cn(row, !list && 'items-start py-1.5')}>
+        {closed ? <Icon name="checkbox-circle" aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" /> : null}
+        <span className="min-w-0 flex-1">
+          <bdi className={cn('line-clamp-2 oc-ui-start-align', !list && !closed && 'font-semibold text-foreground')} title={label}>{label}</bdi>
+          {!list && line && line !== label && line !== intro ? <bdi className="mt-1 line-clamp-4 oc-ui-start-align typography-ui leading-relaxed text-foreground" title={line}>{line}</bdi> : null}
+        </span>
+        {!list ? <Icon name="arrow-right-s" className="mt-0.5 size-4 shrink-0 text-muted-foreground" /> : null}
+      </button>
     );
   });
+  if (closed && !list) return <LeadSection kind="completed" count={directions.length}>{buttons}</LeadSection>;
+  return (
+    <section>
+      <h3 className="flex items-center gap-1.5 px-2 pb-1 typography-meta text-muted-foreground">
+        {t(closed ? 'lead.completed' : directions.length === 1 ? 'lead.openOne' : 'lead.openMany')}
+        {!list && directions.length === 1 && directions[0].updatedAt > 0 ? <time dir="auto" className="ms-auto typography-micro tabular-nums">{date(directions[0].updatedAt)}</time> : null}
+        {list ? <span className="ms-auto typography-micro tabular-nums">{directions.length}</span> : null}
+      </h3>
+      {buttons()}
+    </section>
+  );
 }
 
 export function LeadScope({ overview, sessionId, directory, onNavigate, count, questions, send, children, news, summaryTab }: {
@@ -72,6 +70,8 @@ export function LeadScope({ overview, sessionId, directory, onNavigate, count, q
   const [width, setWidth] = React.useState(244);
   const [selection, select] = React.useState<Selection>('overview');
   const directions = overview.data?.directions ?? [];
+  const active = directions.filter(item => item.state === 'active');
+  const completed = directions.filter(item => item.state === 'closed');
   const wide = !mobile && wideEnough;
   const direction = typeof selection === 'object' ? directions.find((item) => item.id === selection.id) : undefined;
   const { detail, failed } = useDirection(sessionId, directory, direction?.id, overview.data);
@@ -103,16 +103,18 @@ export function LeadScope({ overview, sessionId, directory, onNavigate, count, q
                 {t('chat.leadDigest.needsYou')}<span className="ms-auto text-status-warning">{count}</span>
               </button> : null}
             </div>
-            <Directions directions={directions} select={select} selected={direction?.id} list />
+            <Directions directions={active} select={select} selected={direction?.id} list />
+            <Directions directions={completed} select={select} selected={direction?.id} list />
           </nav>
         </ScrollableOverlay>
       </ResizableSidebarColumn> : null}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         {!wide && !overall ? <div className="shrink-0 px-2 pt-1">
-          <Button size="sm" variant="ghost" onClick={back}><Icon name="arrow-left" className="size-4 rtl:rotate-180" />{t('lead.all')}</Button>
+          <Button size="sm" variant="ghost" onClick={back}><Icon name="arrow-left" className="size-4" />{t('lead.all')}</Button>
         </div> : null}
         <ScrollableOverlay key={scopeKey} outerClassName="min-h-0 flex-1" className="space-y-4 px-3 py-3 [overflow-wrap:anywhere]" disableHorizontal>
-          {overall && intro ? <section data-lead-intro="" className="oc-tile space-y-2 rounded-[0.65rem] px-4 py-[0.9rem]">
+          {!direction && !brief ? questions : null}
+          {overall && intro ? <section data-lead-intro="" className="space-y-2 px-2">
             <h3 className="flex items-center gap-2 typography-meta">
               <span className={summaryTab && presentation.summary ? 'sr-only' : 'font-semibold'}>{t(presentation.summary ? 'chat.questionCard.summaryTab' : presentation.at ? 'gitView.stashes.latestLabel' : 'lead.results')}</span>
               {refreshing ? <Spinner className="size-3.5 text-muted-foreground" /> : null}
@@ -123,13 +125,17 @@ export function LeadScope({ overview, sessionId, directory, onNavigate, count, q
             <SimpleMarkdownRenderer content={intro} className="typography-ui text-foreground [&_p]:my-0 [&_p]:leading-relaxed" enableFileReferences={false} />
           </section> : null}
           {brief ? <LeadBrief key={sessionId} sessionId={sessionId} directory={directory} /> : null}
-          {!direction && !brief ? questions : null}
           {overall ? children : null}
+          {overall && active.length ? <Directions directions={active} select={select} intro={intro} /> : null}
           {direction && !detail && !failed ? <Spinner className="size-4" /> : null}
           {!needs && !brief && (!direction || detail || failed) ? <LeadResults sessionId={sessionId} directory={directory}
             overview={direction && failed ? { ...overview, failed: true, data: detail ? overview.data : undefined } : overview}
-            direction={detail} presentation={presentation} onNavigate={onNavigate}>
-            {overall && directions.length ? <Directions directions={directions} select={select} intro={intro} /> : null}
+            direction={detail} presentation={presentation} onNavigate={onNavigate}
+            completed={overall && completed.length ? <Directions directions={completed} select={select} intro={intro} /> : null}>
+            {overall && !wide ? <button type="button" data-lead-brief="" onClick={() => select('brief')} className={row}>
+              <Icon name="file-text" className="size-4 text-muted-foreground" />{t('lead.brief')}
+              <Icon name="arrow-right-s" className="ms-auto size-4 text-muted-foreground" />
+            </button> : null}
           </LeadResults> : null}
         </ScrollableOverlay>
         {!direction && !brief ? send : null}

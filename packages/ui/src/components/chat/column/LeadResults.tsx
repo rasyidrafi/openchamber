@@ -57,7 +57,7 @@ export function LeadSettings({ overview }: { overview: OverviewState }) {
   );
 }
 
-export function LeadResults(props: { overview: OverviewState; sessionId: string; directory: string; direction?: LeadDirection; presentation: ReturnType<typeof leadPresentation>; onNavigate?: () => void; children: React.ReactNode }) {
+export function LeadResults(props: { overview: OverviewState; sessionId: string; directory: string; direction?: LeadDirection; presentation: ReturnType<typeof leadPresentation>; onNavigate?: () => void; completed: React.ReactNode; children: React.ReactNode }) {
   const { t } = useI18n();
   const date = useLeadDate();
   const { data, busy, failed, reload, run } = props.overview;
@@ -93,6 +93,9 @@ export function LeadResults(props: { overview: OverviewState; sessionId: string;
   const lines = direction ? outcome(direction) : [];
   const heading = direction ? directionLabel(direction) : '';
   const { updates } = props.presentation;
+  const news = direction ? [] : updates;
+  const goal = direction?.state === 'closed' && direction.goal && !lines.includes(direction.goal.trim()) ? direction.goal : null;
+  const hasReference = props.children || scope?.decisions.length || scope?.evidence.length || news.length || goal;
   const before = direction ? null : data?.nextBefore;
   const stale = failed || data?.stale;
   return (
@@ -105,9 +108,7 @@ export function LeadResults(props: { overview: OverviewState; sessionId: string;
         <section className="space-y-1.5">
           {heading && heading !== direction.goal && !lines.includes(heading) ? <h2 dir="auto" className="typography-ui-label font-medium oc-ui-start-align">{heading}</h2> : null}
           <div className="flex flex-wrap items-center gap-1.5 typography-micro text-muted-foreground">
-            <Icon name={direction.state === 'closed' ? 'checkbox-circle' : 'record-circle'}
-              className={cn('size-3', direction.state === 'closed' ? 'text-[var(--status-success)]' : 'text-[var(--status-info)]')} />
-            {t(direction.state === 'closed' ? 'chat.todo.completed' : 'chat.goal.status.active')} · {date(direction.closedAt ?? direction.updatedAt)}
+            {t(direction.state === 'closed' ? 'chat.todo.completed' : 'lead.openOne')} · {date(direction.closedAt ?? direction.updatedAt)}
           </div>
           {lines.map((result) => <SimpleMarkdownRenderer key={result} content={result} className="typography-meta [&_p]:my-1" enableFileReferences={false} />)}
           {direction.goal && direction.state === 'active' && !lines.includes(direction.goal.trim()) ? <p dir="auto" className="text-muted-foreground oc-ui-start-align">{direction.goal}</p> : null}
@@ -133,8 +134,13 @@ export function LeadResults(props: { overview: OverviewState; sessionId: string;
       </> : <>
         {!data && busy ? <Spinner className="size-3.5" /> : null}
       </>}
-      {scope?.pools.map(pool => <LeadPool key={`${props.sessionId}:${pool.poolId}`} pool={pool} sessionId={props.sessionId} directory={props.directory} status={status} open={open} />)}
-      <div>
+      {scope?.pools.length || props.completed ? <section>
+        <h3 className="px-2 pb-1 text-muted-foreground">{t('lead.work')}</h3>
+        {scope?.pools.map(pool => <LeadPool key={`${props.sessionId}:${pool.poolId}`} pool={pool} showGoal={scope.pools.length > 1} sessionId={props.sessionId} directory={props.directory} status={status} open={open} />)}
+        {props.completed}
+      </section> : null}
+      {hasReference ? <section>
+        <h3 className="px-2 pb-1 text-muted-foreground">{t('lead.reference')}</h3>
         {props.children}
         {scope?.decisions.length ? <LeadSection kind="decisions" count={scope.decisions.length} more={!!before}>
           {() => <>
@@ -159,10 +165,9 @@ export function LeadResults(props: { overview: OverviewState; sessionId: string;
           </>}
         </LeadSection> : null}
         {scope && data ? <LeadSources data={data} evidence={scope.evidence}
-          updates={direction ? [] : updates}
-          goal={direction?.state === 'closed' && direction.goal && !lines.includes(direction.goal.trim()) ? direction.goal : null}
+          updates={news} goal={goal}
           date={date} status={status} open={open} /> : null}
-      </div>
+      </section> : null}
     </div>
   );
 }

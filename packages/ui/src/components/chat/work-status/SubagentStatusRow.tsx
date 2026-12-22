@@ -4,6 +4,7 @@ import { Icon } from '@/components/icon/Icon';
 import { SessionActivityDuration } from '@/components/session/SessionActivityDuration';
 import { formatSessionActivityDuration } from '@/components/session/sessionActivityDurationFormat';
 import { useI18n } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
 import { useHasSessionActivityDuration } from '@/sync/session-activity-timing';
 import { sessionReadDirectory } from '@/sync/session-read-directory';
 import { WorkStatusRow, WorkStatusValue } from './WorkStatusPrimitives';
@@ -12,9 +13,9 @@ import { SubagentActivityText, SubagentContextValue } from './SubagentLive';
 import { formatTelemetryTokens } from './telemetry';
 import { subagentElapsedMs, subagentRowLook, type SubagentRow } from './useSubagentRows';
 
-const RunningDuration: React.FC<{ sessionId: string }> = ({ sessionId }) => {
+const RunningDuration: React.FC<{ sessionId: string; panel?: boolean }> = ({ sessionId, panel }) => {
   const hasDuration = useHasSessionActivityDuration(sessionId, true);
-  return hasDuration ? <SessionActivityDuration sessionId={sessionId} running className="text-[0.6875rem] leading-4" /> : null;
+  return hasDuration ? <SessionActivityDuration sessionId={sessionId} running className={panel ? 'typography-meta text-muted-foreground' : 'text-[0.6875rem] leading-4'} /> : null;
 };
 
 const SubagentIdentity: React.FC<{ row: SubagentRow }> = ({ row }) => (
@@ -30,12 +31,12 @@ const SubagentIdentity: React.FC<{ row: SubagentRow }> = ({ row }) => (
   </span>
 );
 
-const RowDetail: React.FC<{ row: SubagentRow; directory: string | null; showActivity: boolean }> = ({ row, directory, showActivity }) => {
+const RowDetail: React.FC<{ row: SubagentRow; directory: string | null; panel: boolean }> = ({ row, directory, panel }) => {
   const { t } = useI18n();
   if (row.child.time && row.busy && !row.waitingOnBackground && !row.blocked && !row.asked) {
     return (
-      <span dir="auto" className="oc-ui-start-align block truncate">
-        <SubagentActivityText childId={row.child.id} directory={sessionReadDirectory(row.child.id, row.child.directory) || directory} identity={row.identity} quiet={<SubagentIdentity row={row} />} alertsOnly={!showActivity} />
+      <span dir="auto" className={cn('oc-ui-start-align block truncate', panel && 'typography-meta')}>
+        <SubagentActivityText childId={row.child.id} directory={sessionReadDirectory(row.child.id, row.child.directory) || directory} identity={panel ? '' : row.identity} quiet={<SubagentIdentity row={row} />} alertsOnly={!panel} />
       </span>
     );
   }
@@ -54,33 +55,51 @@ export const SubagentStatusRow: React.FC<{
   directory: string | null;
   onClick?: () => void;
   ariaLabel: string;
-  showActivity?: boolean;
-}> = React.memo(({ row, directory, onClick, ariaLabel, showActivity = false }) => {
+  panel?: boolean;
+}> = React.memo(({ row, directory, onClick, ariaLabel, panel = false }) => {
   const { t } = useI18n();
   const { child, blocked, asked, busy } = row;
   const label = child.title?.trim() || t('chat.workStatus.subagent.untitled');
   const look = subagentRowLook(row);
   const report = row.finished ? row.reportLine : null;
+  const working = busy && !blocked && !asked && !row.waitingOnBackground;
+  const background = panel && row.waitingOnBackground && !blocked && !asked;
+  const detail = panel ? working && child.time : busy || row.identity || row.finished;
+  const status = background ? t('chat.backgroundWork.aria') : look.labelKey ? t(look.labelKey) : '';
+  const reason = blocked || asked || background || row.failed ? status : null;
+  const icon = panel && working ? 'ai-agent' : background ? 'time' : panel && asked && !blocked ? 'question' : look.icon;
   return (
     <WorkStatusRow
       onClick={onClick}
-      ariaLabel={[ariaLabel, look.labelKey ? t(look.labelKey) : ''].filter(Boolean).join('. ')}
-      className={row.detached ? 'opacity-50' : undefined}
+      ariaLabel={[ariaLabel, status].filter(Boolean).join('. ')}
+      className={cn(row.detached && 'opacity-50', panel && 'min-h-8 hover:bg-interactive-hover/50 pointer-coarse:min-h-11')}
       leading={(
-        <span className="flex size-[0.8125rem] shrink-0 items-center justify-center">
-          <Icon name={look.icon} className="size-3" style={look.color ? { color: look.color } : undefined} />
+        <span className={cn('flex shrink-0 items-center justify-center', panel ? 'size-4' : 'size-[0.8125rem]')}>
+          <Icon name={icon} className={panel ? 'size-4' : 'size-3'} style={{ color: background || (panel && row.done && row.finished) ? undefined : look.color }} />
         </span>
       )}
       label={<span className={row.finished ? 'oc-title-rest' : 'text-foreground'}>{label}</span>}
       labelDir="auto"
-      detail={busy || row.identity || row.finished ? <RowDetail row={row} directory={directory} showActivity={showActivity} /> : undefined}
-      tooltip={report || row.identity ? (
+      detail={detail ? <RowDetail row={row} directory={directory} panel={panel} /> : undefined}
+      tooltip={panel || report || row.identity ? (
         <span className="flex flex-col gap-0.5">
+          {panel ? <span dir="auto">{label}</span> : null}
+          {panel && reason ? <span>{reason}</span> : null}
           {row.identity ? <span>{row.identity}</span> : null}
+          {panel && row.finished && child.time ? <span>{formatSessionActivityDuration(subagentElapsedMs(child), t)}</span> : null}
+          {panel && child.time && (busy || blocked || asked) ? <SubagentContextValue child={child} directory={directory} /> : null}
+          {panel && row.tokens > 0 ? <span dir="ltr">{formatTelemetryTokens(row.tokens)} · {t('chat.workStatus.telemetry.tokens')}</span> : null}
+          {panel && row.cost > 0 ? <span dir="ltr">{formatCost(row.cost)}</span> : null}
           {report ? <span dir="auto">{report}</span> : null}
         </span>
       ) : undefined}
-      value={(
+      value={panel ? (
+        <span className="flex items-center gap-1.5 typography-meta text-muted-foreground">
+          {working ? <RunningDuration sessionId={child.id} panel /> : null}
+          {reason ? <span className="max-w-[40cqi] truncate">{reason}</span> : null}
+          {onClick ? <Icon name="arrow-right-s" className="size-4 shrink-0" /> : null}
+        </span>
+      ) : (
         <>
           {blocked ? (
             <WorkStatusValue tone="warning">{t('chat.workStatus.subagent.needsPermission')}</WorkStatusValue>

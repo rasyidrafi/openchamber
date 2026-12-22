@@ -106,23 +106,22 @@ function Queue({ sessionId, directory, pool, status, open }: Props) {
   </div>;
 }
 
-export function LeadPool(props: Props) {
+export function LeadPool(props: Props & { showGoal: boolean }) {
   const { t } = useI18n();
   const [expanded, setExpanded] = React.useState(false);
   const { pool, status } = props;
-  return <section className="oc-tile rounded-[0.65rem]" data-lead-pool={pool.poolId}>
+  const settled = (pool.state === 'done' || pool.state === 'completed') && pool.done === pool.total;
+  return <section data-lead-pool={pool.poolId}>
     <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}
-      className="oc-tile-hover block w-full space-y-1.5 rounded-[0.65rem] px-4 py-3 text-start">
-      <span className="flex items-center gap-2 typography-micro text-muted-foreground">
-        {t('lead.pool')} · {status(pool.state)}
-        <Icon name={expanded ? 'arrow-down-s' : 'arrow-right-s'} className="ms-auto size-4 shrink-0" />
+      title={pool.goal} className="flex min-h-8 w-full flex-wrap items-center gap-x-1.5 rounded-md px-2 py-1 text-start hover:bg-interactive-hover/50 pointer-coarse:min-h-11">
+      <Icon name={expanded ? 'arrow-down-s' : 'arrow-right-s'} className="size-4 shrink-0 text-muted-foreground" />
+      <span className="min-w-0 grow basis-24 truncate">{t('lead.pool')}{!settled && ` · ${status(pool.state)}`}{props.showGoal ? <> · <bdi>{pool.goal}</bdi></> : null}</span>
+      <span dir="auto" className="ms-auto typography-micro tabular-nums text-muted-foreground">
+        {t('subagents.panel.summary', { done: pool.done, total: pool.total })}
+        {pool.running > 0 && ` · ${t('chat.leadDigest.summary.working', { count: pool.running })}`}
+        {pool.blocked > 0 && ` · ${t('chat.goal.status.blocked')} ${pool.blocked}`}
       </span>
-      <span dir="auto" className={cn('oc-ui-start-align font-medium', expanded ? 'block' : 'line-clamp-2')}>{pool.goal}</span>
-      <span role="progressbar" aria-label={pool.goal} aria-valuemax={pool.total || 1} aria-valuenow={pool.done} className="oc-tile-inset block h-1 overflow-hidden rounded-full">
-        <span className="block h-full rounded-full bg-status-success" style={{ width: `${100 * pool.done / (pool.total || 1)}%` }} />
-      </span>
-      <span className="block text-muted-foreground tabular-nums">{t('subagents.panel.summary', { done: pool.done, total: pool.total })} · {t('chat.leadDigest.summary.working', { count: pool.running })} · {t('chat.goal.status.blocked')} {pool.blocked}</span>
     </button>
-    {expanded ? <Queue {...props} /> : null}
+    {expanded ? <div className="pb-2"><p dir="auto" className="oc-ui-start-align px-2 py-2">{pool.goal}</p><Queue {...props} /></div> : null}
   </section>;
 }
