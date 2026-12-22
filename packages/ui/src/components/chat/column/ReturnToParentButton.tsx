@@ -26,7 +26,7 @@ export const ReturnToParentButton: React.FC<{
                     variant="outline"
                     size="xs"
                     onClick={handleReturnToParentSession}
-                    className="absolute inset-s-3 top-3 z-20 !font-normal bg-[var(--surface-background)]/95"
+                    className="!font-normal bg-[var(--surface-background)]/95"
                     aria-label={t('chat.container.returnToParent.aria')}
                 >
                     <Icon name="arrow-left" className="h-4 w-4" />

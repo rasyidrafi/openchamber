@@ -26,6 +26,7 @@ import { ChatColumnProviders } from './column/ChatColumnProviders';
 import { ChatViewport } from './column/ChatViewport';
 import { ComposerSlot } from './column/ComposerSlot';
 import { ReturnToParentButton } from './column/ReturnToParentButton';
+import { ReturnToArchiveButton } from './column/ReturnToArchiveButton';
 import { PinnedRow } from './column/PinnedRow';
 import { resolveSessionPlaceholder } from './column/sessionPlaceholder';
 import { mergeVoiceMessages } from './timeline/mergeVoiceMessages';
@@ -60,6 +61,7 @@ type ChatContainerProps = {
     readOnly?: boolean;
     voiceConversation?: boolean;
     pinnedSession?: { sessionId: string; directory: string | null };
+    onOpenArchive?: () => void;
     registerParentSessionBack?: (handler: (() => void) | null) => void;
 };
 
@@ -77,6 +79,7 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
     readOnly = false,
     voiceConversation = false,
     pinnedSession,
+    onOpenArchive,
     registerParentSessionBack,
 }) => {
     const { t } = useI18n();
@@ -458,13 +461,18 @@ export const ChatContainer: React.FC<ChatContainerProps> = ({
                     data-live-tail={(sessionStatusForCurrent.type === 'busy' || sessionStatusForCurrent.type === 'retry') && isFollowingProgrammatically ? 'true' : undefined}
                     className="relative flex min-w-0 flex-1 flex-col h-full"
                 >
-                    <ReturnToParentButton
-                        sessionId={currentSessionId}
-                        directory={effectiveSessionDirectory}
-                        hidden={hideReturnToParent}
-                        openSession={columnActions.openSession}
-                        registerParentSessionBack={registerParentSessionBack}
-                    />
+                    <div className="absolute inset-s-3 top-3 z-20 flex items-center gap-2 empty:hidden">
+                        {currentSessionId && onOpenArchive ? (
+                            <ReturnToArchiveButton sessionId={currentSessionId} directory={effectiveSessionDirectory} onClick={onOpenArchive} />
+                        ) : null}
+                        <ReturnToParentButton
+                            sessionId={currentSessionId}
+                            directory={effectiveSessionDirectory}
+                            hidden={hideReturnToParent}
+                            openSession={columnActions.openSession}
+                            registerParentSessionBack={registerParentSessionBack}
+                        />
+                    </div>
                     {!pinned && workspace !== undefined ? (
                         <PinnedRow
                             draftOpen={draftOpen}
