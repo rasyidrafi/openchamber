@@ -72,6 +72,7 @@ const loadSpaceApplyDialog = () => import('@/components/session/spaces/SpaceAppl
 const loadSpaceSetupOutputDialog = () => import('@/components/session/spaces/SpaceSetupOutput').then((m) => m.SpaceSetupOutputDialog);
 
 const closeMainSurfaces = () => useUIStore.getState().closeMainSurfaces();
+const openArchive = () => useUIStore.getState().setArchivePageOpen(true);
 
 const OnDemand: React.FC<{
     needed: boolean;
@@ -212,7 +213,7 @@ export const MainLayout: React.FC = () => {
                                         {!isSurfacePageOpen && <ThemeBackdrop />}
                                         <main ref={mainRef} className="min-h-0 min-w-0 flex-1 overflow-hidden relative" data-page-scroll-lock="true">
                                             <div ref={pinChatWidth} className={cn('absolute inset-0', isSurfacePageOpen && 'invisible')}>
-                                                <ErrorBoundary><ChatView active={!isSettingsDialogOpen && !isSurfacePageOpen} /></ErrorBoundary>
+                                                <ErrorBoundary><ChatView active={!isSettingsDialogOpen && !isSurfacePageOpen} onOpenArchive={openArchive} /></ErrorBoundary>
                                             </div>
                                             <ErrorBoundary><OnDemand needed={isRunOverviewOpen} load={loadRunOverview} onFailure={closeMainSurfaces} /></ErrorBoundary>
                                             <ErrorBoundary><OnDemand needed={isScheduledTasksPageOpen} load={loadScheduledTasksDialog} onFailure={closeMainSurfaces} /></ErrorBoundary>

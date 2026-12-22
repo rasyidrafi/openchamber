@@ -519,7 +519,7 @@ const MobileShell: React.FC<{
             <div className="h-full w-full">
               <ErrorBoundary>
                 <MobileWorkspaceContext.Provider value={workspaceOpen ? workspaceTab : null}>
-                  <ChatView registerParentSessionBack={registerParentSessionBack} />
+                  <ChatView registerParentSessionBack={registerParentSessionBack} onOpenArchive={sessionsFooter.onOpenArchive} />
                 </MobileWorkspaceContext.Provider>
               </ErrorBoundary>
             </div>

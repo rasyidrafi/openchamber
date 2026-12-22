@@ -8,36 +8,18 @@ import type { Session } from '@/lib/opencode/model';
 import { useSessionUIStore } from '@/sync/session-ui-store';
 import { useSessionSelector } from '@/sync/sync-context';
 import { useGlobalSessionsStore } from '@/stores/useGlobalSessionsStore';
+import { useSessionArchived } from './useSessionArchived';
 
-type LiveSessionFields = {
-    hasRecord: boolean;
-    archivedAt: number | null;
-    parentID: string | null;
-};
-
-const selectLiveSessionFields = (session: Session | undefined): LiveSessionFields => ({
-    hasRecord: session !== undefined,
-    archivedAt: session?.time?.archived ?? null,
-    parentID: session?.parentID ?? null,
-});
-
-const liveSessionFieldsEqual = (left: LiveSessionFields, right: LiveSessionFields): boolean =>
-    left.hasRecord === right.hasRecord
-    && left.archivedAt === right.archivedAt
-    && left.parentID === right.parentID;
+const selectParentID = (session: Session | undefined) => session && (session.parentID ?? null);
 
 export const SessionArchivedRow: React.FC<{ sessionId: string; directory?: string }> = React.memo(({ sessionId, directory }) => {
     const { t } = useI18n();
-    const globalArchivedAt = useGlobalSessionsStore(
-        (state) => state.entityById.get(sessionId)?.time?.archived ?? null,
-    );
+    const archived = useSessionArchived(sessionId, directory);
     const globalParentID = useGlobalSessionsStore(
         (state) => state.entityById.get(sessionId)?.parentID ?? null,
     );
-    const live = useSessionSelector(sessionId, directory, selectLiveSessionFields, liveSessionFieldsEqual);
-
-    const archivedAt = live.hasRecord ? live.archivedAt : globalArchivedAt;
-    const parentID = live.hasRecord ? live.parentID : globalParentID;
+    const liveParentID = useSessionSelector(sessionId, directory, selectParentID);
+    const parentID = liveParentID === undefined ? globalParentID : liveParentID;
     const restorable = useGlobalSessionsStore((state) => {
         if (!parentID) return true;
         const parent = state.entityById.get(parentID);
@@ -62,7 +44,7 @@ export const SessionArchivedRow: React.FC<{ sessionId: string; directory?: strin
             .finally(() => setRestoring(false));
     }, [restoring, sessionId, t, unarchiveSession]);
 
-    if (archivedAt === null) return null;
+    if (!archived) return null;
 
     return (
         <div role="group" className="flex oc-composer-row min-w-0 items-center gap-2 border-b border-edge ps-3 pe-1.5">
