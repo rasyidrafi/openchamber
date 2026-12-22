@@ -36,6 +36,34 @@ const { createRoot } = await import('react-dom/client');
 const { I18nProvider } = await import('@/lib/i18n');
 const { quotaScopeKey, quotaScopeOf, useQuotaStore } = await import('@/stores/useQuotaStore');
 const { UsagePage } = await import('./UsagePage');
+const { UsageSidebar } = await import('./UsageSidebar');
+
+test('Usage puts configured providers first and alphabetizes both groups after refresh', async () => {
+  const previous = useQuotaStore.getState();
+  const container = document.createElement('div');
+  document.body.append(container);
+  const root = createRoot(container);
+  const names = () => Array.from(container.querySelectorAll('button > span.typography-ui-label'), label => label.textContent);
+  const reading = { usage: null, fetchedAt: Date.now() };
+  const refresh = (cursorConfigured: boolean) => useQuotaStore.setState(state => ({ scopes: {
+    [quotaScopeKey(null)]: { ...quotaScopeOf(state), results: [
+      { ...reading, providerId: 'tokenharbor', providerName: 'Token Harbor', configured: true, ok: true },
+      { ...reading, providerId: 'opendesign', providerName: 'OpenDesign', configured: true, ok: true },
+      { ...reading, providerId: 'cursor', providerName: 'Cursor', configured: cursorConfigured, ok: false },
+    ] },
+  } }));
+  try {
+    refresh(false);
+    await React.act(async () => root.render(<I18nProvider><UsageSidebar /></I18nProvider>));
+    expect(names().slice(0, 4)).toEqual(['OpenDesign', 'Token Harbor', 'Charm Hyper', 'Claude']);
+    await React.act(async () => { refresh(true); });
+    expect(names().slice(0, 5)).toEqual(['Cursor', 'OpenDesign', 'Token Harbor', 'Charm Hyper', 'Claude']);
+  } finally {
+    await React.act(async () => root.unmount());
+    useQuotaStore.setState(previous);
+    container.remove();
+  }
+});
 
 test('attributes fallback Go meters and Console sign-in budgets to their own sources', async () => {
   const previous = useQuotaStore.getState();

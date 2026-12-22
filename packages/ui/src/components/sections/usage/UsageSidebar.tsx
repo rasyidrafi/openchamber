@@ -40,6 +40,10 @@ export const UsageSidebar: React.FC<UsageSidebarProps> = ({ onItemSelect }) => {
   const usageResetDisplay = useQuotaStore((state) => state.resetDisplay);
   const setUsageResetDisplay = useQuotaStore((state) => state.setResetDisplay);
   const providers = useQuotaProviders(machine);
+  const byId = new Map(results.map(result => [result.providerId, result]));
+  const rows = providers.map(provider => ({ provider, result: byId.get(provider.id) }));
+  rows.sort((a, b) => Number(b.result?.configured === true) - Number(a.result?.configured === true)
+    || a.provider.name.localeCompare(b.provider.name, undefined, { sensitivity: 'base' }));
   useQuotaAutoRefresh(online, true, machine);
 
   const persistUsageSettings = React.useCallback(async (changes: { usageDisplayMode?: 'usage' | 'remaining'; usageResetDisplay?: 'absolute' | 'relative'; usageDropdownProviders?: string[] }) => {
@@ -124,8 +128,7 @@ export const UsageSidebar: React.FC<UsageSidebarProps> = ({ onItemSelect }) => {
       </div>
 
       <ScrollableOverlay outerClassName="flex-1 min-h-0" className="space-y-1 px-3 py-2 overflow-x-hidden">
-        {providers.map((provider) => {
-          const result = results.find((entry) => entry.providerId === provider.id);
+        {rows.map(({ provider, result }) => {
           const percent = getUsagePercent(result?.usage);
           const tone = resolveUsageTone(percent);
           const isSelected = provider.id === selectedProviderId;
